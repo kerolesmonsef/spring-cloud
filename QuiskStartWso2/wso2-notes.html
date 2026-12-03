@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<!--
+  OneNote-friendly: light background, dark text, tables, bold + inline color.
+  Readability must survive with zero CSS (OneNote strips CSS on paste).
+  XML snippets are copied automatically from the real files in src/main/wso2mi/.
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WSO2 MI Notes</title>
+<style>
+  :root {
+    --bg: #faf8f3;
+    --card: #ffffff;
+    --ink: #1f2937;
+    --body: #374151;
+    --muted: #6b7280;
+    --line: #e5e1d8;
+    --panel: #f3f0e8;
+    --blue: #2563eb;
+    --green: #15803d;
+    --amber: #b45309;
+    --purple: #7e22ce;
+    --teal: #0f766e;
+    --rose: #be123c;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); scroll-behavior: smooth; }
+  body { max-width: 940px; margin: 0 auto; padding: 48px 28px 80px;
+    background: var(--bg);
+    font-family: 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+    color: var(--body); line-height: 1.7; font-size: 16px; }
+
+  .eyebrow { font-size: 12px; letter-spacing: .22em; text-transform: uppercase;
+    color: var(--blue); font-weight: 700; margin: 0 0 8px; }
+  h1 { font-size: 38px; line-height: 1.15; font-weight: 800; color: var(--ink);
+    margin: 0 0 12px; letter-spacing: -.01em; }
+  .lede { font-size: 16.5px; color: var(--body); margin: 0 0 4px; }
+  .lede b { color: var(--ink); }
+  .rule { height: 1px; background: var(--line); border: 0; margin: 26px 0 4px; }
+
+  h2 { font-size: 22px; font-weight: 700; color: var(--ink); margin: 56px 0 14px;
+    padding-left: 14px; border-left: 4px solid var(--blue); scroll-margin-top: 20px; }
+  h3 { font-size: 18px; font-weight: 700; color: var(--ink); margin: 34px 0 6px; scroll-margin-top: 20px; }
+  h4 { font-size: 15px; font-weight: 700; color: var(--ink); margin: 18px 0 4px; }
+  p.note { color: var(--muted); font-size: 14.5px; margin: 8px 0 0; }
+  p { margin: 8px 0 0; }
+
+  table { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 12px;
+    font-size: 15px; background: var(--card); border: 1px solid var(--line);
+    border-radius: 10px; overflow: hidden; }
+  th { text-align: left; font-weight: 700; color: var(--ink); font-size: 12.5px;
+    letter-spacing: .06em; text-transform: uppercase; padding: 11px 14px;
+    background: var(--panel); border-bottom: 1px solid var(--line); }
+  td { padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  td.k { font-weight: 700; color: var(--ink); white-space: nowrap; }
+
+  /* one color per concept, same everywhere in the page */
+  .w-api      { color: var(--blue);   font-weight: 700; }
+  .w-seq      { color: var(--green);  font-weight: 700; }
+  .w-med      { color: var(--purple); font-weight: 700; }
+  .w-ep       { color: var(--amber);  font-weight: 700; }
+  .w-payload  { color: var(--teal);   font-weight: 700; }
+  .w-fault    { color: var(--rose);   font-weight: 700; }
+
+  code, pre { font-family: Consolas, 'Courier New', monospace; }
+  code { font-size: 14px; color: var(--ink); background: var(--panel);
+    padding: 1px 6px; border-radius: 4px; }
+  pre { background: var(--card); color: var(--ink); border: 1px solid var(--line);
+    border-left: 4px solid var(--green); border-radius: 10px; padding: 14px 16px;
+    font-size: 14px; line-height: 1.6; overflow-x: auto; white-space: pre-wrap;
+    word-break: break-word; margin: 10px 0 0; }
+  pre.out { border-left-color: var(--muted); color: var(--muted); }
+  pre.xml { border-left-color: var(--purple); font-size: 13.5px; }
+  pre.diagram { border-left-color: var(--blue); }
+  .label { display: block; font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase;
+    font-weight: 700; color: var(--muted); margin: 16px 0 -4px; }
+
+  .tip, .warn, .remember { border-radius: 10px; padding: 10px 16px; margin-top: 14px;
+    border: 1px solid var(--line); background: var(--card); font-size: 15px; }
+  .tip { border-left: 4px solid var(--teal); }
+  .warn { border-left: 4px solid var(--rose); }
+  .remember { border-left: 4px solid var(--amber); background: #fffaf0; }
+  .tip b.t { color: var(--teal); }
+  .warn b.t { color: var(--rose); }
+  .remember b.t { color: var(--amber); }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 6px 20px 18px; margin-top: 14px; box-shadow: 0 1px 2px rgba(31,41,55,.04); }
+
+  details { background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 10px 16px; margin-top: 10px; }
+  details summary { cursor: pointer; font-weight: 700; color: var(--ink); }
+  details[open] summary { margin-bottom: 6px; }
+
+  .done { color: var(--green); font-weight: 700; }
+  .todo { color: var(--muted); font-weight: 700; }
+  .half { color: var(--amber); font-weight: 700; }
+
+  .toc { position: fixed; top: 32px; left: 20px; width: 210px; z-index: 10;
+    max-height: calc(100vh - 64px); overflow-y: auto;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 14px 8px 10px; box-shadow: 0 1px 3px rgba(31,41,55,.06);
+    user-select: none; -webkit-user-select: none; }
+  .toc-title { font-size: 11px; letter-spacing: .2em; text-transform: uppercase;
+    font-weight: 700; color: var(--muted); padding: 0 10px 8px; }
+  .toc a { display: block; padding: 6px 10px; margin: 1px 0; border-radius: 8px;
+    border-left: 3px solid transparent; color: var(--body); text-decoration: none;
+    font-size: 14px; line-height: 1.3; }
+  .toc a.sub { padding-left: 30px; font-size: 13px; color: var(--muted); }
+  .toc a:hover { background: var(--panel); color: var(--ink); }
+  .toc a.on { background: var(--panel); color: var(--ink); font-weight: 700;
+    border-left-color: var(--blue); }
+  .toc a .n { color: var(--muted); font-weight: 600; margin-right: 6px; }
+  @media (max-width: 1360px) { .toc { display: none; } }
+  @media print { .toc { display: none; } }
+
+  @media (max-width: 560px) { body { font-size: 15px; padding: 28px 16px 60px; }
+    h1 { font-size: 29px; } td.k { white-space: normal; } }
+  @media print { html, body { background: #fff; } }
+</style>
+</head>
+<body>
+
+<nav class="toc" aria-label="Sections">
+  <div class="toc-title">Contents</div>
+  <a href="#big"><span class="n">1</span>Big picture</a>
+  <a href="#words"><span class="n">2</span>The words</a>
+  <a href="#map"><span class="n">3</span>Project map</a>
+  <a href="#anatomy"><span class="n">4</span>An API file</a>
+  <a href="#flow"><span class="n">5</span>Message flow</a>
+  <a href="#fault"><span class="n">6</span>Fault sequence</a>
+  <a href="#endpoints"><span class="n">7</span>Endpoints</a>
+  <a href="#expr"><span class="n">8</span>Expressions</a>
+  <a href="#mediators"><span class="n">9</span>Mediators</a>
+  <a class="sub" href="#m-log">log</a>
+  <a class="sub" href="#m-payload">payloadFactory</a>
+  <a class="sub" href="#m-respond">respond</a>
+  <a class="sub" href="#m-call">call</a>
+  <a class="sub" href="#m-property">property</a>
+  <a class="sub" href="#m-header">header</a>
+  <a class="sub" href="#m-script">script</a>
+  <a class="sub" href="#m-filter">filter</a>
+  <a class="sub" href="#m-switch">switch</a>
+  <a class="sub" href="#m-foreach">foreach</a>
+  <a class="sub" href="#m-enrich">enrich</a>
+  <a class="sub" href="#m-validate">validate</a>
+  <a class="sub" href="#m-datamapper">datamapper</a>
+  <a href="#registry"><span class="n">10</span>Registry &amp; schemas</a>
+  <a href="#mbank"><span class="n">11</span>Story: mbank-auth</a>
+  <a href="#labs"><span class="n">12</span>Try every API</a>
+  <a href="#watch"><span class="n">13</span>Watch out</a>
+  <a href="#progress"><span class="n">14</span>Progress</a>
+  <a href="#quiz"><span class="n">15</span>Quiz yourself</a>
+  <a href="#cheat"><span class="n">16</span>Cheat sheet</a>
+</nav>
+
+<p class="eyebrow">WSO2 Micro Integrator &middot; QuiskStartWso2 &middot; Review notes</p>
+<h1>WSO2 MI notes, from zero</h1>
+<p class="lede">Everything learned so far in <code>QuiskStartWso2</code>, explained slowly, with the <b>real XML from your project</b>.
+MI listens on port <b>8290</b>. Your learning backend <code>wso2-server</code> runs on port <b>8093</b>
+(<code>cd ../wso2-server &amp;&amp; ./gradlew bootRun</code>).</p>
+<p class="note">How to read this page: go top to bottom the first time. Every word is explained in <a href="#words">The words</a> before it is used.
+Outputs marked <b>expected</b> were worked out from the code; run the curl yourself to see the real thing.</p>
+<hr class="rule">
+
+<!-- ============================================================ -->
+<h2 id="big">1 &middot; The big picture &mdash; what is MI?</h2>
+
+<p><b>WSO2 Micro Integrator (MI)</b> is a server that sits <b>in the middle</b> between a client (curl, a mobile app, a website)
+and your real backend services. A request comes in, MI does some work on it, maybe calls one or more backends,
+reshapes the answer, and sends it back.</p>
+
+<div class="remember"><b class="t">Picture it:</b> MI is a <b>waiter in a restaurant</b>.
+The customer (client) gives an order to the waiter. The waiter can write it down differently, check it is valid,
+take it to the kitchen (backend), bring the food back, put it on a nicer plate, and serve it.
+The customer never talks to the kitchen directly.</div>
+
+<pre class="diagram">  client (curl)                 WSO2 MI  :8290                      wso2-server  :8093
+ ┌─────────────┐   request   ┌──────────────────────────┐   call   ┌──────────────────┐
+ │ GET /foreach├────────────►│ API  /foreach            ├─────────►│ GET /users       │
+ │             │             │   step 1 (mediator)      │          │                  │
+ │             │             │   step 2 (mediator)      │◄─────────┤ {"users":[...]}  │
+ │             │◄────────────┤   step 3 ... respond     │ response └──────────────────┘
+ └─────────────┘  response   └──────────────────────────┘</pre>
+
+<table>
+  <thead><tr><th>Thing</th><th>What it is</th></tr></thead>
+  <tbody>
+    <tr><td class="k">MI runtime</td><td>The actual server program that runs. Installed separately from VS Code.</td></tr>
+    <tr><td class="k">VS Code extension</td><td><b>WSO2 Integrator: MI</b>. Where you <b>design</b>: you draw flows in a diagram, it saves XML files for you.</td></tr>
+    <tr><td class="k">Your project</td><td><code>QuiskStartWso2</code>. A folder of XML files (APIs, endpoints) + resources (JSON schemas, data mapper).</td></tr>
+    <tr><td class="k">wso2-server</td><td>A small Spring Boot app (<code>../wso2-server</code>) that plays the &ldquo;kitchen&rdquo; (backend).</td></tr>
+  </tbody>
+</table>
+
+<div class="tip"><b class="t">Key idea:</b> In MI you do <b>not</b> write Java. You build a <b>flow</b>: a list of small steps (mediators) that run one after another.
+In VS Code you see it as boxes in a diagram; on disk it is saved as XML. This page shows both: <b>what it does</b> first, then <b>the XML VS Code saved</b>.</div>
+
+<!-- ============================================================ -->
+<h2 id="words">2 &middot; The words</h2>
+<p class="note">Colors stay the same in the whole page: <span class="w-api">API</span>, <span class="w-seq">sequence</span>,
+<span class="w-med">mediator</span>, <span class="w-ep">endpoint</span>, <span class="w-payload">payload</span>, <span class="w-fault">fault</span>.</p>
+
+<table>
+  <thead><tr><th>Word</th><th>Meaning (simple)</th><th>In your project</th></tr></thead>
+  <tbody>
+    <tr><td class="k"><span class="w-api">API</span></td>
+      <td>The <b>door</b> clients knock on. Has a base path called the <b>context</b>. Like a <code>@RestController</code> in Spring.</td>
+      <td><code>HelloWorld2.xml</code> &rarr; context <code>/hello2</code></td></tr>
+    <tr><td class="k">Context</td>
+      <td>The first part of the URL that belongs to this API.</td>
+      <td><code>/hello2</code>, <code>/foreach</code>, <code>/validation</code></td></tr>
+    <tr><td class="k">Resource</td>
+      <td>One method + path <b>inside</b> an API. Like one <code>@GetMapping</code> method. An API can have many.</td>
+      <td><code>GET /</code> and <code>POST /if-else</code> in HelloWorld2</td></tr>
+    <tr><td class="k">URI template</td>
+      <td>The path of a resource, added after the context.</td>
+      <td>context <code>/learnswich</code> + uri <code>/swich</code> = <code>/learnswich/swich</code></td></tr>
+    <tr><td class="k"><span class="w-seq">Sequence</span></td>
+      <td>An <b>ordered list of steps</b>. Runs top to bottom.</td>
+      <td><code>&lt;inSequence&gt;</code>, <code>&lt;faultSequence&gt;</code></td></tr>
+    <tr><td class="k"><span class="w-seq">In Sequence</span></td>
+      <td>The <b>normal</b> path. What happens when a request arrives.</td>
+      <td>Every resource has one</td></tr>
+    <tr><td class="k"><span class="w-fault">Fault Sequence</span></td>
+      <td>The <b>emergency</b> path. Runs only when something <b>breaks</b> (e.g. backend is down).</td>
+      <td>Every resource has one (some are empty)</td></tr>
+    <tr><td class="k"><span class="w-med">Mediator</span></td>
+      <td><b>One step</b> inside a sequence. One box in the diagram. Each one does one small job.</td>
+      <td><code>log</code>, <code>call</code>, <code>payloadFactory</code>, <code>respond</code>&hellip;</td></tr>
+    <tr><td class="k"><span class="w-ep">Endpoint</span></td>
+      <td>A saved <b>address of a backend</b> (URL + method). Defined once, used by name.</td>
+      <td><code>wso2-server-users</code> &rarr; <code>GET http://localhost:8093/users</code></td></tr>
+    <tr><td class="k"><span class="w-payload">Payload</span> / body</td>
+      <td>The <b>message content</b> (the JSON) travelling through the flow right now. It <b>changes</b> as steps run.</td>
+      <td><code>{"users":[...]}</code></td></tr>
+    <tr><td class="k">Message context</td>
+      <td>The <b>tray</b> the waiter carries: the payload + headers + properties (notes). Every mediator gets this tray.</td>
+      <td><code>mc</code> in the <code>script</code> mediator</td></tr>
+    <tr><td class="k">Property</td>
+      <td>A <b>named variable</b> sitting on the tray. Survives while the payload changes.</td>
+      <td><code>token</code>, <code>userCount</code>, <code>randomKey</code></td></tr>
+    <tr><td class="k">Expression</td>
+      <td>A little formula to <b>read</b> a value: from payload, property or header.</td>
+      <td><code>${payload.users}</code>, <code>get-property('token')</code></td></tr>
+    <tr><td class="k">Registry</td>
+      <td>MI's built-in <b>file cabinet</b> for shared files (schemas, configs). Addressed like <code>gov:...</code></td>
+      <td><code>gov:mi-resources/json/user.json</code></td></tr>
+    <tr><td class="k">JSON Schema</td>
+      <td>A file of <b>rules</b> a JSON must follow (&ldquo;must have <code>name</code>, at least 2 letters&rdquo;).</td>
+      <td><code>resources/json/user.json</code>, <code>token.json</code></td></tr>
+    <tr><td class="k">Synapse</td>
+      <td>The engine inside MI that runs the flows. The XML language is called &ldquo;Synapse config&rdquo;.</td>
+      <td><code>xmlns="http://ws.apache.org/ns/synapse"</code></td></tr>
+    <tr><td class="k">.car file</td>
+      <td>The <b>package</b> of your project you drop into a running MI (like a WAR into Tomcat). Not a runnable jar.</td>
+      <td>Built by Maven/VS Code into <code>target/</code></td></tr>
+  </tbody>
+</table>
+
+<h3>How they fit</h3>
+<pre class="diagram">API  (/hello2)                        ← the door
+ └── Resource  (POST /if-else)        ← one method + path
+      ├── In Sequence                 ← normal steps, top → bottom
+      │     ├── log         (mediator)
+      │     ├── call ──────────────► Endpoint (wso2ServerNotAuthEP) ──► backend URL
+      │     ├── payloadFactory
+      │     └── respond               ← sends answer back to client
+      └── Fault Sequence              ← only if something breaks
+            ├── log
+            ├── payloadFactory
+            └── respond</pre>
+
+<!-- ============================================================ -->
+<h2 id="map">3 &middot; Project map &mdash; where is what</h2>
+<pre class="diagram">QuiskStartWso2/
+├── TODO.md                         ← your curriculum (checklist)
+├── WSO2_MI_BEGINNER_GUIDE.md       ← concept guide
+├── pom.xml                         ← Maven build that makes the .car
+├── deployment/deployment.toml      ← MI server settings (ports, keystores…)
+└── src/main/wso2mi/
+    ├── artifacts/
+    │   ├── apis/                   ← one file per API  (the doors)
+    │   │   ├── HelloWorld2.xml        /hello2          payloadFactory, call, script, filter, fault
+    │   │   ├── learnSwich.xml         /learnswich      switch
+    │   │   ├── foreach.xml            /foreach         foreach
+    │   │   ├── learn-property.xml     /learn-property  property
+    │   │   ├── learn-enrich.xml       /learn-enrich    enrich, property, header
+    │   │   ├── validation.xml         /validation      validate
+    │   │   ├── mbank-auth.xml         /mbank-auth      call → validate → header → call
+    │   │   └── learn-datamapper.xml   /learn-datamapper datamapper (unfinished)
+    │   └── endpoints/              ← backend addresses
+    │       ├── helloworldEP.xml          https://apis.wso2.com/zvdz/mi-qsg/v1.0
+    │       ├── wso2ServerNotAuthEP.xml   GET  :8093/not-auth-data
+    │       ├── wso2-server-users.xml     GET  :8093/users
+    │       ├── mbank-login.xml           POST :8093/auth/login
+    │       └── mbank-auth-data.xml       GET  :8093/data
+    └── resources/
+        ├── json/user.json, token.json        ← JSON schemas for validate
+        ├── datamapper/data-mapper/…           ← data mapper files
+        ├── artifact.xml                       ← tells MI where to put resources in the registry
+        ├── api-definitions/*.yaml             ← auto-generated OpenAPI docs (don't edit)
+        └── metadata/*.yaml                    ← auto-generated (don't edit)</pre>
+
+<h3>What the backend (<code>wso2-server</code>, port 8093) returns</h3>
+<table>
+  <thead><tr><th>Backend URL</th><th>Login needed?</th><th>Returns</th></tr></thead>
+  <tbody>
+    <tr><td class="k"><code>GET /not-auth-data</code></td><td>No</td><td><code>{"message":"hello from public data","random":3}</code> &mdash; random is 1, 2, 3 or 4</td></tr>
+    <tr><td class="k"><code>GET /users</code></td><td>No</td><td><code>{"users":[{"id":1,"fname":"John","lname":"Doe","createdAt":"2024-01-10T10:00:00Z"}, …3 users]}</code></td></tr>
+    <tr><td class="k"><code>POST /auth/login</code></td><td>No</td><td>body <code>{"username":"mbank","password":"123456"}</code> &rarr; <code>{"token":"eyJ…"}</code>. Wrong password &rarr; <b>401</b>, empty body.</td></tr>
+    <tr><td class="k"><code>GET /data</code></td><td><b>Yes</b> (Bearer token)</td><td><code>{"message":"hello you are logged in and authorized"}</code>. No token &rarr; <b>401</b>.</td></tr>
+  </tbody>
+</table>
+<p class="note">The only user in the backend database is <code>mbank</code> / <code>123456</code> (from <code>DatabaseInitializer.java</code>).</p>
+
+<!-- ============================================================ -->
+<h2 id="anatomy">4 &middot; Reading an API file, line by line</h2>
+<p>The smallest complete API you built: <code>HelloWorld2.xml</code>, resource <code>GET /</code>. It needs no backend &mdash; it just answers with fixed JSON.</p>
+<span class="label">XML VS Code saved &mdash; HelloWorld2.xml (first resource)</span>
+<pre class="xml">&lt;api context="/hello2" name="HelloWorld2" xmlns="http://ws.apache.org/ns/synapse"&gt;
+    &lt;resource methods="GET" uri-template="/"&gt;
+        &lt;inSequence&gt;
+            &lt;payloadFactory  media-type="json" template-type="default"&gt;
+
+        &lt;format&gt;{ "message": "hello world 2 get" }&lt;/format&gt;
+            &lt;/payloadFactory&gt;
+            &lt;respond/&gt;
+        &lt;/inSequence&gt;
+        &lt;faultSequence&gt;
+            &lt;log category="ERROR" logMessageID="false" logFullPayload="false"&gt;
+                &lt;message&gt;Request failed&lt;/message&gt;
+                &lt;property name="errorMessage" expression="get-property('ERROR_MESSAGE')"/&gt;
+                &lt;property name="errorDetail" expression="get-property('ERROR_DETAIL')"/&gt;
+                &lt;property name="errorCode" expression="get-property('ERROR_CODE')"/&gt;
+                &lt;property name="errorException" expression="get-property('ERROR_EXCEPTION')"/&gt;
+            &lt;/log&gt;
+            &lt;payloadFactory media-type="json" template-type="default"&gt;
+                &lt;format&gt;{ "error": "request failed" }&lt;/format&gt;
+            &lt;/payloadFactory&gt;
+            &lt;respond/&gt;
+        &lt;/faultSequence&gt;
+    &lt;/resource&gt;</pre>
+
+<table>
+  <thead><tr><th>Line</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td class="k"><code>&lt;api context="/hello2" name="HelloWorld2"&gt;</code></td><td>Create a door at <code>http://localhost:8290/hello2</code>. Its name is HelloWorld2.</td></tr>
+    <tr><td class="k"><code>&lt;resource methods="GET" uri-template="/"&gt;</code></td><td>Answer <b>GET</b> requests on <code>/hello2/</code>.</td></tr>
+    <tr><td class="k"><code>&lt;inSequence&gt;</code></td><td>Normal steps start here.</td></tr>
+    <tr><td class="k"><code>&lt;payloadFactory&gt;</code></td><td>Step 1: replace the payload with <code>{"message":"hello world 2 get"}</code>.</td></tr>
+    <tr><td class="k"><code>&lt;respond/&gt;</code></td><td>Step 2: send the current payload back to the client. <b>Done.</b></td></tr>
+    <tr><td class="k"><code>&lt;faultSequence&gt;</code></td><td>Only if a step above breaks: log the error, answer <code>{"error":"request failed"}</code>.</td></tr>
+  </tbody>
+</table>
+<pre>curl http://localhost:8290/hello2</pre>
+<pre class="out">{ "message": "hello world 2 get" }</pre>
+
+<!-- ============================================================ -->
+<h2 id="flow">5 &middot; Message flow &mdash; how a request travels</h2>
+
+<table>
+  <thead><tr><th>Rule</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td class="k">1</td><td>Steps in the <span class="w-seq">In Sequence</span> run <b>top to bottom</b>, one by one.</td></tr>
+    <tr><td class="k">2</td><td>There is <b>one payload</b> at a time. Each mediator can read it or <b>replace</b> it. The next mediator sees the new one.</td></tr>
+    <tr><td class="k">3</td><td>When the request arrives, the payload = <b>the client's request body</b>.</td></tr>
+    <tr><td class="k">4</td><td><code>call</code> sends the <b>current payload</b> to the backend and <b>waits</b>. The backend's answer <b>replaces</b> the payload. The old one is <b>gone</b>.</td></tr>
+    <tr><td class="k">5</td><td><code>respond</code> sends the current payload back to the client. Steps after it do not matter.</td></tr>
+    <tr><td class="k">6</td><td>If something breaks, MI <b>jumps</b> to the <span class="w-fault">Fault Sequence</span>. The rest of the In Sequence is skipped.</td></tr>
+  </tbody>
+</table>
+
+<h3>Watch the payload change &mdash; <code>POST /hello2/if-else</code></h3>
+<table>
+  <thead><tr><th>#</th><th>Mediator</th><th>Payload after this step (expected)</th></tr></thead>
+  <tbody>
+    <tr><td class="k">0</td><td><i>request arrives</i></td><td>whatever the client sent, e.g. <code>{"x":1}</code></td></tr>
+    <tr><td class="k">1</td><td><code>log</code></td><td>unchanged (log only prints)</td></tr>
+    <tr><td class="k">2</td><td><code>call</code> wso2ServerNotAuthEP</td><td><code>{"message":"hello from public data","random":2}</code> &mdash; client body is <b>gone</b></td></tr>
+    <tr><td class="k">3</td><td><code>log</code></td><td>unchanged</td></tr>
+    <tr><td class="k">4</td><td><code>script</code></td><td>unchanged, but property <code>randomKey</code> = e.g. <code>734512</code> is now on the tray</td></tr>
+    <tr><td class="k">5</td><td><code>payloadFactory</code></td><td><code>{"original":"hello from public data","note":"reshaped by MI","randomKey":734512}</code></td></tr>
+    <tr><td class="k">6</td><td><code>filter</code> (734512 &gt; 500000 &rarr; then)</td><td><code>{"result":"high","randomKey":"734512"}</code></td></tr>
+    <tr><td class="k">7</td><td><code>respond</code></td><td>sent to client</td></tr>
+  </tbody>
+</table>
+<div class="remember"><b class="t">Remember:</b> after a <code>call</code>, the request body is <b>lost</b>. If you need something from it later,
+save it first in a <a href="#m-property">property</a> or with <a href="#m-enrich">enrich</a>.</div>
+
+<!-- ============================================================ -->
+<h2 id="fault">6 &middot; Fault Sequence &mdash; the emergency path</h2>
+<p>A <span class="w-fault">Fault Sequence</span> is like a <b>fire exit</b>. Normally nobody uses it. When something breaks,
+MI leaves the In Sequence immediately and runs the Fault Sequence instead. Without it, the client gets an ugly raw error (or nothing useful).</p>
+
+<h3>What makes MI jump to the Fault Sequence?</h3>
+<table>
+  <thead><tr><th>Situation</th><th>Fault?</th></tr></thead>
+  <tbody>
+    <tr><td class="k">Backend is <b>not running</b> (connection refused)</td><td><b class="w-fault">Yes</b> &mdash; easiest way to test it: stop wso2-server and call the API</td></tr>
+    <tr><td class="k">Backend is too slow (timeout)</td><td><b class="w-fault">Yes</b></td></tr>
+    <tr><td class="k">A mediator fails (bad expression, body is not valid JSON&hellip;)</td><td><b class="w-fault">Yes</b></td></tr>
+    <tr><td class="k">Backend answers <b>401 / 404 / 500</b></td><td><b>No, by default.</b> MI received an answer, so it continues. The error body just becomes the payload.</td></tr>
+  </tbody>
+</table>
+
+<h3>Your fault sequence pattern (from <code>HelloWorld2.xml</code>, <code>POST /if-else</code>)</h3>
+<span class="label">XML VS Code saved</span>
+<pre class="xml">        &lt;message&gt;Backend call failed&lt;/message&gt;
+        &lt;property name="errorMessage" expression="get-property('ERROR_MESSAGE')"/&gt;
+        &lt;property name="errorDetail" expression="get-property('ERROR_DETAIL')"/&gt;
+        &lt;property name="errorCode" expression="get-property('ERROR_CODE')"/&gt;
+        &lt;property name="errorException" expression="get-property('ERROR_EXCEPTION')"/&gt;
+    &lt;/log&gt;
+    &lt;payloadFactory media-type="json" template-type="default"&gt;
+        &lt;format&gt;{ "error": "backend unavailable" }&lt;/format&gt;
+    &lt;/payloadFactory&gt;
+    &lt;respond/&gt;
+&lt;/faultSequence&gt;</pre>
+<p class="note">(the line above is inside <code>&lt;faultSequence&gt;&lt;log category="ERROR"&gt;</code>)</p>
+
+<table>
+  <thead><tr><th>Error property</th><th>What MI puts in it when a fault happens</th></tr></thead>
+  <tbody>
+    <tr><td class="k"><code>ERROR_MESSAGE</code></td><td>Short human text, e.g. &ldquo;Connection refused&rdquo;.</td></tr>
+    <tr><td class="k"><code>ERROR_CODE</code></td><td>A number code for the type of error.</td></tr>
+    <tr><td class="k"><code>ERROR_DETAIL</code></td><td>Longer details (often a stack trace).</td></tr>
+    <tr><td class="k"><code>ERROR_EXCEPTION</code></td><td>The Java exception object.</td></tr>
+  </tbody>
+</table>
+<p class="note">Read them with <code>get-property('ERROR_MESSAGE')</code>. They only have values inside a Fault Sequence (or a validate <code>on-fail</code>).</p>
+
+<div class="warn"><b class="t">The VS Code diagram trap (you hit this once):</b> each resource has <b>two separate canvases</b> &mdash;
+<b>In Sequence</b> and <b>Fault Sequence</b>. They are <b>not</b> one chain. All the <b>+</b> buttons between Start &rarr; Call &rarr; Payload are inside the In Sequence only.
+To add fault steps, switch to the Fault Sequence canvas. If you can't find it, edit <code>&lt;faultSequence&gt;</code> in the source view, then flip back to the diagram to check.</div>
+
+<h3>Try it</h3>
+<pre># 1. stop wso2-server (Ctrl+C in its terminal), then:
+curl -X POST http://localhost:8290/hello2/if-else -H "Content-Type: application/json" -d '{}'</pre>
+<pre class="out">{ "error": "backend unavailable" }        ← expected; MI log shows "Backend call failed" + ERROR_MESSAGE</pre>
+
+<!-- ============================================================ -->
+<h2 id="endpoints">7 &middot; Endpoints &mdash; saved backend addresses</h2>
+<p>An <span class="w-ep">endpoint</span> is like a <b>contact in your phone</b>: you save the number once with a name, then just say &ldquo;call Mom&rdquo;.
+In a flow you write <code>&lt;endpoint key="wso2-server-users"/&gt;</code> instead of the full URL. If the URL changes, you fix it in <b>one</b> place.</p>
+
+<table>
+  <thead><tr><th>Endpoint name</th><th>Method</th><th>URL</th><th>Used by</th></tr></thead>
+  <tbody>
+    <tr><td class="k"><span class="w-ep">helloworldEP</span></td><td>GET</td><td><code>https://apis.wso2.com/zvdz/mi-qsg/v1.0</code> (WSO2 quick-start demo)</td><td>the old helloWord API (file is gone now)</td></tr>
+    <tr><td class="k"><span class="w-ep">wso2ServerNotAuthEP</span></td><td>GET</td><td><code>http://localhost:8093/not-auth-data</code></td><td>HelloWorld2 <code>/if-else</code>, learnSwich</td></tr>
+    <tr><td class="k"><span class="w-ep">wso2-server-users</span></td><td>GET</td><td><code>http://localhost:8093/users</code></td><td>foreach, learn-enrich, learn-datamapper</td></tr>
+    <tr><td class="k"><span class="w-ep">mbank-login</span></td><td>POST</td><td><code>http://localhost:8093/auth/login</code></td><td>mbank-auth (step 1)</td></tr>
+    <tr><td class="k"><span class="w-ep">mbank-auth-data</span></td><td>GET</td><td><code>http://localhost:8093/data</code></td><td>mbank-auth (step 2)</td></tr>
+  </tbody>
+</table>
+
+<span class="label">XML VS Code saved &mdash; wso2-server-users.xml</span>
+<pre class="xml">&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;endpoint name="wso2-server-users" xmlns="http://ws.apache.org/ns/synapse"&gt;
+    &lt;http method="get" uri-template="http://localhost:8093/users"&gt;
+        &lt;suspendOnFailure&gt;
+            &lt;initialDuration&gt;-1&lt;/initialDuration&gt;
+            &lt;progressionFactor&gt;1&lt;/progressionFactor&gt;
+        &lt;/suspendOnFailure&gt;
+        &lt;markForSuspension&gt;
+            &lt;retriesBeforeSuspension&gt;0&lt;/retriesBeforeSuspension&gt;
+        &lt;/markForSuspension&gt;
+    &lt;/http&gt;
+&lt;/endpoint&gt;</pre>
+<table>
+  <thead><tr><th>Part</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td class="k"><code>&lt;http method="get" uri-template="…"&gt;</code></td><td>An HTTP endpoint. Always uses <b>GET</b> to this URL, whatever method the client used.</td></tr>
+    <tr><td class="k"><code>suspendOnFailure</code> / <code>initialDuration -1</code></td><td>Roughly: &ldquo;if this backend fails, <b>don't</b> put it to sleep&rdquo;. Every new request tries again.</td></tr>
+    <tr><td class="k"><code>retriesBeforeSuspension 0</code></td><td>No automatic retries. One failure &rarr; fault.</td></tr>
+  </tbody>
+</table>
+<p class="note">These are the defaults VS Code fills in. You don't need to change them while learning.</p>
+<div class="tip"><b class="t">Note:</b> the endpoint <b>method</b> wins. HelloWorld2's resource is <code>POST /if-else</code>, but <code>wso2ServerNotAuthEP</code> says <code>get</code>, so MI calls the backend with GET.</div>
+
+<!-- ============================================================ -->
+<h2 id="expr">8 &middot; Expressions &mdash; how to read a value</h2>
+<p>An expression is a small formula that <b>reads</b> something from the tray. Your project uses <b>two styles</b> side by side.
+Both work. The new one (<code>${…}</code>, &ldquo;Synapse Expressions&rdquo;, newer MI versions) is easier to read; the old one comes from XPath.</p>
+
+<table>
+  <thead><tr><th>I want&hellip;</th><th>New style <code>${…}</code></th><th>Old style</th></tr></thead>
+  <tbody>
+    <tr><td class="k">the whole body</td><td><code>${payload}</code></td><td><code>$body</code></td></tr>
+    <tr><td class="k">one field of the body</td><td><code>${payload.message}</code><br><code>${payload.users}</code></td><td><code>json-eval($.message)</code> <span class="note">(not used in your files)</span></td></tr>
+    <tr><td class="k">array size</td><td><code>${payload.users.length()}</code></td><td>&mdash;</td></tr>
+    <tr><td class="k">a property I saved</td><td><code>${props.synapse.randomKey}</code><br><code>${properties.synapse.msg}</code> <span class="note">(same thing, long name)</span></td><td><code>get-property('token')</code></td></tr>
+    <tr><td class="k">an error detail</td><td>&mdash;</td><td><code>get-property('ERROR_MESSAGE')</code></td></tr>
+    <tr><td class="k">all request headers</td><td>&mdash;</td><td><code>get-property('axis2', 'TRANSPORT_HEADERS')</code></td></tr>
+    <tr><td class="k">join text</td><td><code>"${payload.fname} ${payload.lname}"</code> (inside a template)</td><td><code>fn:concat('Bearer ', get-property('token'))</code></td></tr>
+    <tr><td class="k">a condition</td><td><code>${payload.randomKey &gt; 500000}</code></td><td>&mdash;</td></tr>
+  </tbody>
+</table>
+
+<h3>Which file uses which</h3>
+<table>
+  <thead><tr><th>File</th><th>Style</th></tr></thead>
+  <tbody>
+    <tr><td class="k">foreach, learnSwich, learn-enrich, learn-property</td><td>New <code>${…}</code> (plus old <code>get-property</code> in fault logs)</td></tr>
+    <tr><td class="k">HelloWorld2</td><td>Both: <code>$body</code>, <code>get-property</code>, and <code>${payload…}</code>, <code>${props.synapse…}</code></td></tr>
+    <tr><td class="k">validation, mbank-auth</td><td>Both: <code>$1</code> + <code>&lt;args&gt;</code>, <code>get-property</code>, <code>fn:concat</code>, and <code>${payload.token}</code></td></tr>
+  </tbody>
+</table>
+
+<div class="remember"><b class="t">Remember the quotes:</b> in a JSON template, a <b>text</b> value needs quotes, a <b>number</b> does not.<br>
+<code>"name": "${payload.fname}"</code> &nbsp;&rarr;&nbsp; <code>"name": "John"</code><br>
+<code>"id": ${payload.id}</code> &nbsp;&rarr;&nbsp; <code>"id": 1</code><br>
+<code>"randomKey": "${payload.randomKey}"</code> &nbsp;&rarr;&nbsp; <code>"randomKey": "734512"</code> (it becomes text!)</div>
+
+<!-- ============================================================ -->
+<h2 id="mediators">9 &middot; Mediators, one by one</h2>
+<p>Each mediator below has the same parts: <b>what it does</b>, a <b>picture</b> to remember it, <b>where you used it</b>, the <b>XML VS Code saved</b>, and a <b>watch out</b>.</p>
+<p class="note">In the diagram: click a <b>+</b> between two boxes on the right canvas, search the mediator name in the palette, fill its form. The XML below is what the form produces.</p>
+
+<table>
+  <thead><tr><th>Mediator</th><th>One-line job</th><th>Changes payload?</th></tr></thead>
+  <tbody>
+    <tr><td class="k"><a href="#m-log">log</a></td><td>Print something in the MI console.</td><td>No</td></tr>
+    <tr><td class="k"><a href="#m-payload">payloadFactory</a></td><td>Build a new body from a template.</td><td><b>Yes</b></td></tr>
+    <tr><td class="k"><a href="#m-respond">respond</a></td><td>Send the body back to the client. Stop.</td><td>No</td></tr>
+    <tr><td class="k"><a href="#m-call">call</a></td><td>Send body to a backend, wait, take its answer.</td><td><b>Yes</b></td></tr>
+    <tr><td class="k"><a href="#m-property">property</a></td><td>Save a named value on the tray (or set a special setting).</td><td>No</td></tr>
+    <tr><td class="k"><a href="#m-header">header</a></td><td>Set an HTTP header.</td><td>No</td></tr>
+    <tr><td class="k"><a href="#m-script">script</a></td><td>Run a bit of JavaScript.</td><td>Can</td></tr>
+    <tr><td class="k"><a href="#m-filter">filter</a></td><td>if / else.</td><td>Inside branches</td></tr>
+    <tr><td class="k"><a href="#m-switch">switch</a></td><td>Pick one of many cases.</td><td>Inside cases</td></tr>
+    <tr><td class="k"><a href="#m-foreach">foreach</a></td><td>Do steps for every item of an array.</td><td><b>Yes</b> (with update-original)</td></tr>
+    <tr><td class="k"><a href="#m-enrich">enrich</a></td><td>Copy a piece from one place to another (save / restore body).</td><td>Can</td></tr>
+    <tr><td class="k"><a href="#m-validate">validate</a></td><td>Check body against a JSON schema.</td><td>No (only on-fail)</td></tr>
+    <tr><td class="k"><a href="#m-datamapper">datamapper</a></td><td>Visual mapping: input JSON shape &rarr; output shape.</td><td><b>Yes</b></td></tr>
+  </tbody>
+</table>
+
+<!-- ---------- log ---------- -->
+<h3 id="m-log"><span class="w-med">log</span> &mdash; print to the console</h3>
+<table><tbody>
+  <tr><td class="k">What</td><td>Writes a line in the MI log/console. Your <b>eyes</b> inside the flow. Does not change anything.</td></tr>
+  <tr><td class="k">Picture</td><td><code>System.out.println</code> / a security camera.</td></tr>
+  <tr><td class="k">Used in</td><td>Almost every file. Best for: &ldquo;what does the payload look like <b>right now</b>?&rdquo;</td></tr>
+</tbody></table>
+<span class="label">XML VS Code saved &mdash; foreach.xml</span>
+<pre class="xml">&lt;log category="INFO" logMessageID="false" logFullPayload="false"&gt;
+    &lt;message&gt;raw response from backend&lt;/message&gt;
+    &lt;property name="body" expression="${payload}"/&gt;
+    &lt;property name="users" expression="${payload.users}"/&gt;
+&lt;/log&gt;</pre>
+<table>
+  <thead><tr><th>Part</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td class="k"><code>category</code></td><td><code>INFO</code> for normal, <code>ERROR</code> in fault sequences.</td></tr>
+    <tr><td class="k"><code>&lt;message&gt;</code></td><td>Your own text, so you can find the line.</td></tr>
+    <tr><td class="k"><code>&lt;property name expression&gt;</code></td><td>Also print <code>name = value of expression</code>.</td></tr>
+    <tr><td class="k"><code>logFullPayload</code></td><td><code>true</code> = dump the whole body automatically. You used a property with <code>${payload}</code> instead.</td></tr>
+  </tbody>
+</table>
+<div class="tip"><b class="t">Tip:</b> when confused, put a <code>log</code> with <code>${payload}</code> after every step. You will literally see the payload change.</div>
+
+<!-- ---------- payloadFactory ---------- -->
+<h3 id="m-payload"><span class="w-med">payloadFactory</span> &mdash; build a new body</h3>
+<table><tbody>
+  <tr><td class="k">What</td><td><b>Throws away</b> the current body and creates a new one from a template. Values can be filled in from the old body or properties.</td></tr>
+  <tr><td class="k">Picture</td><td>A <b>form with blanks</b>: &ldquo;Dear ____, your order ____&rdquo;. You fill the blanks.</td></tr>
+  <tr><td class="k">Used in</td><td>Everywhere. Static answer (HelloWorld2 GET), reshape (if-else), error answers (fault sequences).</td></tr>
+</tbody></table>
+
+<h4>Style A &mdash; new, blanks written as <code>${…}</code> right in the template</h4>
+<span class="label">XML VS Code saved &mdash; HelloWorld2.xml /if-else</span>
+<pre class="xml">    &lt;format&gt;{ "original": "${payload.message}", "note": "reshaped by MI", "randomKey": ${props.synapse.randomKey} }&lt;/format&gt;
+&lt;/payloadFactory&gt;</pre>
+<p class="note">The first line is the <code>&lt;format&gt;</code> inside <code>&lt;payloadFactory media-type="json"&gt;</code>.</p>
+
+<h4>Style B &mdash; old, blanks numbered <code>$1, $2…</code> and filled by <code>&lt;args&gt;</code> in order</h4>
+<span class="label">XML VS Code saved &mdash; validation.xml</span>
+<pre class="xml">    &lt;format&gt;{"message": "valid request", "received": $1}&lt;/format&gt;
+    &lt;args&gt;
+        &lt;arg expression="$body"/&gt;
+    &lt;/args&gt;
+&lt;/payloadFactory&gt;</pre>
+<p class="note"><code>$1</code> is replaced by the first <code>&lt;arg&gt;</code> (<code>$body</code> = the whole request body).</p>
+<div class="warn"><b class="t">Watch out:</b> after payloadFactory, the old body is <b>gone</b>. Only what you put in the template survives.
+<code>media-type="json"</code> means the output is JSON.</div>
+
+<!-- ---------- respond ---------- -->
+<h3 id="m-respond"><span class="w-med">respond</span> &mdash; answer the client</h3>
+<table><tbody>
+  <tr><td class="k">What</td><td>Sends the <b>current payload</b> back to the client and <b>ends</b> the flow.</td></tr>
+  <tr><td class="k">Picture</td><td>The waiter puts the plate on the table.</td></tr>
+  <tr><td class="k">Used in</td><td>The last step of every In Sequence, every Fault Sequence, and validate <code>on-fail</code>.</td></tr>
+</tbody></table>
+<pre class="xml">&lt;respond/&gt;</pre>
+<div class="warn"><b class="t">Watch out:</b> forget <code>respond</code> and the client may hang waiting. Every path (In, Fault, on-fail) needs its own.</div>
+
+<!-- ---------- call ---------- -->
+<h3 id="m-call"><span class="w-med">call</span> &mdash; ask a backend and wait</h3>
+<table><tbody>
+  <tr><td class="k">What</td><td>Sends the current payload to an <span class="w-ep">endpoint</span>, <b>waits</b> for the answer, then continues with the next step. The answer <b>becomes the payload</b>.</td></tr>
+  <tr><td class="k">Picture</td><td>The waiter walks to the kitchen and comes back with food. The order paper is gone; now he holds the plate.</td></tr>
+  <tr><td class="k">Used in</td><td>HelloWorld2 /if-else, learnSwich, foreach, learn-enrich, learn-datamapper, mbank-auth (twice).</td></tr>
+</tbody></table>
+<span class="label">XML VS Code saved &mdash; foreach.xml</span>
+<pre class="xml">&lt;call&gt;
+    &lt;endpoint key="wso2-server-users"/&gt;
+&lt;/call&gt;</pre>
+<div class="warn"><b class="t">Watch out:</b> <code>call</code> sends <b>what is in the payload now</b>. In mbank-auth that is exactly why the client's
+<code>{"username","password"}</code> reaches <code>/auth/login</code> &mdash; nobody built it, it just passed through.</div>
+
+<!-- ---------- property ---------- -->
+<h3 id="m-property"><span class="w-med">property</span> &mdash; a named note on the tray</h3>
+<table><tbody>
+  <tr><td class="k">What</td><td>Saves a value under a name. The payload can change many times; the property stays. Also used to set <b>special settings</b> like the HTTP status code.</td></tr>
+  <tr><td class="k">Picture</td><td>A <b>sticky note</b> on the waiter's tray.</td></tr>
+  <tr><td class="k">Used in</td><td>learn-property (fixed text), learn-enrich (<code>userCount</code>), mbank-auth (<code>token</code>), validation/fault (<code>HTTP_SC</code>).</td></tr>
+</tbody></table>
+
+<span class="label">Save a fixed value, read it later &mdash; learn-property.xml</span>
+<pre class="xml">&lt;property name="msg" scope="default" type="STRING" value="hello from property"/&gt;
+&lt;payloadFactory media-type="json" template-type="default"&gt;
+    &lt;format&gt;{ "message": "${properties.synapse.msg}" }&lt;/format&gt;
+&lt;/payloadFactory&gt;</pre>
+<pre>curl http://localhost:8290/learn-property</pre>
+<pre class="out">{ "message": "hello from property" }   ← expected</pre>
+
+<span class="label">Save a value read from the payload &mdash; mbank-auth.xml</span>
+<pre class="xml">&lt;property name="token" scope="default" type="STRING" expression="${payload.token}"/&gt;</pre>
+
+<span class="label">Special: set the HTTP status code &mdash; validation.xml</span>
+<pre class="xml">&lt;property name="HTTP_SC" value="400" scope="axis2"/&gt;</pre>
+
+<h4>Scopes &mdash; where the note lives</h4>
+<table>
+  <thead><tr><th>scope</th><th>Meaning</th><th>Example</th></tr></thead>
+  <tbody>
+    <tr><td class="k"><code>default</code></td><td>Normal variable for this message, inside MI. If you write nothing, it's this one.</td><td><code>msg</code>, <code>token</code>, <code>userCount</code></td></tr>
+    <tr><td class="k"><code>axis2</code></td><td>Settings for the HTTP layer underneath.</td><td><code>HTTP_SC</code> = status code of the answer (400, 500&hellip;)</td></tr>
+    <tr><td class="k"><code>transport</code></td><td>HTTP headers.</td><td>used by the <code>header</code> mediator</td></tr>
+  </tbody>
+</table>
+<div class="remember"><b class="t">Remember:</b> <code>HTTP_SC</code> must be <code>scope="axis2"</code>, otherwise the client still gets 200.</div>
+
+<!-- ---------- header ---------- -->
+<h3 id="m-header"><span class="w-med">header</span> &mdash; set an HTTP header</h3>
+<table><tbody>
+  <tr><td class="k">What</td><td>Adds or changes an HTTP header on the message. Before a <code>call</code> &rarr; goes to the backend. Before <code>respond</code> &rarr; goes to the client.</td></tr>
+  <tr><td class="k">Picture</td><td>A label stuck on the <b>outside of the envelope</b> (body = the letter inside).</td></tr>
+  <tr><td class="k">Used in</td><td>mbank-auth (<code>Authorization: Bearer …</code> to backend), learn-enrich (<code>X-User-Count</code> to client).</td></tr>
+</tbody></table>
+<span class="label">XML VS Code saved &mdash; mbank-auth.xml</span>
+<pre class="xml">&lt;header name="Authorization" action="set" scope="transport" expression="fn:concat('Bearer ', get-property('token'))"/&gt;</pre>
+<p class="note"><code>fn:concat('Bearer ', get-property('token'))</code> = the word &ldquo;Bearer &rdquo; + the saved token &rarr; <code>Bearer eyJhbGci…</code></p>
+
+<!-- ---------- script ---------- -->
+<h3 id="m-script"><span class="w-med">script</span> &mdash; a little JavaScript</h3>
+<table><tbody>
+  <tr><td class="k">What</td><td>Runs JavaScript when no mediator does what you need. <code>mc</code> = the message context (the tray).</td></tr>
+  <tr><td class="k">Picture</td><td>An emergency <b>Swiss knife</b>. Useful, but don't build everything with it.</td></tr>
+  <tr><td class="k">Used in</td><td>HelloWorld2 /if-else: make a random number and save it as a property.</td></tr>
+</tbody></table>
+<span class="label">XML VS Code saved &mdash; HelloWorld2.xml</span>
+<pre class="xml">&lt;script language="js"&gt;&lt;![CDATA[mc.setProperty("randomKey", Math.floor(Math.random() * 1000000));]]&gt;&lt;/script&gt;</pre>
+<p class="note"><code>CDATA</code> = &ldquo;XML, don't try to read this part, it's raw code&rdquo;. <code>mc.setProperty("randomKey", …)</code> &rarr; later read with <code>${props.synapse.randomKey}</code>.</p>
+
+<!-- ---------- filter ---------- -->
+<h3 id="m-filter"><span class="w-med">filter</span> &mdash; if / else</h3>
+<table><tbody>
+  <tr><td class="k">What</td><td>Checks a condition. True &rarr; runs <code>&lt;then&gt;</code>. False &rarr; runs <code>&lt;else&gt;</code>. Then the flow continues after the filter.</td></tr>
+  <tr><td class="k">Picture</td><td>A <b>fork in the road</b> with two ways.</td></tr>
+  <tr><td class="k">Used in</td><td>HelloWorld2 /if-else: random &gt; 500000 &rarr; &ldquo;high&rdquo;, else &ldquo;low&rdquo;.</td></tr>
+</tbody></table>
+<span class="label">XML VS Code saved &mdash; HelloWorld2.xml</span>
+<pre class="xml">&lt;filter xpath="${payload.randomKey &amp;gt; 500000}"&gt;
+    &lt;then&gt;
+        &lt;payloadFactory media-type="json" template-type="default"&gt;
+            &lt;format&gt;{ "result": "high", "randomKey": "${payload.randomKey}" }&lt;/format&gt;
+        &lt;/payloadFactory&gt;
+    &lt;/then&gt;
+    &lt;else&gt;
+        &lt;payloadFactory media-type="json" template-type="default"&gt;
+            &lt;format&gt;{ "result": "low", "randomKey": "${payload.randomKey}" }&lt;/format&gt;
+        &lt;/payloadFactory&gt;
+    &lt;/else&gt;
+&lt;/filter&gt;</pre>
+<div class="warn"><b class="t">Watch out:</b> in XML, <code>&gt;</code> and <code>&lt;</code> must be written as <code>&amp;gt;</code> and <code>&amp;lt;</code>.
+So <code>&amp;gt;</code> above just means <code>&gt;</code>. The diagram form shows the normal symbol. The attribute is named <code>xpath</code> but holds a new-style <code>${…}</code> condition &mdash; that's fine.</div>
+<pre>curl -X POST http://localhost:8290/hello2/if-else -H "Content-Type: application/json" -d '{}'</pre>
+<pre class="out">{ "result": "high", "randomKey": "734512" }    ← expected (or "low"; random each time)</pre>
+
+<!-- ---------- switch ---------- -->
+<h3 id="m-switch"><span class="w-med">switch</span> &mdash; pick one of many</h3>
+<table><tbody>
+  <tr><td class="k">What</td><td>Reads one value (<code>source</code>), compares it to each <code>case</code> (a regex), runs the <b>first</b> case that matches. Nothing matches &rarr; <code>&lt;default&gt;</code>.</td></tr>
+  <tr><td class="k">Picture</td><td>A <b>lift</b>: press 1, 2, 3 or 4 and go to that floor. Unknown button &rarr; ground floor (default).</td></tr>
+  <tr><td class="k">Used in</td><td>learnSwich: backend gives <code>random</code> 1&ndash;4 &rarr; answer &ldquo;once&rdquo;, &ldquo;two&rdquo;, &ldquo;three&rdquo;, &ldquo;four&rdquo;.</td></tr>
+</tbody></table>
+<span class="label">XML VS Code saved &mdash; learnSwich.xml (cases 3 &amp; 4 cut for space)</span>
+<pre class="xml">&lt;switch source="${payload.random}"&gt;
+    &lt;case regex="1" &gt;
+        &lt;payloadFactory media-type="json" template-type="default"&gt;
+            &lt;format&gt;{ "random": ${payload.random}, "numberKey": "once" }&lt;/format&gt;
+        &lt;/payloadFactory&gt;
+    &lt;/case&gt;
+    …  case 2, 3, 4 look the same  …
+    &lt;default&gt;
+        &lt;payloadFactory media-type="json" template-type="default"&gt;
+            &lt;format&gt;{ "random": ${payload.random}, "numberKey": "unknown" }&lt;/format&gt;
+        &lt;/payloadFactory&gt;
+    &lt;/default&gt;
+&lt;/switch&gt;</pre>
+<pre>curl http://localhost:8290/learnswich/swich</pre>
+<pre class="out">{ "random": 3, "numberKey": "three" }    ← expected (random each time)</pre>
+<div class="tip"><b class="t">filter vs switch:</b> 2 ways (yes/no) &rarr; <b>filter</b>. 3 or more ways on one value &rarr; <b>switch</b>.</div>
+<div class="tip"><b class="t">Note:</b> the backend only returns 1&ndash;4 (<code>nextInt(1, 5)</code>), so <code>default</code> never runs here. The case values are <b>regex</b> &mdash;
+treat <code>regex="1"</code> as &ldquo;the whole value is 1&rdquo; (to check yourself: would a value of 10 match? Try it later as an experiment).</div>
+
+<!-- ---------- foreach ---------- -->
+<h3 id="m-foreach"><span class="w-med">foreach</span> &mdash; repeat for every item</h3>
+<table><tbody>
+  <tr><td class="k">What</td><td>Takes an array (<code>collection</code>). For each item, runs the inner sequence where <code>${payload}</code> = <b>that one item</b>. With <code>update-original="true"</code>, the results replace the items in the original array.</td></tr>
+  <tr><td class="k">Picture</td><td>A <b>factory line</b>: each box (user) passes the same machine and comes out changed.</td></tr>
+  <tr><td class="k">Used in</td><td>foreach.xml (add <code>full_name</code> to each user), learn-enrich (shrink each user).</td></tr>
+</tbody></table>
+<span class="label">XML VS Code saved &mdash; foreach.xml</span>
+<pre class="xml">&lt;foreach collection="${payload.users}" parallel-execution="false" update-original="true" continue-without-aggregation="false"&gt;
+    &lt;sequence&gt;
+        &lt;payloadFactory media-type="json" template-type="default"&gt;
+            &lt;format&gt;{ "id": ${payload.id}, "fname": "${payload.fname}", "lname": "${payload.lname}", "createdAt": "${payload.createdAt}", "full_name": "${payload.fname} ${payload.lname}" }&lt;/format&gt;
+        &lt;/payloadFactory&gt;
+    &lt;/sequence&gt;
+&lt;/foreach&gt;</pre>
+<table>
+  <thead><tr><th>Attribute</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td class="k"><code>collection="${payload.users}"</code></td><td>The array to walk through.</td></tr>
+    <tr><td class="k"><code>parallel-execution="false"</code></td><td>One item after another, in order (not at the same time).</td></tr>
+    <tr><td class="k"><code>update-original="true"</code></td><td>Put the changed items back into <code>users</code>.</td></tr>
+  </tbody>
+</table>
+<h4>Before &rarr; after (expected)</h4>
+<pre class="out">before:  {"users":[{"id":1,"fname":"John","lname":"Doe","createdAt":"2024-01-10T10:00:00Z"}, …]}
+after:   {"users":[{"id":1,"fname":"John","lname":"Doe","createdAt":"2024-01-10T10:00:00Z","full_name":"John Doe"}, …]}</pre>
+<pre>curl http://localhost:8290/foreach</pre>
+<div class="warn"><b class="t">Watch out:</b> inside the loop, <code>${payload}</code> is <b>one user</b>, not the whole response. Outside the loop it's the whole thing again.</div>
+
+<!-- ---------- enrich ---------- -->
+<h3 id="m-enrich"><span class="w-med">enrich</span> &mdash; copy a piece somewhere else</h3>
+<table><tbody>
+  <tr><td class="k">What</td><td>Copies something from a <b>source</b> to a <b>target</b>. Most common use: <b>save</b> the whole body into a property, do destructive work, then <b>restore</b> it.</td></tr>
+  <tr><td class="k">Picture</td><td><b>Photocopy</b> the letter before you write on it. Later you can put the clean copy back.</td></tr>
+  <tr><td class="k">Used in</td><td>learn-enrich.xml (the whole lesson is this).</td></tr>
+</tbody></table>
+<span class="label">Save &mdash; learn-enrich.xml</span>
+<pre class="xml">&lt;enrich&gt;
+    &lt;source type="body" clone="true"/&gt;
+    &lt;target type="property" property="originalUsers"/&gt;
+&lt;/enrich&gt;</pre>
+<p class="note"><code>clone="true"</code> = make a <b>copy</b>, don't move the original.</p>
+<p>&hellip; then a <code>foreach</code> destroys the body (keeps only id + full_name) &hellip;</p>
+<span class="label">Restore &mdash; learn-enrich.xml</span>
+<pre class="xml">&lt;!-- enrich's real superpower: restore the whole saved part back into the message body,
+     no manual JSON rebuild needed --&gt;
+&lt;enrich&gt;
+    &lt;source type="property" property="originalUsers"/&gt;
+    &lt;target type="body"/&gt;
+&lt;/enrich&gt;</pre>
+
+<h4>The full learn-enrich story</h4>
+<table>
+  <thead><tr><th>#</th><th>Step</th><th>Why</th></tr></thead>
+  <tbody>
+    <tr><td class="k">1</td><td><code>call</code> /users</td><td>Get 3 users.</td></tr>
+    <tr><td class="k">2</td><td><code>property userCount = ${payload.users.length()}</code></td><td>A <b>single value</b> &rarr; property's job. Must read it <b>now</b>, while the body is still raw.</td></tr>
+    <tr><td class="k">3</td><td><code>enrich</code> body &rarr; property <code>originalUsers</code></td><td>A <b>whole JSON</b> &rarr; enrich's job. Photocopy.</td></tr>
+    <tr><td class="k">4</td><td><code>foreach</code></td><td>Destroy the body on purpose (proof it's really lost).</td></tr>
+    <tr><td class="k">5</td><td><code>enrich</code> property &rarr; body</td><td>Put the photocopy back.</td></tr>
+    <tr><td class="k">6</td><td><code>header X-User-Count</code></td><td>Send the count to the client as a header.</td></tr>
+    <tr><td class="k">7</td><td><code>respond</code></td><td>Client gets the <b>original</b> users + header.</td></tr>
+  </tbody>
+</table>
+<pre>curl -i http://localhost:8290/learn-enrich</pre>
+<pre class="out">HTTP/1.1 200 OK
+X-User-Count: 3
+…
+{"users":[{"id":1,"fname":"John","lname":"Doe","createdAt":"2024-01-10T10:00:00Z"}, …]}   ← expected</pre>
+<p class="note"><code>-i</code> = also show response headers, so you can see <code>X-User-Count</code>.</p>
+<div class="tip"><b class="t">property vs enrich:</b> one small value (a number, a token) &rarr; <b>property</b>. A whole JSON body you want back later &rarr; <b>enrich</b>.</div>
+
+<!-- ---------- validate ---------- -->
+<h3 id="m-validate"><span class="w-med">validate</span> &mdash; check the body follows the rules</h3>
+<table><tbody>
+  <tr><td class="k">What</td><td>Checks the current body against a <b>JSON Schema</b> (a rule file). OK &rarr; continue to the next step. Not OK &rarr; run the <code>&lt;on-fail&gt;</code> steps.</td></tr>
+  <tr><td class="k">Picture</td><td>The <b>security guard</b> at the door with a checklist. No ticket &rarr; you don't go in.</td></tr>
+  <tr><td class="k">Used in</td><td>validation.xml (check the client's request), mbank-auth.xml (check the backend's answer has a token).</td></tr>
+</tbody></table>
+
+<h4>Step 1 &mdash; the rules file (schema)</h4>
+<span class="label">src/main/wso2mi/resources/json/user.json</span>
+<pre class="xml">{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "properties": {
+    "name": { "type": "string", "minLength": 2 }
+  },
+  "required": ["name"]
+}</pre>
+<table>
+  <thead><tr><th>Rule</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td class="k"><code>"type": "object"</code></td><td>Body must be a JSON object <code>{ … }</code>.</td></tr>
+    <tr><td class="k"><code>"required": ["name"]</code></td><td>Field <code>name</code> must exist.</td></tr>
+    <tr><td class="k"><code>"type": "string", "minLength": 2</code></td><td><code>name</code> must be text, at least 2 characters.</td></tr>
+  </tbody>
+</table>
+
+<h4>Step 2 &mdash; the validate mediator</h4>
+<span class="label">XML VS Code saved &mdash; validation.xml</span>
+<pre class="xml">&lt;validate cache-schema="true"&gt;
+    &lt;schema key="gov:mi-resources/json/user.json"/&gt;
+    &lt;on-fail&gt;
+        &lt;property name="validationError" expression="get-property('ERROR_MESSAGE')"/&gt;
+        &lt;payloadFactory media-type="json"&gt;
+            &lt;format&gt;{"error": "$1"}&lt;/format&gt;
+            &lt;args&gt;
+                &lt;arg expression="get-property('validationError')"/&gt;
+            &lt;/args&gt;
+        &lt;/payloadFactory&gt;
+        &lt;property name="HTTP_SC" value="400" scope="axis2"/&gt;
+        &lt;respond/&gt;
+    &lt;/on-fail&gt;
+&lt;/validate&gt;</pre>
+<table>
+  <thead><tr><th>Part</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td class="k"><code>&lt;schema key="gov:mi-resources/json/user.json"/&gt;</code></td><td>Which rule file. <code>gov:</code> = from the registry (see <a href="#registry">Registry</a>).</td></tr>
+    <tr><td class="k"><code>cache-schema="true"</code></td><td>Read the file once and remember it (faster).</td></tr>
+    <tr><td class="k"><code>&lt;on-fail&gt;</code></td><td>Steps to run when the body breaks a rule. Here: save the error text, build <code>{"error": …}</code>, set status <b>400</b>, <b>respond</b>.</td></tr>
+  </tbody>
+</table>
+
+<h4>Try it</h4>
+<table>
+  <thead><tr><th>Send</th><th>Result (expected)</th></tr></thead>
+  <tbody>
+    <tr><td class="k"><code>{"name":"Kero"}</code></td><td><b>200</b> <code>{"message": "valid request", "received": {"name":"Kero"}}</code></td></tr>
+    <tr><td class="k"><code>{"name":"K"}</code></td><td><b>400</b> <code>{"error": "…too short…"}</code> (minLength 2)</td></tr>
+    <tr><td class="k"><code>{"age":5}</code></td><td><b>400</b> <code>{"error": "…name is required…"}</code></td></tr>
+    <tr><td class="k">empty / not JSON</td><td>probably goes to the <b>fault sequence</b> &rarr; <b>400</b> <code>{"error": "invalid or empty request body"}</code></td></tr>
+  </tbody>
+</table>
+<pre>curl -i -X POST http://localhost:8290/validation -H "Content-Type: application/json" -d '{"name":"K"}'</pre>
+<p class="note">The exact error wording comes from the validator library; just check it's a 400 with an <code>error</code> field.</p>
+<div class="remember"><b class="t">Remember:</b> on-fail is its own little path &mdash; it needs its own <code>respond</code> (and <code>HTTP_SC</code> if you want a non-200 status).</div>
+
+<!-- ---------- datamapper ---------- -->
+<h3 id="m-datamapper"><span class="w-med">datamapper</span> &mdash; draw the mapping (unfinished)</h3>
+<table><tbody>
+  <tr><td class="k">What</td><td>A visual editor: input JSON shape on the left, output shape on the right, draw lines between fields. Saved as files in <code>resources/datamapper/</code>.</td></tr>
+  <tr><td class="k">Picture</td><td>Connecting <b>dots</b> between two forms.</td></tr>
+  <tr><td class="k">Goal</td><td><code>{users:[{id,fname,lname,createdAt}]}</code> &rarr; <code>{users:[{id, full_name}]}</code> &mdash; same result as foreach, but drawn instead of templated.</td></tr>
+</tbody></table>
+<span class="label">XML VS Code saved &mdash; learn-datamapper.xml</span>
+<pre class="xml">&lt;datamapper config="resources:datamapper/data-mapper/data-mapper.dmc" inputSchema="resources:datamapper/data-mapper/data-mapper_inputSchema.json" outputSchema="resources:datamapper/data-mapper/data-mapper_outputSchema.json"/&gt;</pre>
+<span class="label">The mapping logic already written in data-mapper.ts</span>
+<pre class="xml">export function mapFunction(input: Root): OutputRoot {
+    return {
+        users: input.users.map(u =&gt; ({
+            id: u.id,
+            full_name: u.fname + " " + u.lname
+        }))
+    };
+}</pre>
+<div class="warn"><b class="t">Status: not finished.</b> <code>data-mapper.dmc</code> is still just <code>{}</code> (a stub). To finish: open <code>learn-datamapper.xml</code> in VS Code,
+click the Data Mapper box, it opens the visual editor; wire <code>fname + lname &rarr; full_name</code> and <code>id &rarr; id</code>, save. Until then, expect this API to fail.</div>
+
+<!-- ============================================================ -->
+<h2 id="registry">10 &middot; Registry &amp; schemas &mdash; MI's file cabinet</h2>
+<p>The <b>registry</b> is a storage space inside MI for files that are not flows: JSON schemas, configs, data mapper files.
+Your <code>validate</code> mediators read their rule files from it.</p>
+
+<table>
+  <thead><tr><th>Where you see it</th><th>Value</th></tr></thead>
+  <tbody>
+    <tr><td class="k">File in your project</td><td><code>src/main/wso2mi/resources/json/user.json</code></td></tr>
+    <tr><td class="k">Path inside MI's registry</td><td><code>/_system/governance/mi-resources/json/user.json</code></td></tr>
+    <tr><td class="k">How a flow refers to it</td><td><code>gov:mi-resources/json/user.json</code></td></tr>
+  </tbody>
+</table>
+<p class="note"><code>gov:</code> is short for <code>/_system/governance/</code> &mdash; the shared part of the registry. (There is also <code>conf:</code>, local to one MI server.)
+The data mapper uses <code>resources:…</code>, another short way to point at files in your project's <code>resources</code> folder.</p>
+
+<h3>Who connects file &harr; registry path? <code>artifact.xml</code></h3>
+<span class="label">src/main/wso2mi/resources/artifact.xml (one entry)</span>
+<pre class="xml">&lt;artifact name="resources_json_user_json" groupId="com.microintegrator.projects" version="1.0.0" type="registry/resource" serverRole="EnterpriseIntegrator"&gt;
+  &lt;item&gt;
+    &lt;file&gt;user.json&lt;/file&gt;
+    &lt;path&gt;/_system/governance/mi-resources/json&lt;/path&gt;
+    &lt;mediaType&gt;application/json&lt;/mediaType&gt;
+    &lt;properties&gt;&lt;/properties&gt;
+  &lt;/item&gt;
+&lt;/artifact&gt;</pre>
+<p class="note">VS Code writes this file for you when you add a resource. Each entry says: take <code>file</code>, put it at <code>path</code> in the registry.</p>
+
+<!-- ============================================================ -->
+<h2 id="mbank">11 &middot; Story: <code>mbank-auth</code> &mdash; everything together</h2>
+<p>Your most complete flow. The client sends a username and password <b>once</b>; MI logs in to the backend, checks it got a token,
+uses that token to fetch protected data, and returns the data. The client never sees or handles the token.</p>
+
+<pre class="diagram">client                         MI  /mbank-auth                              wso2-server :8093
+  │ POST {"username":"mbank","password":"123456"}
+  ├──────────────────────────►│ 1 call mbank-login  ─── POST /auth/login ───►│
+  │                           │                     ◄── {"token":"eyJ…"} ────┤
+  │                           │ 2 log
+  │                           │ 3 validate  (token.json: must have "token")
+  │                           │ 4 property  token = ${payload.token}
+  │                           │ 5 header    Authorization: Bearer eyJ…
+  │                           │ 6 call mbank-auth-data ─── GET /data ───────►│
+  │                           │                     ◄── {"message":"hello…"} ┤
+  │                           │ 7 log
+  │◄──────────────────────────┤ 8 respond
+  │ {"message":"hello you are logged in and authorized"}</pre>
+
+<span class="label">XML VS Code saved &mdash; mbank-auth.xml (In Sequence)</span>
+<pre class="xml">&lt;inSequence&gt;
+    &lt;call&gt;
+        &lt;endpoint key="mbank-login"/&gt;
+    &lt;/call&gt;
+    &lt;log category="INFO" logMessageID="false" logFullPayload="false"&gt;
+        &lt;message&gt;after token&lt;/message&gt;
+        &lt;property name="payload" expression="${payload}"/&gt;
+    &lt;/log&gt;
+    &lt;validate cache-schema="true"&gt;
+        &lt;schema key="gov:mi-resources/json/token.json"/&gt;
+        &lt;on-fail&gt;
+            &lt;property name="validationError" expression="get-property('ERROR_MESSAGE')"/&gt;
+            &lt;payloadFactory media-type="json"&gt;
+                &lt;format&gt;{"error": "$1"}&lt;/format&gt;
+                &lt;args&gt;
+                    &lt;arg expression="get-property('validationError')"/&gt;
+                &lt;/args&gt;
+            &lt;/payloadFactory&gt;
+            &lt;property name="HTTP_SC" value="400" scope="axis2"/&gt;
+            &lt;respond/&gt;
+        &lt;/on-fail&gt;
+    &lt;/validate&gt;
+    &lt;property name="token" scope="default" type="STRING" expression="${payload.token}"/&gt;
+    &lt;header name="Authorization" action="set" scope="transport" expression="fn:concat('Bearer ', get-property('token'))"/&gt;
+    &lt;call&gt;
+        &lt;endpoint key="mbank-auth-data"/&gt;
+    &lt;/call&gt;
+    &lt;log category="INFO" logMessageID="false" logFullPayload="false"&gt;
+        &lt;message&gt;after get data&lt;/message&gt;
+        &lt;property name="payload" expression="${payload}"/&gt;
+    &lt;/log&gt;
+    &lt;respond/&gt;
+&lt;/inSequence&gt;</pre>
+
+<span class="label">The rule file &mdash; resources/json/token.json</span>
+<pre class="xml">{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "properties": {
+    "token": { "type": "string", "minLength": 1 }
+  },
+  "required": ["token"]
+}</pre>
+
+<h3>Try it</h3>
+<pre>curl -X POST http://localhost:8290/mbank-auth -H "Content-Type: application/json" -d '{"username":"mbank","password":"123456"}'</pre>
+<pre class="out">{"message":"hello you are logged in and authorized"}     ← expected</pre>
+<pre>curl -i -X POST http://localhost:8290/mbank-auth -H "Content-Type: application/json" -d '{"username":"mbank","password":"WRONG"}'</pre>
+<pre class="out">HTTP/1.1 400 …
+{"error": "…token is required…"}     ← expected</pre>
+
+<h3>Why does a wrong password give 400, not a fault?</h3>
+<table>
+  <thead><tr><th>#</th><th>What happens</th></tr></thead>
+  <tbody>
+    <tr><td class="k">1</td><td>Backend answers <b>401</b> with an <b>empty body</b>.</td></tr>
+    <tr><td class="k">2</td><td>A 401 is still an answer &rarr; <b>no fault</b> (see <a href="#fault">Fault sequence</a>). Flow continues.</td></tr>
+    <tr><td class="k">3</td><td><code>validate</code> checks the body against <code>token.json</code> &rarr; no <code>token</code> &rarr; <b>on-fail</b>.</td></tr>
+    <tr><td class="k">4</td><td>on-fail builds <code>{"error": …}</code>, sets <code>HTTP_SC = 400</code>, responds.</td></tr>
+  </tbody>
+</table>
+<div class="remember"><b class="t">The lesson:</b> <code>validate</code> here works as a <b>guard on the backend's answer</b>, not only on the client's request.
+Without it, MI would send <code>Authorization: Bearer </code> (empty) to <code>/data</code> and get a confusing second 401.</div>
+
+<!-- ============================================================ -->
+<h2 id="labs">12 &middot; Try every API &mdash; the lab table</h2>
+<p class="note">Before: start MI (VS Code &rarr; run the project) and <code>wso2-server</code> (<code>cd ../wso2-server &amp;&amp; ./gradlew bootRun</code>). Base URL: <code>http://localhost:8290</code>.</p>
+<table>
+  <thead><tr><th>API &middot; file</th><th>Command</th><th>What you learn</th></tr></thead>
+  <tbody>
+    <tr><td class="k">HelloWorld2</td><td><code>curl localhost:8290/hello2</code></td><td>payloadFactory + respond, no backend</td></tr>
+    <tr><td class="k">HelloWorld2</td><td><code>curl -X POST localhost:8290/hello2/if-else -H "Content-Type: application/json" -d '{}'</code></td><td>log, call, script, property in template, filter, fault</td></tr>
+    <tr><td class="k">learnSwich</td><td><code>curl localhost:8290/learnswich/swich</code></td><td>switch on a backend value</td></tr>
+    <tr><td class="k">learn-property</td><td><code>curl localhost:8290/learn-property</code><br><code>curl -X POST localhost:8290/learn-property</code></td><td>save + read a property; two resources on one path (GET and POST)</td></tr>
+    <tr><td class="k">foreach</td><td><code>curl localhost:8290/foreach</code></td><td>loop an array, change each item</td></tr>
+    <tr><td class="k">learn-enrich</td><td><code>curl -i localhost:8290/learn-enrich</code></td><td>save/restore body, property vs enrich, response header</td></tr>
+    <tr><td class="k">validation</td><td><code>curl -i -X POST localhost:8290/validation -H "Content-Type: application/json" -d '{"name":"Kero"}'</code></td><td>JSON schema, on-fail, status 400</td></tr>
+    <tr><td class="k">mbank-auth</td><td><code>curl -X POST localhost:8290/mbank-auth -H "Content-Type: application/json" -d '{"username":"mbank","password":"123456"}'</code></td><td>chain 2 backends, token &rarr; header</td></tr>
+    <tr><td class="k">learn-datamapper</td><td><code>curl localhost:8290/learn-datamapper</code></td><td>(unfinished &mdash; finish the mapping first)</td></tr>
+  </tbody>
+</table>
+<div class="tip"><b class="t">Fault test for any API that calls the backend:</b> stop <code>wso2-server</code>, run the same curl, read the MI console for the ERROR log.</div>
+
+<!-- ============================================================ -->
+<h2 id="watch">13 &middot; Watch out &mdash; things noticed in your files</h2>
+<table>
+  <thead><tr><th>#</th><th>File</th><th>What</th><th>Why it matters</th></tr></thead>
+  <tbody>
+    <tr><td class="k">1</td><td>learn-datamapper.xml</td>
+      <td>The log called <i>&ldquo;raw users response <b>before</b> data mapper&rdquo;</i> is placed <b>after</b> the datamapper.</td>
+      <td>It will print the <b>mapped</b> body, not the raw one. Move it above <code>&lt;datamapper&gt;</code> to match its text.</td></tr>
+    <tr><td class="k">2</td><td>data-mapper.dmc</td>
+      <td>Still <code>{}</code>.</td>
+      <td>The data mapper lesson isn't done; the API will likely fail until VS Code generates it.</td></tr>
+    <tr><td class="k">3</td><td>resources/artifact.xml</td>
+      <td>Lists <code>user_form.json</code>, but that file does not exist in <code>resources/json/</code>.</td>
+      <td>Can break or warn when building the <code>.car</code>. Remove the entry or create the file.</td></tr>
+    <tr><td class="k">4</td><td>helloWord.xml</td>
+      <td>Mentioned in TODO.md / CLAUDE.md, but not in <code>artifacts/apis/</code> any more. Only its yaml + metadata remain.</td>
+      <td><code>helloworldEP</code> is now used by nothing. Phase 2 of TODO can't be traced from this file.</td></tr>
+    <tr><td class="k">5</td><td>learn-property.xml, mbank-auth.xml</td>
+      <td>Empty <code>&lt;faultSequence&gt;</code>.</td>
+      <td>If wso2-server is down, the client gets no friendly answer. Copy the pattern from HelloWorld2.</td></tr>
+    <tr><td class="k">6</td><td>validation.xml</td>
+      <td>The fault sequence always says &ldquo;invalid or empty request body&rdquo;.</td>
+      <td>Any other error would show the same text. OK for learning, misleading in real life.</td></tr>
+    <tr><td class="k">7</td><td>HelloWorld2.xml</td>
+      <td><code>"randomKey": "${payload.randomKey}"</code> in the filter branches has quotes.</td>
+      <td>The number becomes text (<code>"734512"</code>). Remove the quotes to keep it a number.</td></tr>
+    <tr><td class="k">8</td><td>learnSwich.xml</td>
+      <td>Backend returns only 1&ndash;4.</td>
+      <td><code>default</code> never runs. To see it, add a 5th value in the backend or change a case.</td></tr>
+  </tbody>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="progress">14 &middot; Progress &mdash; from TODO.md</h2>
+<table>
+  <thead><tr><th>Topic</th><th>Status</th><th>File</th></tr></thead>
+  <tbody>
+    <tr><td class="k">API &rarr; Endpoint (helloWord)</td><td class="done">done</td><td>file removed since</td></tr>
+    <tr><td class="k">Static response (payloadFactory + respond)</td><td class="done">done</td><td>HelloWorld2 GET</td></tr>
+    <tr><td class="k">Call wso2-server, reshape response</td><td class="done">done</td><td>HelloWorld2 /if-else</td></tr>
+    <tr><td class="k">filter / switch</td><td class="done">done</td><td>HelloWorld2, learnSwich</td></tr>
+    <tr><td class="k">Real fault sequence</td><td class="done">done</td><td>HelloWorld2</td></tr>
+    <tr><td class="k">foreach</td><td class="done">done</td><td>foreach.xml</td></tr>
+    <tr><td class="k">enrich</td><td class="half">file exists, not ticked in TODO</td><td>learn-enrich.xml</td></tr>
+    <tr><td class="k">validate</td><td class="half">file exists, not ticked in TODO</td><td>validation.xml, mbank-auth.xml</td></tr>
+    <tr><td class="k">Data mapper</td><td class="half">started, .dmc is a stub</td><td>learn-datamapper.xml</td></tr>
+    <tr><td class="k">dblookup</td><td class="todo">not started</td><td>&mdash;</td></tr>
+    <tr><td class="k">Reusable named sequence</td><td class="todo">not started</td><td>&mdash;</td></tr>
+    <tr><td class="k">Package .car, deploy to carbonapps/</td><td class="todo">not started</td><td>&mdash;</td></tr>
+    <tr><td class="k">Proxy services, connectors, protocol bridging</td><td class="todo">not started</td><td>&mdash;</td></tr>
+  </tbody>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="quiz">15 &middot; Quiz yourself</h2>
+<p class="note">Try to answer out loud first, then open. If you get one wrong, re-read its section.</p>
+
+<details><summary>1. What is the difference between an API and an Endpoint?</summary>
+<p><b>Answer:</b> The <span class="w-api">API</span> is the door <b>clients call</b> (on MI, e.g. <code>/foreach</code>). The <span class="w-ep">endpoint</span> is the saved address of a <b>backend MI calls</b> (e.g. <code>:8093/users</code>).</p></details>
+
+<details><summary>2. You do a <code>call</code>. Where is the client's original request body now?</summary>
+<p><b>Answer:</b> Gone. The backend's answer replaced it. Save it before the call (property or enrich) if you need it.</p></details>
+
+<details><summary>3. The backend returns 500. Does the Fault Sequence run?</summary>
+<p><b>Answer:</b> Not by default. MI got an answer, so it continues with the 500 body as the payload. Faults are for &ldquo;no answer&rdquo; (down, timeout) or a mediator breaking.</p></details>
+
+<details><summary>4. How do you make MI answer with status 400?</summary>
+<p><b>Answer:</b> <code>&lt;property name="HTTP_SC" value="400" scope="axis2"/&gt;</code> before <code>respond</code>.</p></details>
+
+<details><summary>5. filter or switch: route by &ldquo;is the user VIP or not&rdquo;?</summary>
+<p><b>Answer:</b> filter (two ways). For &ldquo;gold / silver / bronze / other&rdquo; &rarr; switch.</p></details>
+
+<details><summary>6. Inside a foreach, what does <code>${payload}</code> mean?</summary>
+<p><b>Answer:</b> The <b>current single item</b> of the array, not the whole response.</p></details>
+
+<details><summary>7. When do you use property and when enrich?</summary>
+<p><b>Answer:</b> property for one small value (count, token, id). enrich to copy/restore a whole JSON body or part of it.</p></details>
+
+<details><summary>8. What does <code>gov:mi-resources/json/user.json</code> point to?</summary>
+<p><b>Answer:</b> The registry path <code>/_system/governance/mi-resources/json/user.json</code>, which comes from your project file <code>resources/json/user.json</code> (mapped in <code>artifact.xml</code>).</p></details>
+
+<details><summary>9. Validation fails. What three things should the on-fail block do?</summary>
+<p><b>Answer:</b> Build an error body (payloadFactory), set <code>HTTP_SC</code> 400, and <code>respond</code>.</p></details>
+
+<details><summary>10. In the VS Code diagram you can't find where to add a step to the Fault Sequence. Why?</summary>
+<p><b>Answer:</b> In Sequence and Fault Sequence are <b>two separate canvases</b>. Switch to the Fault Sequence canvas (or edit <code>&lt;faultSequence&gt;</code> in source view).</p></details>
+
+<details><summary>11. <code>"id": "${payload.id}"</code> vs <code>"id": ${payload.id}</code> &mdash; difference?</summary>
+<p><b>Answer:</b> With quotes the value becomes text <code>"1"</code>; without quotes it stays a number <code>1</code>.</p></details>
+
+<details><summary>12. In mbank-auth, who built the <code>{"username","password"}</code> body that reaches <code>/auth/login</code>?</summary>
+<p><b>Answer:</b> Nobody &mdash; it's the client's request body, and <code>call</code> sends the current payload as-is.</p></details>
+
+<details><summary>13. Why is <code>&amp;gt;</code> written in the filter XML?</summary>
+<p><b>Answer:</b> <code>&lt;</code> and <code>&gt;</code> are special in XML, so they are escaped. <code>&amp;gt;</code> just means <code>&gt;</code>.</p></details>
+
+<!-- ============================================================ -->
+<h2 id="cheat">16 &middot; One-screen cheat sheet</h2>
+<pre class="diagram">REQUEST → API(context) → Resource(method + uri) → In Sequence: step → step → … → respond
+                                                 ↘ (if something breaks) Fault Sequence → respond
+
+PAYLOAD   one body at a time. payloadFactory / call / foreach / enrich / datamapper can REPLACE it.
+CALL      sends current body to endpoint, waits, answer becomes body (old body lost).
+SAVE      small value → property      whole body → enrich (clone=true)
+READ      ${payload.x}   ${props.synapse.x}   |  old: $body  get-property('x')  fn:concat(a,b)
+STATUS    &lt;property name="HTTP_SC" value="400" scope="axis2"/&gt;
+HEADER    &lt;header name="X" scope="transport" expression="…"/&gt;
+IF/ELSE   filter (then / else)         MANY WAYS → switch (case regex / default)
+LOOP      foreach collection="${payload.arr}"  update-original="true"  (inside: payload = 1 item)
+CHECK     validate + schema key="gov:…json" + on-fail (payloadFactory, HTTP_SC 400, respond)
+FAULT     runs on: backend down, timeout, mediator error.  NOT on backend 4xx/5xx (default).
+          read: get-property('ERROR_MESSAGE' | 'ERROR_CODE' | 'ERROR_DETAIL')
+DIAGRAM   In Sequence and Fault Sequence = two separate canvases.
+PORTS     MI 8290    wso2-server 8093    login: mbank / 123456</pre>
+
+<script>
+  (function () {
+    var links = Array.prototype.slice.call(document.querySelectorAll('.toc a'));
+    var targets = links.map(function (a) { return document.querySelector(a.getAttribute('href')); });
+    function mark() {
+      var cur = 0;
+      targets.forEach(function (t, i) { if (t && t.getBoundingClientRect().top < 140) cur = i; });
+      links.forEach(function (a, i) { a.classList.toggle('on', i === cur); });
+    }
+    window.addEventListener('scroll', mark, { passive: true });
+    mark();
+  })();
+</script>
+</body>
+</html>

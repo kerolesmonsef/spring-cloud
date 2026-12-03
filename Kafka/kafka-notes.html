@@ -104,6 +104,10 @@
   <a href="#producer"><span class="n">4</span>Producer</a>
   <a href="#consumer"><span class="n">5</span>Consumer</a>
   <a href="#offset"><span class="n">6</span>Offset</a>
+  <a href="#key"><span class="n">7</span>Key &amp; partition</a>
+  <a href="#group"><span class="n">8</span>Consumer group</a>
+  <a href="#cases"><span class="n">9</span>Cases A&ndash;D</a>
+  <a href="#lab"><span class="n">10</span>Lab: shop orders</a>
 </nav>
 
 <p class="eyebrow">Kafka &middot; Week 1 Quick Reference</p>
@@ -149,6 +153,21 @@ Every Kafka tool lives in <code>/opt/kafka/bin/</code> inside that container.</p
       <td class="k"><span class="w-offset">Offset</span></td>
       <td>The <b>position number</b> of a record (0, 1, 2&hellip;). Never changes, never reused. A <b>bookmark</b> so a consumer knows where it stopped.</td>
       <td><i>Email service read up to offset 2 &rarr; after restart continues at 3</i></td>
+    </tr>
+    <tr>
+      <td class="k">Partition</td>
+      <td>A topic is split into <b>pieces</b>. Each record goes into <b>one</b> piece. Each piece counts offsets from 0 on its own.</td>
+      <td><i><code>orders</code> has partitions 0, 1, 2</i></td>
+    </tr>
+    <tr>
+      <td class="k">Key</td>
+      <td>Optional <b>label inside the record</b> saying who it is about. Not a flag. <b>Same key &rarr; same partition, always.</b> No key &rarr; shown as <code>null</code>.</td>
+      <td><i>key <code>order-42</code>, value <code>created</code></i></td>
+    </tr>
+    <tr>
+      <td class="k">Consumer group</td>
+      <td>A <b>team name</b> for consumers (<code>--group</code>). Saves a bookmark, and <b>splits</b> the partitions among the team.</td>
+      <td><i>group <code>warehouse</code> with 3 consumers</i></td>
     </tr>
   </tbody>
 </table>
@@ -201,6 +220,27 @@ Every Kafka tool lives in <code>/opt/kafka/bin/</code> inside that container.</p
     Topic: orders  Partition: 1  Leader: 1  Replicas: 1  Isr: 1
     Topic: orders  Partition: 2  Leader: 1  Replicas: 1  Isr: 1</pre>
 
+<h3>Describe topic <code>shop-lab</code> &mdash; read the output</h3>
+<pre>docker exec -it kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --describe --topic shop-lab</pre>
+<p class="note">Same command as above, only the topic name changes. It shows how the topic <code>shop-lab</code> is built. Example output (your numbers may differ):</p>
+<pre class="out">Topic: shop-lab  PartitionCount: 3  ReplicationFactor: 1 ...
+    Topic: shop-lab  Partition: 0  Leader: 1  Replicas: 1  Isr: 1
+    Topic: shop-lab  Partition: 1  Leader: 1  Replicas: 1  Isr: 1
+    Topic: shop-lab  Partition: 2  Leader: 1  Replicas: 1  Isr: 1</pre>
+<table>
+  <thead><tr><th>Part</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td class="k">First line</td><td>Summary of the whole topic.</td></tr>
+    <tr><td class="k">PartitionCount</td><td>How many pieces (partitions) the topic has. Here 3 &rarr; partitions 0, 1, 2. One line below per partition.</td></tr>
+    <tr><td class="k">ReplicationFactor</td><td>How many <b>copies</b> of each partition exist. <code>1</code> = no backup copy (fine: we have only one broker).</td></tr>
+    <tr><td class="k">Partition</td><td>The piece number this line is about.</td></tr>
+    <tr><td class="k">Leader</td><td>Which broker serves this partition (reads and writes go there). The number is the broker id. With one broker it is always the same.</td></tr>
+    <tr><td class="k">Replicas</td><td>Which brokers hold a copy of this partition.</td></tr>
+    <tr><td class="k">Isr</td><td>&ldquo;In-sync replicas&rdquo;: copies that are fully up to date. If Isr is shorter than Replicas, a copy is lagging or down.</td></tr>
+  </tbody>
+</table>
+<p class="note">Use it to check partition count before choosing how many consumers a group can use (see Consumer group).</p>
+
 <h3 id="topics-params"><code>kafka-topics.sh</code> params</h3>
 <p class="note">Kafka's tool for managing topics. Pick <b>one</b> action: <code>--create</code>, <code>--list</code> or <code>--describe</code>.</p>
 <table>
@@ -230,6 +270,9 @@ Every Kafka tool lives in <code>/opt/kafka/bin/</code> inside that container.</p
   <tbody>
     <tr><td class="k"><code>--bootstrap-server localhost:9092</code></td><td><b>Required.</b> Where the broker is.</td></tr>
     <tr><td class="k"><code>--topic orders</code></td><td><b>Required.</b> Which topic to write into.</td></tr>
+    <tr><td class="k"><code>--reader-property parse.key=true</code></td><td>Optional. &ldquo;My lines contain a key.&rdquo;</td></tr>
+    <tr><td class="k"><code>--reader-property key.separator=:</code></td><td>Optional. Key and value are split by <code>:</code> &rarr; <code>order-42:created</code> = key <code>order-42</code>, value <code>created</code>.</td></tr>
+    <tr><td class="k" style="white-space:normal;word-break:break-all"><code>--command-property partitioner.class=org.apache.kafka.clients.producer.RoundRobinPartitioner</code></td><td>Optional. Send records p0 &rarr; p1 &rarr; p2 &rarr; p0&hellip; evenly.</td></tr>
   </tbody>
 </table>
 
@@ -252,9 +295,13 @@ order 3 created</pre>
     <tr><td class="k"><code>--group email-service</code></td><td>Optional. Give the consumer a name. The broker saves its bookmark under that name, so the next run continues <b>where it stopped</b>.</td></tr>
     <tr><td class="k"><code>--formatter-property print.offset=true</code></td><td>Optional. Also print each record's offset (position number).</td></tr>
     <tr><td class="k"><code>--formatter-property print.partition=true</code></td><td>Optional. Also print which partition (piece) the record is in.</td></tr>
+    <tr><td class="k"><code>--formatter-property print.key=true</code></td><td>Optional. Also print each record's <b>key</b> (a label sent with the record, e.g. a customer id). Records sent without a key show <code>null</code>.</td></tr>
   </tbody>
 </table>
 <p class="note"><code>--formatter-property</code> changes <b>how</b> each record is printed. Repeat it once per setting.</p>
+<p class="note">Example output with <code>print.key=true</code> (key, then tab, then value):</p>
+<pre class="out">null	order 1 created
+user-7	order 2 created</pre>
 
 <h3>Watch it live (two terminals)</h3>
 <table>
@@ -328,6 +375,8 @@ Once a group has a bookmark, <code>--from-beginning</code> is ignored.</p>
     <tr><td class="k"><code>--bootstrap-server localhost:9092</code></td><td><b>Required.</b> Where the broker is.</td></tr>
     <tr><td class="k"><code>--describe</code></td><td>Action. Show the group's bookmark for each partition.</td></tr>
     <tr><td class="k"><code>--group email-service</code></td><td>Which group (consumer name) to show.</td></tr>
+    <tr><td class="k"><code>--members</code></td><td>Optional, with <code>--describe</code>. List each consumer in the group and how many partitions it holds.</td></tr>
+    <tr><td class="k"><code>--verbose</code></td><td>Optional, with <code>--members</code>. Show more columns, e.g. <b>CURRENT-ASSIGNMENT</b> = exactly which partitions each consumer holds.</td></tr>
   </tbody>
 </table>
 
@@ -337,9 +386,190 @@ Once a group has a bookmark, <code>--from-beginning</code> is ignored.</p>
   <tbody>
     <tr><td class="k">CURRENT-OFFSET</td><td>The bookmark: next offset this group will read.</td></tr>
     <tr><td class="k">LOG-END-OFFSET</td><td>Offset the next new record will get.</td></tr>
-    <tr><td class="k">LAG</td><td>How many records are not read yet (end &minus; bookmark).</td></tr>
+    <tr><td class="k">LAG</td><td>How many records are not read yet (end &minus; bookmark). Growing LAG = consumers too slow.</td></tr>
+    <tr><td class="k">CONSUMER-ID</td><td>Which consumer of the group holds this partition right now.</td></tr>
+    <tr><td class="k">#PARTITIONS</td><td>(with <code>--members</code>) How many partitions this consumer holds. <code>0</code> = idle.</td></tr>
+    <tr><td class="k">CURRENT-ASSIGNMENT</td><td>(with <code>--members --verbose</code>) Exactly which partitions: <code>shop-lab:2</code> = partition 2; <code>shop-lab:0,1,2</code> = all three; <code>-</code> = none (idle).</td></tr>
   </tbody>
 </table>
+
+<h2 id="key">Key &amp; partition &mdash; where does a record go?</h2>
+<pre>┌──────────── one record ────────────┐
+│  KEY  (optional)   │  VALUE        │
+│  order-42          │  created      │
+└────────────────────┴───────────────┘</pre>
+<table>
+  <thead><tr><th>Producer sends</th><th>Goes to</th></tr></thead>
+  <tbody>
+    <tr><td class="k">No key</td><td>One partition for a while, then another (&ldquo;sticky&rdquo;). <b>Not</b> round robin.</td></tr>
+    <tr><td class="k">With key</td><td><b>Same key &rarr; same partition, always.</b> Different keys may share a partition.</td></tr>
+    <tr><td class="k">Round robin flag</td><td>p0 &rarr; p1 &rarr; p2 &rarr; p0&hellip; evenly.</td></tr>
+    <tr><td class="k">Exact number</td><td>Only from Java code, not the console tool.</td></tr>
+  </tbody>
+</table>
+
+<h3>Send with a key</h3>
+<pre>printf "order-42:created\norder-7:created\norder-42:paid\n" | docker exec -i kafka /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server localhost:9092 --topic shop-orders --reader-property parse.key=true --reader-property key.separator=:</pre>
+<h3>Read with partition, offset and key</h3>
+<pre>docker exec -it kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic shop-orders --from-beginning --formatter-property print.partition=true --formatter-property print.offset=true --formatter-property print.key=true</pre>
+<pre class="out">Partition:0	Offset:0	order-42	created
+Partition:0	Offset:2	order-42	paid
+Partition:1	Offset:0	order-7	created</pre>
+<p class="note">Order is guaranteed <b>only inside one partition</b>.</p>
+
+<h2 id="group">Consumer group &mdash; how consumers share partitions</h2>
+<table>
+  <thead><tr><th>Rule</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td class="k">1</td><td>Inside one group, each partition is read by <b>exactly one</b> consumer.</td></tr>
+    <tr><td class="k">2</td><td>One consumer can hold <b>several</b> partitions.</td></tr>
+    <tr><td class="k">3</td><td>Not random: when a consumer joins/leaves, Kafka re-deals partitions (<b>rebalance</b>).</td></tr>
+    <tr><td class="k">4</td><td>More consumers than partitions &rarr; extras sit <b>idle</b>.</td></tr>
+    <tr><td class="k">5</td><td><b>Different groups</b> don't affect each other. Each group gets <b>all</b> records.</td></tr>
+  </tbody>
+</table>
+<pre>topic shop-orders (3 partitions)
+group warehouse:  A&larr;p0   B&larr;p1   C&larr;p2   D idle
+group email:      E&larr;p0,p1,p2</pre>
+<pre>docker exec -it kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group warehouse --members</pre>
+<pre class="out">CONSUMER-ID              #PARTITIONS
+console-consumer-44fc…   1
+console-consumer-09dd…   1
+console-consumer-b339…   0
+console-consumer-031f…   1</pre>
+<p class="note"><b>Partitions = max consumers in one group working at the same time.</b></p>
+
+<h2 id="cases">Cases A&ndash;D &mdash; which setup to pick</h2>
+<table>
+  <thead><tr><th>Case</th><th>Question</th><th>Example</th><th>Best solution</th></tr></thead>
+  <tbody>
+    <tr>
+      <td class="k">A</td>
+      <td>Must events of the same thing be handled <b>in order</b>?</td>
+      <td>Order 42: created &rarr; paid &rarr; shipped. Never ship before paid.</td>
+      <td><b>Key = order id.</b> Same order &rarr; one partition &rarr; one consumer, in order. Other orders run in parallel.</td>
+    </tr>
+    <tr>
+      <td class="k">B</td>
+      <td>Order doesn't matter, but each record is <b>slow</b>?</td>
+      <td>Invoice PDF takes 3 s. 1 consumer = 20/min. Shop gets 100/min &rarr; LAG grows.</td>
+      <td><b>Same group, many consumers</b> (~5). Partitions &ge; consumers. No key or round robin to spread evenly.</td>
+    </tr>
+    <tr>
+      <td class="k">C</td>
+      <td>Order matters <b>and</b> it's slow?</td>
+      <td>Many orders, each with steps that take seconds.</td>
+      <td><b>Key = order id + many partitions + many consumers</b> in one group.</td>
+    </tr>
+    <tr>
+      <td class="k">D</td>
+      <td>Do <b>several services</b> need every record?</td>
+      <td>Email, Warehouse, Invoice all need every order.</td>
+      <td><b>One group per service.</b> Each group gets all records. Add consumers inside a group for speed.</td>
+    </tr>
+  </tbody>
+</table>
+<p class="note">Pick the partition count <b>at the start</b>. Adding partitions later changes which partition a key goes to.</p>
+
+<h2 id="lab">Lab: shop orders &mdash; 2 groups, 5 consumers, 1 producer</h2>
+<p class="note">Goal: see with your own eyes how one order reaches <b>every group</b>, but only <b>one consumer inside each group</b>.
+One terminal per box. Real output from the live broker.</p>
+<pre>                    producer (T7)
+                         │
+            topic shop-lab (3 partitions)
+        ┌────────────┬────────────┬────────────┐
+        │   part 0   │   part 1   │   part 2   │
+        └─────┬──────┴─────┬──────┴─────┬──────┘
+ warehouse:  T-a          T-b          T-c        T-d idle
+ email:      └──────────── T5 owns all 3 ────────┘</pre>
+
+<table>
+  <thead><tr><th>Terminal</th><th>Role</th></tr></thead>
+  <tbody>
+    <tr><td class="k">T1&ndash;T4</td><td>4 consumers in group <code>warehouse</code></td></tr>
+    <tr><td class="k">T5</td><td>1 consumer in group <code>email</code></td></tr>
+    <tr><td class="k">T6</td><td>Checking commands (<code>kafka-consumer-groups.sh</code>)</td></tr>
+    <tr><td class="k">T7</td><td>Producer (the Order service)</td></tr>
+  </tbody>
+</table>
+
+<h3>Step 1 &mdash; create the topic with 3 partitions</h3>
+<pre>docker exec -it kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --create --topic shop-lab --partitions 3</pre>
+<pre class="out">Created topic shop-lab.</pre>
+<p class="note"><b>3 partitions = at most 3 consumers working at the same time in one group.</b></p>
+
+<h3>Steps 2&ndash;4 &mdash; start 4 warehouse consumers (T1, T2, T3, T4)</h3>
+<p class="note">Same command in each of the 4 terminals:</p>
+<pre>docker exec -it kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic shop-lab --group warehouse</pre>
+<p class="note">Nothing prints &mdash; they wait. The group <code>warehouse</code> is created automatically when the first consumer joins.
+Every time a consumer joins, Kafka re-deals the partitions (<b>rebalance</b>).</p>
+
+<h3>Check: who owns which partition (T6)</h3>
+<pre>docker exec -it kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group warehouse --members --verbose</pre>
+<pre class="out">CONSUMER-ID                       #PARTITIONS  CURRENT-ASSIGNMENT
+console-consumer-d0182a57-…       0            -
+console-consumer-8f47f486-…       1            shop-lab:2
+console-consumer-021cdca0-…       1            shop-lab:0
+console-consumer-69eb96fd-…       1            shop-lab:1</pre>
+<table>
+  <thead><tr><th>Question</th><th>Command</th><th>Look at</th></tr></thead>
+  <tbody>
+    <tr><td class="k">Is a consumer idle?</td><td><code>--members</code></td><td><code>#PARTITIONS</code> = <code>0</code></td></tr>
+    <tr><td class="k">Which partition does each own?</td><td><code>--members --verbose</code></td><td><code>CURRENT-ASSIGNMENT</code></td></tr>
+    <tr><td class="k">Who owns partition X?</td><td><code>--describe</code> (no <code>--members</code>)</td><td><code>CONSUMER-ID</code> on that partition's row</td></tr>
+  </tbody>
+</table>
+<p class="note"><b>4 consumers, 3 partitions &rarr; 1 consumer is idle.</b> It is a spare: it takes over if another one stops.</p>
+<p class="note">CONSUMER-ID is random and new every time a consumer starts &mdash; yours will differ.</p>
+
+<h3>Step 5 &mdash; start the email group (T5)</h3>
+<pre>docker exec -it kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic shop-lab --group email --formatter-property print.key=true --formatter-property print.partition=true</pre>
+<p class="note">Only an info line prints (<code>The consumer rebalance protocol (KIP-848) is production-ready!…</code>) &mdash; ignore it.</p>
+<pre>docker exec -it kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group email --members --verbose</pre>
+<pre class="out">CONSUMER-ID                       #PARTITIONS  CURRENT-ASSIGNMENT
+console-consumer-2ea7063a-…       3            shop-lab:0,1,2</pre>
+<p class="note"><b>One consumer alone in a group owns all partitions.</b> Adding a new group never disturbs the other group.</p>
+
+<h3>Step 6 &mdash; send keyed orders (T7)</h3>
+<pre>docker exec -it kafka /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server localhost:9092 --topic shop-lab --reader-property parse.key=true --reader-property key.separator=:</pre>
+<p class="note">Type one line + Enter at a time (key = customer name, before the <code>:</code>):</p>
+<pre>ali:order-1 laptop
+sara:order-2 phone
+omar:order-3 mouse
+ali:order-4 keyboard
+sara:order-5 cable
+omar:order-6 screen</pre>
+<p class="note">What T5 (email) prints:</p>
+<pre class="out">Partition:0	ali	order-1 laptop
+Partition:2	sara	order-2 phone
+Partition:1	omar	order-3 mouse
+Partition:0	ali	order-4 keyboard
+Partition:2	sara	order-5 cable
+Partition:1	omar	order-6 screen</pre>
+<table>
+  <thead><tr><th>Terminal</th><th>Owns</th><th>Receives</th></tr></thead>
+  <tbody>
+    <tr><td class="k">T5 email</td><td>0, 1, 2</td><td><b>all 6</b> orders</td></tr>
+    <tr><td class="k">warehouse <code>021c…</code></td><td>partition 0</td><td>ali's 2 orders</td></tr>
+    <tr><td class="k">warehouse <code>69eb…</code></td><td>partition 1</td><td>omar's 2 orders</td></tr>
+    <tr><td class="k">warehouse <code>8f47…</code></td><td>partition 2</td><td>sara's 2 orders</td></tr>
+    <tr><td class="k">warehouse <code>d018…</code></td><td>nothing</td><td><b>nothing</b> (idle)</td></tr>
+  </tbody>
+</table>
+
+<h3>Important notes</h3>
+<table>
+  <thead><tr><th>#</th><th>Note</th></tr></thead>
+  <tbody>
+    <tr><td class="k">1</td><td><b>Each group gets every order once.</b> Warehouse got all 6 (split between its consumers); email also got all 6.</td></tr>
+    <tr><td class="k">2</td><td><b>Inside one group, one order goes to only one consumer</b> &mdash; never two. No double work.</td></tr>
+    <tr><td class="k">3</td><td><b>Same key &rarr; same partition &rarr; same consumer.</b> ali &rarr; 0, omar &rarr; 1, sara &rarr; 2, every time. So one customer's orders stay <b>in order</b>.</td></tr>
+    <tr><td class="k">4</td><td>Key &rarr; partition depends only on the <b>key</b> and the <b>partition count</b>. Change the count &rarr; keys may move.</td></tr>
+    <tr><td class="k">5</td><td>More consumers than partitions &rarr; extras are <b>idle</b> (spare).</td></tr>
+    <tr><td class="k">6</td><td>Different groups never affect each other. Group = one service (warehouse, email, invoice).</td></tr>
+  </tbody>
+</table>
+<p class="note">Java later: each terminal = one running app instance; <code>--group</code> = <code>group.id</code>; the key = first argument of <code>new ProducerRecord&lt;&gt;(topic, key, value)</code>.</p>
 
 <script>
   (function () {
