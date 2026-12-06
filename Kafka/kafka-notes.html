@@ -169,6 +169,11 @@ Every Kafka tool lives in <code>/opt/kafka/bin/</code> inside that container.</p
       <td>A <b>team name</b> for consumers (<code>--group</code>). Saves a bookmark, and <b>splits</b> the partitions among the team.</td>
       <td><i>group <code>warehouse</code> with 3 consumers</i></td>
     </tr>
+    <tr>
+      <td class="k">Retention</td>
+      <td>How long the broker <b>keeps</b> records. Records are deleted by <b>age</b> (default 7 days) or <b>size</b> (default: no limit), never by being read. Each topic can have its own value.</td>
+      <td><i>order from last month is gone, even if nobody read it</i></td>
+    </tr>
   </tbody>
 </table>
 
@@ -364,6 +369,17 @@ Partition:2	Offset:1	a7a</pre>
 <pre>docker exec -it kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic orders --group email-service --from-beginning --formatter-property print.partition=true --formatter-property print.offset=true</pre>
 <p class="note">Run 1 &rarr; all records. Ctrl+C. Run 2 (same command) &rarr; <b>nothing</b> (already read). Send 1 new record &rarr; run 3 shows <b>only that one</b>.
 Once a group has a bookmark, <code>--from-beginning</code> is ignored.</p>
+<h3>The rule: group + commit = continue where you stopped</h3>
+<table>
+  <thead><tr><th>Piece</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td class="k">Group</td><td>The <b>name</b> the bookmark is saved under. No name &rarr; no place to save it &rarr; Kafka does not remember you. In Java code <code>group.id</code> is required, so every real consumer has a group. (The console tool invents a random temporary name when you give none.)</td></tr>
+    <tr><td class="k">Commit</td><td>The consumer telling Kafka <b>&ldquo;save my bookmark now&rdquo;</b>. A group alone is not enough: if the consumer crashes <b>before</b> a commit, it comes back from the <b>last</b> commit and re-reads a few records. Auto vs manual commit is Week 2.</td></tr>
+    <tr><td class="k"><code>auto.offset.reset</code></td><td>Where to start when there is <b>no bookmark</b> yet: <code>latest</code> (default) = the end, only new records. <code>earliest</code> = oldest record still stored. <code>--from-beginning</code> in the console tool means <code>earliest</code>.</td></tr>
+  </tbody>
+</table>
+<p class="note">So &ldquo;no group &rarr; start from the beginning every time&rdquo; is true <b>only</b> with <code>earliest</code>. With <code>latest</code> the records that arrived while you were down are <b>skipped</b>.</p>
+<p class="note">The bookmark stores the <b>next</b> offset to read: a group that finished offset 99 has bookmark <b>100</b>. Records that arrived while it was down are waiting at 100, 101&hellip;</p>
 <h3>See the saved bookmark</h3>
 <pre>docker exec -it kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group email-service</pre>
 

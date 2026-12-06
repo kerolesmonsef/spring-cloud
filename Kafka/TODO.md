@@ -73,19 +73,19 @@ One new word per step. Learn the word → run one command → see it with your o
 - [x] Try: consumer + `--formatter-property print.offset=true` → see the numbers
 
 **Step 8 — Partition**
-- [ ] Understand: a topic is split into pieces called **partitions** so many machines can share the work. `orders` has 3 → partition 0, 1, 2. Each partition has its own offsets starting at 0.
-- [ ] Try: `kafka-topics.sh --bootstrap-server localhost:9092 --describe --topic orders` → see 3 partitions
-- [ ] Try: on your host, `ls data/` → see folders `orders-0`, `orders-1`, `orders-2`
+- [x] Understand: a topic is split into pieces called **partitions** so many machines can share the work. `orders` has 3 → partition 0, 1, 2. Each partition has its own offsets starting at 0.
+- [x] Try: `kafka-topics.sh --bootstrap-server localhost:9092 --describe --topic orders` → see 3 partitions
+- [x] Try: on your host, `ls data/` → see folders `orders-0`, `orders-1`, `orders-2`
 
 **Step 9 — Key**
-- [ ] Understand: a record can carry a **key** (e.g. customer id). Same key → always the same partition → stays in order.
-- [ ] Try: producer with `--reader-property parse.key=true --reader-property key.separator=:` → type `ali:order1`, `ali:order2`, `sara:order3`
-- [ ] Try: consumer with `--formatter-property print.key=true --formatter-property print.partition=true --formatter-property print.offset=true` → all `ali` records sit in one partition
+- [x] Understand: a record can carry a **key** (e.g. customer id). Same key → always the same partition → stays in order.
+- [x] Try: producer with `--reader-property parse.key=true --reader-property key.separator=:` → type `ali:order1`, `ali:order2`, `sara:order3`
+- [x] Try: consumer with `--formatter-property print.key=true --formatter-property print.partition=true --formatter-property print.offset=true` → all `ali` records sit in one partition
 
 **Step 10 — Consumer group**
-- [ ] Understand: consumers with the **same group name** act as one team and **split** the partitions. Different group names = independent readers, each gets **everything**.
-- [ ] Try: 2 terminals, both consumers with `--group g1` → records are split between them
-- [ ] Try: 2 terminals, one `--group g1`, one `--group g2` → both see all records
+- [x] Understand: consumers with the **same group name** act as one team and **split** the partitions. Different group names = independent readers, each gets **everything**.
+- [x] Try: 2 terminals, both consumers with `--group g1` → records are split between them
+- [x] Try: 2 terminals, one `--group g1`, one `--group g2` → both see all records
 
 **Step 11 — Retention**
 - [ ] Understand: if reading doesn't delete, what does? **Time/size limit** (default 7 days). Old records are dropped by age, not by being read.

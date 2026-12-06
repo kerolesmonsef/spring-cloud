@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FOO WSO2 Deep Dive</title>
+<style>
+  :root {
+    --bg: #faf8f3;
+    --card: #ffffff;
+    --ink: #1f2937;
+    --body: #374151;
+    --muted: #6b7280;
+    --line: #e5e1d8;
+    --panel: #f3f0e8;
+    --blue: #2563eb;
+    --green: #15803d;
+    --amber: #b45309;
+    --purple: #7e22ce;
+    --teal: #0f766e;
+    --rose: #be123c;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); scroll-behavior: smooth; }
+  body { max-width: 940px; margin: 0 auto; padding: 48px 28px 80px;
+    background: var(--bg);
+    font-family: 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+    color: var(--body); line-height: 1.7; font-size: 16px; }
+
+  .eyebrow { font-size: 12px; letter-spacing: .22em; text-transform: uppercase;
+    color: var(--blue); font-weight: 700; margin: 0 0 8px; }
+  h1 { font-size: 38px; line-height: 1.15; font-weight: 800; color: var(--ink);
+    margin: 0 0 12px; letter-spacing: -.01em; }
+  .lede { font-size: 16.5px; color: var(--body); margin: 0 0 4px; }
+  .lede b { color: var(--ink); }
+  .rule { height: 1px; background: var(--line); border: 0; margin: 26px 0 4px; }
+
+  h2 { font-size: 22px; font-weight: 700; color: var(--ink); margin: 56px 0 14px;
+    padding-left: 14px; border-left: 4px solid var(--blue); scroll-margin-top: 20px; }
+  h3 { font-size: 18px; font-weight: 700; color: var(--ink); margin: 34px 0 6px; scroll-margin-top: 20px; }
+  h4 { font-size: 15px; font-weight: 700; color: var(--ink); margin: 18px 0 4px; }
+  p.note { color: var(--muted); font-size: 14.5px; margin: 8px 0 0; }
+  p { margin: 8px 0 0; }
+
+  table { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 12px;
+    font-size: 15px; background: var(--card); border: 1px solid var(--line);
+    border-radius: 10px; overflow: hidden; }
+  th { text-align: left; font-weight: 700; color: var(--ink); font-size: 12.5px;
+    letter-spacing: .06em; text-transform: uppercase; padding: 11px 14px;
+    background: var(--panel); border-bottom: 1px solid var(--line); }
+  td { padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  td.k { font-weight: 700; color: var(--ink); white-space: nowrap; }
+
+  /* one color per concept, same everywhere in the page */
+  .w-api      { color: var(--blue);   font-weight: 700; }
+  .w-seq      { color: var(--green);  font-weight: 700; }
+  .w-med      { color: var(--purple); font-weight: 700; }
+  .w-ep       { color: var(--amber);  font-weight: 700; }
+  .w-payload  { color: var(--teal);   font-weight: 700; }
+  .w-fault    { color: var(--rose);   font-weight: 700; }
+
+  code, pre { font-family: Consolas, 'Courier New', monospace; }
+  code { font-size: 14px; color: var(--ink); background: var(--panel);
+    padding: 1px 6px; border-radius: 4px; }
+  pre { background: var(--card); color: var(--ink); border: 1px solid var(--line);
+    border-left: 4px solid var(--green); border-radius: 10px; padding: 14px 16px;
+    font-size: 14px; line-height: 1.6; overflow-x: auto; white-space: pre-wrap;
+    word-break: break-word; margin: 10px 0 0; }
+  pre.out { border-left-color: var(--muted); color: var(--muted); }
+  pre.xml { border-left-color: var(--purple); font-size: 13.5px; }
+  pre.diagram { border-left-color: var(--blue); }
+  .label { display: block; font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase;
+    font-weight: 700; color: var(--muted); margin: 16px 0 -4px; }
+
+  .tip, .warn, .remember { border-radius: 10px; padding: 10px 16px; margin-top: 14px;
+    border: 1px solid var(--line); background: var(--card); font-size: 15px; }
+  .tip { border-left: 4px solid var(--teal); }
+  .warn { border-left: 4px solid var(--rose); }
+  .remember { border-left: 4px solid var(--amber); background: #fffaf0; }
+  .tip b.t { color: var(--teal); }
+  .warn b.t { color: var(--rose); }
+  .remember b.t { color: var(--amber); }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 6px 20px 18px; margin-top: 14px; box-shadow: 0 1px 2px rgba(31,41,55,.04); }
+
+  details { background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 10px 16px; margin-top: 10px; }
+  details summary { cursor: pointer; font-weight: 700; color: var(--ink); }
+  details[open] summary { margin-bottom: 6px; }
+
+  .done { color: var(--green); font-weight: 700; }
+  .todo { color: var(--muted); font-weight: 700; }
+  .half { color: var(--amber); font-weight: 700; }
+
+  .toc { position: fixed; top: 32px; left: 20px; width: 210px; z-index: 10;
+    max-height: calc(100vh - 64px); overflow-y: auto;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 14px 8px 10px; box-shadow: 0 1px 3px rgba(31,41,55,.06);
+    user-select: none; -webkit-user-select: none; }
+  .toc-title { font-size: 11px; letter-spacing: .2em; text-transform: uppercase;
+    font-weight: 700; color: var(--muted); padding: 0 10px 8px; }
+  .toc a { display: block; padding: 6px 10px; margin: 1px 0; border-radius: 8px;
+    border-left: 3px solid transparent; color: var(--body); text-decoration: none;
+    font-size: 14px; line-height: 1.3; }
+  .toc a.sub { padding-left: 30px; font-size: 13px; color: var(--muted); }
+  .toc a:hover { background: var(--panel); color: var(--ink); }
+  .toc a.on { background: var(--panel); color: var(--ink); font-weight: 700;
+    border-left-color: var(--blue); }
+  .toc a .n { color: var(--muted); font-weight: 600; margin-right: 6px; }
+  @media (max-width: 1360px) { .toc { display: none; } }
+  @media print { .toc { display: none; } }
+
+  @media (max-width: 560px) { body { font-size: 15px; padding: 28px 16px 60px; }
+    h1 { font-size: 29px; } td.k { white-space: normal; } }
+  @media print { html, body { background: #fff; } }
+
+  table.fc { border-left: 4px solid var(--blue); }
+  table.fc td.k { width: 120px; white-space: normal; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  pre.diagram { white-space: pre; word-break: normal; }
+  ol, ul { margin: 8px 0 0; padding-left: 24px; }
+  li { margin: 4px 0; }
+  details p { margin: 6px 0 2px; }
+  td code, th code { overflow-wrap: anywhere; }
+  td.k { white-space: normal; }
+</style>
+</head>
+<body>
+
+<nav class="toc" aria-label="Sections">
+  <div class="toc-title">Contents</div>
+  <a href="#start"><span class="n">1</span>Start here</a>
+  <a href="#road"><span class="n">2</span>Big picture</a>
+  <a href="#words"><span class="n">3</span>Project words</a>
+  <a href="#apis"><span class="n">4</span>The 37 APIs</a>
+  <a href="#pipe"><span class="n">5</span>One request</a>
+  <a href="#envelope"><span class="n">6</span>The envelope</a>
+  <a href="#vars"><span class="n">7</span>Variables</a>
+  <a href="#config"><span class="n">8</span>Config &amp; env vars</a>
+  <a href="#call"><span class="n">9</span>Calling backends</a>
+  <a href="#branch"><span class="n">10</span>Branching &amp; script</a>
+  <a href="#errors"><span class="n">11</span>Errors</a>
+  <a href="#logging"><span class="n">12</span>Logging</a>
+  <a href="#auth"><span class="n">13</span>Auth &amp; tokens</a>
+  <a href="#loops"><span class="n">14</span>Loops</a>
+  <a href="#server"><span class="n">15</span>Not in the .car</a>
+  <a href="#change"><span class="n">16</span>Changing X touches Y</a>
+  <a href="#gotchas"><span class="n">17</span>Gotchas</a>
+  <a href="#build"><span class="n">18</span>Build, deploy, test</a>
+  <a href="#unused"><span class="n">19</span>Features we don't use</a>
+  <a href="#agent"><span class="n">20</span>Directing the agent</a>
+  <a href="#quiz"><span class="n">21</span>Quiz</a>
+  <a href="#cheat"><span class="n">22</span>Cheat sheet</a>
+</nav>
+
+<p class="eyebrow">FOO &middot; ni-vcn-wso2-integration &middot; Business-level notes</p>
+<h1>FOO WSO2 Deep Dive</h1>
+<p class="lede">What our <b>WSO2 Micro Integrator (MI)</b> project does, which <b>features</b> it uses, and what to <b>check</b> when an AI agent changes it.
+This page is about <b>what and why</b>, not syntax. You do not need to memorise any XML. You need to know the <b>shape of the system</b>
+well enough to tell an agent what you want, and to know what to verify afterwards.</p>
+<p class="note">Facts below come from the real repo (<code>ni-vcn-wso2-integration</code>, MI <b>4.5.0</b>) and the WSO2 docs.
+Anything marked <b>(my reading)</b> is an inference from code comments, not something the repo says outright &mdash; confirm it before relying on it.
+For the basics (what an API, sequence, mediator is) see your older <a href="wso2-notes.html">wso2-notes.html</a>; this page does not repeat them.</p>
+<hr class="rule">
+
+<!-- ============================================================ -->
+<h2 id="start">1 &middot; Start here &mdash; the whole thing in 60 seconds</h2>
+
+<div class="remember"><b class="t">One sentence:</b> our MI is a <b>translator + bouncer + logger</b> that stands between our Java apps and five outside systems.
+The Java apps send <b>one clean JSON shape</b>. MI turns it into whatever ugly format each outside system wants, calls it, turns the answer back into clean JSON, and writes a log line at every step.</div>
+
+<table>
+  <thead><tr><th>Question</th><th>Answer</th></tr></thead>
+  <tbody>
+    <tr><td class="k">Who calls us?</td><td><code>virtual-cards-17</code> (main caller) and <code>aae-wallet</code> (VerifyIdentity, monthly statement) &mdash; through a generated SDK <code>NI_VCN_Gateway</code>.</td></tr>
+    <tr><td class="k">Who do we call?</td><td>Five outside backends: <b>NI direct</b>, <b>NI Companion Card</b>, <b>AADP / Ansari</b>, <b>Netcore Smartech</b>, and a legacy <b>NI Transactions</b> (not configured).</td></tr>
+    <tr><td class="k">What do we ship?</td><td>One file: <code>target/ni-vcn_1.0.0.car</code> &mdash; 37 APIs + 15 shared sequences + 1 endpoint. Deployed into an already-running MI server.</td></tr>
+    <tr><td class="k">Where is the config?</td><td><b>Not here.</b> Every URL, client id, password and header value arrives inside each request, in an <code>env</code> block. The Java caller owns it.</td></tr>
+    <tr><td class="k">What does MI keep between requests?</td><td><b>Nothing.</b> It is stateless. Tokens are cached by the caller, not by us.</td></tr>
+    <tr><td class="k">Biggest trap?</td><td>Some things <b>live on the server, not in the .car</b>: TLS certs and one <code>axis2.xml</code> line. An agent editing the repo cannot fix those. See <a href="#server">section 15</a>.</td></tr>
+  </tbody>
+</table>
+
+<h3>Suggested path (about 4 hours)</h3>
+<table>
+  <thead><tr><th>Time</th><th>Read</th><th>Goal</th></tr></thead>
+  <tbody>
+    <tr><td class="k">Hour 1</td><td>Sections 2&ndash;5</td><td>You can draw the road a request travels and name the 5 families.</td></tr>
+    <tr><td class="k">Hour 2</td><td>Sections 6&ndash;9</td><td>You understand the envelope, properties, config and how MI calls a backend.</td></tr>
+    <tr><td class="k">Hour 3</td><td>Sections 10&ndash;15</td><td>You know how errors, logs, auth and loops work, and what the .car does not carry.</td></tr>
+    <tr><td class="k">Hour 4</td><td>Sections 16&ndash;22</td><td>You can brief an agent, review its diff and run a smoke test. Finish with the quiz.</td></tr>
+  </tbody>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="road">2 &middot; The big picture &mdash; the road a request travels</h2>
+
+<pre class="diagram">virtual-cards-17 (Java)            aae-wallet (Java)
+        \                              /
+         \  SDK "NI_VCN_Gateway"  (generated from swagger-ni-schemas.yaml)
+          v                          v
+   WSO2 API Manager ("AM")   &lt;-- publishes our API, hands out the SDK   (my reading)
+          |
+          v
+   WSO2 Micro Integrator 4.5.0   :8290       &lt;-- THIS REPO (ni-vcn_1.0.0.car)
+     /ni/*  &mdash; 37 REST APIs, each one = one business operation
+          |
+          +--&gt; NI "ansarini"      CardServices / AccountServices / CardControl   (20 ops, envelope-wrapped)
+          +--&gt; NI Companion Card  card create, activate, notify, fees            (7 ops)
+          +--&gt; AADP / Ansari      vIban details, VerifyIdentity, statement       (5 ops)
+          +--&gt; Netcore Smartech   marketing activity upload                      (1 op)
+          +--&gt; NI Transactions    real-time authorization (not wired up)         (1 op)</pre>
+<p class="note">The swagger header literally says &ldquo;Java &rarr; AM &rarr; MI&rdquo;, and <code>scripts/validate_sdk.py</code> talks about an &ldquo;AM-downloaded&rdquo; SDK &mdash; that is why API Manager is in the picture.
+Our repo contains only the MI part.</p>
+
+<h3>What MI does on every single call (the six jobs)</h3>
+<table>
+  <thead><tr><th>#</th><th>Job</th><th>Plain meaning</th></tr></thead>
+  <tbody>
+    <tr><td class="k">1</td><td><span class="w-seq">Check</span></td><td>Is the request complete? Right headers, right <code>env</code> keys? If not, answer <b>400</b> immediately.</td></tr>
+    <tr><td class="k">2</td><td><span class="w-payload">Translate request</span></td><td>Wrap or unwrap the JSON into the shape the backend wants (NI wants a special envelope; others want flat JSON).</td></tr>
+    <tr><td class="k">3</td><td><span class="w-med">Add headers</span></td><td>Authorization, <code>msg_id</code>, <code>src_application</code>, <code>timestamp</code>&hellip; built from the request.</td></tr>
+    <tr><td class="k">4</td><td><span class="w-ep">Call</span></td><td>Send to the backend, wait up to 30 seconds.</td></tr>
+    <tr><td class="k">5</td><td><span class="w-payload">Translate answer</span></td><td>Take NI&rsquo;s envelope apart. Success &rarr; clean body. NI says &ldquo;failed&rdquo; &rarr; our own clean error JSON.</td></tr>
+    <tr><td class="k">6</td><td><span class="w-fault">Log</span></td><td>Write INBOUND / BACKEND_REQUEST / BACKEND_RESPONSE / OUTBOUND lines tied together by a correlation id.</td></tr>
+  </tbody>
+</table>
+
+<h3>Why a gateway at all?</h3>
+<p>Comments in the XML say these jobs <b>replace</b> code that used to live in the Java <code>aae-integration-module</code> (HTTP clients, interceptors that add headers, request wrappers).
+Moving them here means: one place for protocol quirks, Java apps stay small, and a quirk fix ships as a new <code>.car</code> instead of a Java release.</p>
+
+<h3>Who owns what</h3>
+<table>
+  <thead><tr><th>The caller (Java) owns</th><th>The gateway (MI) owns</th></tr></thead>
+  <tbody>
+    <tr><td>All config values (<code>env</code>), loaded from its DB table <code>fm_app_config</code> (<code>aae_vcn_ni_*</code> keys)<br>Token fetching + caching<br>The unique message id (<code>X-NI-Msg-Id</code>, pod-safe, DB-backed)<br>The correlation id header</td>
+        <td>Wrapping / unwrapping NI envelopes<br>Building backend headers<br>Mapping NI failures to one stable error shape<br>Logging + masking<br>Timeouts</td></tr>
+  </tbody>
+</table>
+<div class="tip"><b class="t">Why this matters for you:</b> when something breaks, the first question is <b>&ldquo;whose job was it?&rdquo;</b> A wrong URL or missing credential is a <b>caller</b> problem (it sent a bad <code>env</code>). A wrong header name or an unmapped error is a <b>gateway</b> problem.</div>
+
+<!-- ============================================================ -->
+<h2 id="words">3 &middot; The project&rsquo;s own vocabulary</h2>
+<p>These are the words you will see in logs, tickets and agent answers. Generic MI words (API, sequence, mediator, endpoint) are in your <a href="wso2-notes.html#words">older notes</a>.</p>
+<table>
+  <thead><tr><th>Word</th><th>Meaning here</th></tr></thead>
+  <tbody>
+    <tr><td class="k">NI</td><td>Network International &mdash; the card processor. Has several different APIs (below).</td></tr>
+    <tr><td class="k">ansarini</td><td>Our name for NI&rsquo;s main card/account REST API (<code>CardServices</code>, <code>AccountServices</code>, <code>CardControl</code>).</td></tr>
+    <tr><td class="k">Companion Card</td><td>A second NI backend with its own login and flat JSON. Paths start with <code>/v1/card-management/</code>.</td></tr>
+    <tr><td class="k">AADP / Ansari vIban</td><td>The backend for virtual IBAN, VerifyIdentity (face match) and monthly statement. Internally called <code>ansari-viban</code>.</td></tr>
+    <tr><td class="k">Netcore</td><td>Netcore Smartech &mdash; marketing/CRM platform. Receives card/wallet lifecycle events.</td></tr>
+    <tr><td class="k"><code>NiGatewayRequest</code></td><td>The wire format: <code>{ "origBody": ..., "env": ... }</code>. Defined in swagger and in <code>virtual-cards-17</code>.</td></tr>
+    <tr><td class="k"><code>origBody</code></td><td>The <b>real</b> business request (e.g. the card id to block).</td></tr>
+    <tr><td class="k"><code>env</code></td><td>All config for this call: backend URL, credentials, application names.</td></tr>
+    <tr><td class="k">env profile</td><td>A label (<code>ni-direct</code>, <code>companion-card</code>, <code>ansari-viban</code>, <code>netcore</code>, plus two <code>*-token</code> ones) that decides <b>which <code>env</code> keys are mandatory</b>.</td></tr>
+    <tr><td class="k"><code>NISrvRequest</code> / <code>NISrvResponse</code></td><td>NI&rsquo;s envelope: <code>{header, body}</code> nested under a per-operation key such as <code>request_card_status_change</code>.</td></tr>
+    <tr><td class="k">msgType / msgFunction</td><td>NI&rsquo;s labels for the operation (<code>TRANSACTION</code> + <code>REQ_CARD_STATUS_CHANGE</code>). Each API sets them as properties.</td></tr>
+    <tr><td class="k">wrapper key</td><td>The per-operation key in the envelope, <b>derived from msgFunction</b>: drop <code>REQ_</code>, lower-case, add <code>request_</code> / <code>response_</code>.</td></tr>
+    <tr><td class="k"><code>ni.*</code> properties</td><td>Our private &ldquo;sticky notes&rdquo; on the message (<code>ni.msgId</code>, <code>ni.envProfile</code>&hellip;). Not an MI feature &mdash; just a naming convention.</td></tr>
+    <tr><td class="k">CApp / CAR</td><td>The deployable package (<code>ni-vcn_1.0.0.car</code>). Config only, no server.</td></tr>
+    <tr><td class="k">AM</td><td>WSO2 API Manager, in front of MI <b>(my reading)</b>.</td></tr>
+  </tbody>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="apis">4 &middot; The 37 APIs &mdash; five families</h2>
+
+<table>
+  <thead><tr><th>Family</th><th>Path pattern</th><th>#</th><th>Env profile</th><th>Header sequence</th><th>Body style</th></tr></thead>
+  <tbody>
+    <tr><td class="k"><span class="w-api">NI direct</span></td><td><code>/ni/*</code> (cards, accounts, limits, restrictions, CVV, PIN&hellip;)</td><td>20 + token</td><td><code>ni-direct</code></td><td><code>NI_BuildHeader_Seq</code></td><td>Wrapped in <code>NISrvRequest</code>; answer unwrapped</td></tr>
+    <tr><td class="k"><span class="w-api">Companion Card</span></td><td><code>/ni/companioncard-*</code></td><td>7 + token</td><td><code>companion-card</code></td><td><code>NI_CompanionCard_BuildHeaders_Seq</code></td><td>Flat JSON; metadata goes in headers</td></tr>
+    <tr><td class="k"><span class="w-api">AADP / Ansari</span></td><td><code>/ni/ansari-viban-*</code>, <code>ansari-verify-identity</code>, <code>ansari-monthly-statement</code></td><td>5 + token</td><td><code>ansari-viban</code></td><td><code>NI_AnsariVirtualIban_BuildHeaders_Seq</code></td><td>Flat JSON; metadata in headers</td></tr>
+    <tr><td class="k"><span class="w-api">Netcore</span></td><td><code>/ni/netcore-activity-upload</code></td><td>1</td><td><code>netcore</code></td><td><code>NI_NetcoreSmartech_BuildHeaders_Seq</code></td><td>Forwarded unchanged (a JSON array)</td></tr>
+    <tr><td class="k"><span class="w-api">Transactions</span></td><td><code>/ni/transaction-authorization</code></td><td>1</td><td>none</td><td><code>NI_Transactions_*</code></td><td>Legacy; not wired up, uses a static endpoint with an empty address</td></tr>
+  </tbody>
+</table>
+<p class="note">Total = 20 + 1 (NI token) + 7 + 1 + 5 + 1 + 1 + 1 = 37. The three <b>token APIs</b> are real login calls (see <a href="#auth">Auth</a>).</p>
+
+<details><summary>Full list of all 37 APIs (generated from the XML files)</summary>
+<div style="overflow-x:auto"><table><thead><tr><th>API</th><th>Gateway path</th><th>Profile</th><th>msgFunction</th><th>Backend path</th><th>Header / token seq</th><th>Unwrap</th></tr></thead><tbody>
+<tr><td class="k">AccountCreate</td><td><code>/ni/account-create</code></td><td>ni-direct</td><td>REQ_ACCOUNT_CREATE</td><td><code>/AccountServices/Transaction/V2/AccountCreate</code></td><td>BuildHeader_Seq</td><td>yes</td></tr>
+<tr><td class="k">AccountUpdate</td><td><code>/ni/account-update</code></td><td>ni-direct</td><td>REQ_ACCOUNT_UPDATE</td><td><code>/AccountServices/Transaction/V2/AccountUpdate</code></td><td>BuildHeader_Seq</td><td>yes</td></tr>
+<tr><td class="k">AnsariMonthlyStatement</td><td><code>/ni/ansari-monthly-statement</code></td><td>ansari-viban</td><td>MONTHLY_STATEMENT</td><td><code>/v1/transaction-management/monthly-statement</code></td><td>AnsariVirtualIban_BuildHeaders_Seq</td><td></td></tr>
+<tr><td class="k">AnsariVerifyIdentity</td><td><code>/ni/ansari-verify-identity</code></td><td>ansari-viban</td><td>VERIFY_IDENTITY</td><td><code>/verifyIdentity</code></td><td>AnsariVirtualIban_BuildHeaders_Seq</td><td></td></tr>
+<tr><td class="k">AnsariVirtualIban_ConfirmationLetter</td><td><code>/ni/ansari-viban-confirmation-letter</code></td><td>ansari-viban</td><td>VIBAN_LETTER</td><td><code>/v1/vIban/confirmation-letter?walletId={uri.var.walletId}</code></td><td>AnsariVirtualIban_BuildHeaders_Seq</td><td></td></tr>
+<tr><td class="k">AnsariVirtualIban_Details</td><td><code>/ni/ansari-viban-details</code></td><td>ansari-viban</td><td>VIBAN_DETAILS</td><td><code>/v1/vIban/details</code></td><td>AnsariVirtualIban_BuildHeaders_Seq</td><td></td></tr>
+<tr><td class="k">AnsariVirtualIban_GetToken</td><td><code>/ni/ansari-viban-get-token</code></td><td>—</td><td>—</td><td><code>—</code></td><td>AnsariVirtualIban_GetToken_Seq</td><td></td></tr>
+<tr><td class="k">AnsariVirtualIban_Promotions</td><td><code>/ni/ansari-viban-promotions</code></td><td>ansari-viban</td><td>VIBAN_PROMOTIONS</td><td><code>/v1/vIban/promotions</code></td><td>AnsariVirtualIban_BuildHeaders_Seq</td><td></td></tr>
+<tr><td class="k">CardActivation</td><td><code>/ni/card-activation</code></td><td>ni-direct</td><td>REQ_CARD_ACTIVATION</td><td><code>/CardServices/Transaction/V2/CardActivation</code></td><td>BuildHeader_Seq</td><td>yes</td></tr>
+<tr><td class="k">CardDetailsEnquiry</td><td><code>/ni/card-details-enquiry</code></td><td>ni-direct</td><td>REQ_CARD_DETAILS</td><td><code>/CardServices/Enquiry/V2/CardDetailsEnquiry</code></td><td>BuildHeader_Seq</td><td>yes</td></tr>
+<tr><td class="k">CardLimitChange</td><td><code>/ni/card-limit-change</code></td><td>ni-direct</td><td>REQ_CARD_LIMIT_CHANGE</td><td><code>/CardServices/Transaction/V2/CardLimitChange</code></td><td>BuildHeader_Seq</td><td>yes</td></tr>
+<tr><td class="k">CardPinChange</td><td><code>/ni/card-pin-change</code></td><td>ni-direct</td><td>REQ_CARD_PIN_CHANGE</td><td><code>/CardServices/Transaction/V2/CardPinChange</code></td><td>BuildHeader_Seq</td><td>yes</td></tr>
+<tr><td class="k">CardSetPin</td><td><code>/ni/card-set-pin</code></td><td>ni-direct</td><td>REQ_CARD_SET_PIN</td><td><code>/CardServices/Transaction/V2/CardSetPin</code></td><td>BuildHeader_Seq</td><td>yes</td></tr>
+<tr><td class="k">CardStatusChange</td><td><code>/ni/card-status-change</code></td><td>ni-direct</td><td>REQ_CARD_STATUS_CHANGE</td><td><code>/CardServices/Transaction/V2/CardStatusChange</code></td><td>BuildHeader_Seq</td><td>yes</td></tr>
+<tr><td class="k">CardUpdate</td><td><code>/ni/card-update</code></td><td>ni-direct</td><td>REQ_CARD_UPDATE</td><td><code>/CardServices/Transaction/V2/CardUpdate</code></td><td>BuildHeader_Seq</td><td>yes</td></tr>
+<tr><td class="k">ClientCreate</td><td><code>/ni/client-create</code></td><td>ni-direct</td><td>REQ_CLIENT_CREATE</td><td><code>/CardServices/Transaction/V2/ClientCreate</code></td><td>BuildHeader_Seq</td><td>yes</td></tr>
+<tr><td class="k">ClientUpdate</td><td><code>/ni/client-update</code></td><td>ni-direct</td><td>REQ_CLIENT_UPDATE</td><td><code>/CardServices/Transaction/V2/ClientUpdate</code></td><td>BuildHeader_Seq</td><td>yes</td></tr>
+<tr><td class="k">CompanionCard_Activation</td><td><code>/ni/companioncard-activation</code></td><td>companion-card</td><td>CARD ACTIVATION</td><td><code>/v1/card-management/cards/activation</code></td><td>CompanionCard_BuildHeaders_Seq</td><td></td></tr>
+<tr><td class="k">CompanionCard_BlockReasons</td><td><code>/ni/companioncard-block-reasons</code></td><td>companion-card</td><td>CARD BLOCK REASONS</td><td><code>/v1/card-management/cards/card-block-reasons{uri.var.blockReasonQuery}</code></td><td>CompanionCard_BuildHeaders_Seq</td><td></td></tr>
+<tr><td class="k">CompanionCard_CreateOrReplace</td><td><code>/ni/companioncard-create-or-replace</code></td><td>companion-card</td><td>CREATE OR REPLACE CARD</td><td><code>/v1/card-management/cards</code></td><td>CompanionCard_BuildHeaders_Seq</td><td></td></tr>
+<tr><td class="k">CompanionCard_EventNotification</td><td><code>/ni/companioncard-event-notification</code></td><td>companion-card</td><td>EVENT TRIGGER - NOTIFICATION</td><td><code>/v1/card-management/cards/events/notifications</code></td><td>CompanionCard_BuildHeaders_Seq</td><td></td></tr>
+<tr><td class="k">CompanionCard_Fee</td><td><code>/ni/companioncard-fee</code></td><td>companion-card</td><td>CARD FEE</td><td><code>/v1/card-management/cards/fee</code></td><td>CompanionCard_BuildHeaders_Seq</td><td></td></tr>
+<tr><td class="k">CompanionCard_GetToken</td><td><code>/ni/companioncard-get-token</code></td><td>—</td><td>—</td><td><code>—</code></td><td>CompanionCard_GetToken_Seq</td><td></td></tr>
+<tr><td class="k">CompanionCard_PaymentNotification</td><td><code>/ni/companioncard-payment-notification</code></td><td>companion-card</td><td>EVENT TRIGGER - NOTIFICATION</td><td><code>/v1/card-management/payments/notifications</code></td><td>CompanionCard_BuildHeaders_Seq</td><td></td></tr>
+<tr><td class="k">CompanionCard_StatusChange</td><td><code>/ni/companioncard-status-change</code></td><td>companion-card</td><td>CREATE OR REPLACE CARD</td><td><code>/v1/card-management/cards/status-change</code></td><td>CompanionCard_BuildHeaders_Seq</td><td></td></tr>
+<tr><td class="k">CustomerDetails</td><td><code>/ni/customer-details</code></td><td>ni-direct</td><td>REQ_GENERIC_CUSTOMER_DETAILS</td><td><code>/CardServices/Enquiry/V2/CustomerDetails</code></td><td>BuildHeader_Seq</td><td>yes</td></tr>
+<tr><td class="k">GetCVV2</td><td><code>/ni/get-cvv2</code></td><td>ni-direct</td><td>REQ_GET_CVV2</td><td><code>/CardServices/Transaction/V2/GetCVV2</code></td><td>BuildHeader_Seq</td><td>yes</td></tr>
+<tr><td class="k">GetCardTransactions</td><td><code>/ni/get-card-transactions</code></td><td>ni-direct</td><td>REQ_GET_CARD_TRANSACTIONS</td><td><code>/CardServices/Enquiry/V2/GetCardTransactions</code></td><td>BuildHeader_Seq</td><td>yes</td></tr>
+<tr><td class="k">GetLimits</td><td><code>/ni/get-limits</code></td><td>ni-direct</td><td>REQ_GET_LIMITER_USAGE_DETAILS</td><td><code>/CardControl/Enquiry/V2/GetLimits</code></td><td>BuildHeader_Seq</td><td>yes</td></tr>
+<tr><td class="k">GetRestrictions</td><td><code>/ni/get-restrictions</code></td><td>ni-direct</td><td>REQ_GET_RESTRICTION_USAGE_DETAILS</td><td><code>/CardControl/Enquiry/V2/GetRestrictions</code></td><td>BuildHeader_Seq</td><td>yes</td></tr>
+<tr><td class="k">GetToken</td><td><code>/ni/get-token</code></td><td>—</td><td>—</td><td><code>/v1/tokenkc/generate</code></td><td>inline</td><td></td></tr>
+<tr><td class="k">ListOfCards</td><td><code>/ni/list-of-cards</code></td><td>ni-direct</td><td>REQ_LIST_OF_CARDS</td><td><code>/CardServices/Enquiry/V2/ListOfCards</code></td><td>BuildHeader_Seq</td><td>yes</td></tr>
+<tr><td class="k">LookupCardIdentifier</td><td><code>/ni/lookup-card-identifier</code></td><td>ni-direct</td><td>REQ_LOOKUP_CARD_IDENTIFIER</td><td><code>/CardServices/Enquiry/V2/LookupCardIdentifier</code></td><td>BuildHeader_Seq</td><td>yes</td></tr>
+<tr><td class="k">NetcoreSmartech_ActivityUpload</td><td><code>/ni/netcore-activity-upload</code></td><td>netcore</td><td>—</td><td><code>/v1/activity/upload</code></td><td>NetcoreSmartech_BuildHeaders_Seq</td><td></td></tr>
+<tr><td class="k">SwitchRestrictions</td><td><code>/ni/switch-restrictions</code></td><td>ni-direct</td><td>REQ_ENABLE_DISABLE_RESTRICTION</td><td><code>/CardControl/Transaction/V2/SwitchRestrictions</code></td><td>BuildHeader_Seq</td><td>yes</td></tr>
+<tr><td class="k">TransactionAuthorization</td><td><code>/ni/transaction-authorization</code></td><td>—</td><td>—</td><td><code>static endpoint</code></td><td>Transactions_GetToken_Seq, Transactions_BuildHeader_Seq</td><td></td></tr>
+<tr><td class="k">UpdateLimits</td><td><code>/ni/update-limits</code></td><td>ni-direct</td><td>REQ_UPDATE_USAGE_LIMITER</td><td><code>/CardControl/Transaction/V2/UpdateLimits</code></td><td>BuildHeader_Seq</td><td>yes</td></tr>
+</tbody></table><p class="note">37 APIs. Generated from <code>src/main/wso2mi/artifacts/apis/*.xml</code>.</p></div>
+</details>
+
+<div class="remember"><b class="t">Pattern to remember:</b> all 37 APIs are <b>the same skeleton</b> &mdash; a single <code>POST /</code> resource. Only four things differ: the <b>profile</b>, the <b>msgType/msgFunction</b>, the <b>backend path</b>, and which <b>header sequence</b> is used.
+Once you read one API file (start with <code>NI_CardStatusChange.xml</code>) you have read them all.</div>
+
+<!-- ============================================================ -->
+<h2 id="pipe">5 &middot; One request, step by step</h2>
+<p>Example: <code>POST /ni/card-status-change</code> (an NI-direct operation). Same order in every NI-direct API.</p>
+
+<table>
+  <thead><tr><th>#</th><th>Step (what runs)</th><th>What the payload is afterwards</th><th>Log tag</th></tr></thead>
+  <tbody>
+    <tr><td class="k">0</td><td><i>request arrives</i></td><td><code>{"origBody":{...},"env":{...}}</code> plus headers <code>Authorization</code>, <code>X-NI-Msg-Id</code>, <code>x-foo-correlation-id</code></td><td>&mdash;</td></tr>
+    <tr><td class="k">1</td><td><code>NI_InboundLog_Seq</code></td><td>unchanged. Copies the correlation id and msg id from headers into properties.</td><td><b>INBOUND</b></td></tr>
+    <tr><td class="k">2</td><td>set <code>ni.envProfile</code> = <code>ni-direct</code></td><td>unchanged</td><td>&mdash;</td></tr>
+    <tr><td class="k">3</td><td><code>NI_ValidateGatewayRequest_Seq</code></td><td>unchanged if OK. If a mandatory <code>env</code> key is missing: replaced by an error JSON, <b>HTTP 400</b>, and the flow <b>stops here</b>.</td><td><b>OUTBOUND</b> (only on failure)</td></tr>
+    <tr><td class="k">4</td><td>set <code>msgType</code>, <code>msgFunction</code></td><td>unchanged</td><td>&mdash;</td></tr>
+    <tr><td class="k">5</td><td><code>NI_BuildHeader_Seq</code></td><td><b>Replaced</b> by <code>{"NISrvRequest":{"request_card_status_change":{"header":{...},"body":{...origBody...}}}}</code>. Missing <code>X-NI-Msg-Id</code> or <code>Authorization</code> &rarr; <b>400</b>, stop.</td><td><b>BACKEND_REQUEST</b></td></tr>
+    <tr><td class="k">6</td><td><code>call</code> to <code>{NI_URL}/CardServices/Transaction/V2/CardStatusChange</code></td><td><b>Replaced</b> by NI&rsquo;s answer <code>{"NISrvResponse":{"response_card_status_change":{header, exception_details, body}}}</code></td><td>&mdash;</td></tr>
+    <tr><td class="k">7</td><td><code>NI_LogBackendResponse_Seq</code></td><td>unchanged (logs the <i>raw, still wrapped</i> answer)</td><td><b>BACKEND_RESPONSE</b></td></tr>
+    <tr><td class="k">8</td><td><code>NI_UnwrapAndMapErrors_Seq</code></td><td>If NI status = <code>S</code> &rarr; payload becomes just the <b>body</b>. Any other status &rarr; <code>{"status":"ERROR","errorCode":...,"errorDescription":...,"transactionRefId":...}</code> with <b>HTTP 400</b>.</td><td><b>UNWRAP</b></td></tr>
+    <tr><td class="k">9</td><td><code>NI_OutboundLog_Seq</code></td><td>unchanged. Adds <code>x-foo-correlation-id</code> to the response headers.</td><td><b>OUTBOUND</b></td></tr>
+    <tr><td class="k">10</td><td><code>respond</code></td><td>sent to the caller</td><td>&mdash;</td></tr>
+  </tbody>
+</table>
+<div class="remember"><b class="t">Remember:</b> after step 5 the original request is <b>gone</b> and after step 6 NI&rsquo;s request is gone too. This is the same &ldquo;one payload at a time&rdquo; rule from your older notes &mdash; which is why the code saves things into properties first.</div>
+
+<h3>The other families are shorter</h3>
+<table>
+  <thead><tr><th>Family</th><th>Steps that differ</th></tr></thead>
+  <tbody>
+    <tr><td class="k">Companion / AADP</td><td>Step 5 <b>unwraps</b> instead of wraps: the payload becomes just <code>origBody</code>, and metadata (<code>msg_id</code>, <code>msg_type</code>, <code>msg_function</code>, <code>src_application</code>, <code>target_application</code>, <code>timestamp</code>) goes into <b>HTTP headers</b>. <b>No step 8</b> &mdash; the backend answer is already flat JSON and is passed through as-is.</td></tr>
+    <tr><td class="k">Netcore</td><td>Step 5 forwards <code>origBody</code> unchanged and builds <code>Authorization: Bearer &lt;static key&gt;</code> itself. No msg id, no step 8.</td></tr>
+    <tr><td class="k">Token APIs</td><td>Skip validation. Build a login body from <code>env</code>, call, return the token. Mask secrets in their own logs.</td></tr>
+  </tbody>
+</table>
+
+<h3>Four ways a call can end</h3>
+<table>
+  <thead><tr><th>Outcome</th><th>HTTP</th><th>Body shape</th><th>Who produced it</th></tr></thead>
+  <tbody>
+    <tr><td class="k">Success</td><td>200</td><td>NI body (NI direct) or backend JSON as-is</td><td><code>respond</code> at the end</td></tr>
+    <tr><td class="k">Bad request from caller</td><td>400</td><td><code>{"status":"ERROR","errorDescription":"Missing required env.X"}</code></td><td>Validate / BuildHeader sequences</td></tr>
+    <tr><td class="k">NI says &ldquo;no&rdquo; (business error)</td><td>400</td><td><code>{"status":"ERROR","errorCode","errorDescription","transactionRefId"}</code></td><td>Unwrap sequence (NI-direct family only)</td></tr>
+    <tr><td class="k">Technical failure (timeout, connection refused, unparseable reply)</td><td>500</td><td><code>{"status":"ERROR","errorDescription":"&lt;MI error text&gt;"}</code></td><td>The API&rsquo;s own <code>faultSequence</code></td></tr>
+  </tbody>
+</table>
+<div class="warn"><b class="t">Caller impact:</b> an NI <b>business</b> failure arrives as <b>HTTP 400</b>, not 200. The Java side must treat 400 as &ldquo;look at errorCode&rdquo;, not as &ldquo;I sent garbage&rdquo;. Both cases look the same by status code &mdash; only the body tells them apart.</div>
+
+<!-- ============================================================ -->
+<h2 id="envelope">6 &middot; The envelope &mdash; <code>{ origBody, env }</code></h2>
+
+<pre>{
+  "origBody": { ...the real business request... },
+  "env": {
+    "NI_URL": "...",
+    "NI_AUTH_CLIENT_ID": "...",  "NI_AUTH_CLIENT_SECRET": "...",
+    "NI_BANK_ID": "...",  "NI_SRC_APPLICATION": "...",  "NI_TARGET_APPLICATION": "..."
+  }
+}</pre>
+
+<table class="fc">
+  <tbody>
+    <tr><td class="k">Does</td><td>Carries <b>both</b> the business data and <b>all the config</b> in one JSON, on every request. The gateway reads URLs and credentials from <code>$.env.*</code> and never from its own files.</td></tr>
+    <tr><td class="k">Lives in</td><td><code>NI_ValidateGatewayRequest_Seq</code> (checks it), every <code>*_BuildHeader(s)_Seq</code> (reads it), swagger <code>NiGatewayRequest</code>; produced by <code>NiGatewayRequest</code> / <code>NiWso2EnvironmentProvider</code> in <code>virtual-cards-17</code>.</td></tr>
+    <tr><td class="k">Why</td><td>README history: first they tried MI &ldquo;configurable variables&rdquo; (<code>${configs:...}</code>) &mdash; <b>unreliable</b>. A same-day fix hardcoded values into the XML &mdash; <b>also bad</b>. Final answer: <b>the caller sends the config</b>, so one CAR works for dev, UAT and prod with zero server edits.</td></tr>
+    <tr><td class="k">Watch</td><td>Secrets travel in the request body. Anything that logs the body logs the secrets (see <a href="#gotchas">Gotchas</a>). Also: base URL <b>is whatever the caller sends</b> &mdash; the gateway does not restrict it.</td></tr>
+    <tr><td class="k">Ask the agent</td><td>&ldquo;Add a new env key <code>NI_X</code> to the <code>ni-direct</code> profile: validate it, read it in <code>NI_BuildHeader_Seq</code>, update the README env table and the swagger <code>ansariniEnv</code> schema.&rdquo;</td></tr>
+  </tbody>
+</table>
+
+<h3>Which <code>env</code> keys each profile demands</h3>
+<p>Checked by a small JavaScript mediator inside <code>NI_ValidateGatewayRequest_Seq</code>. Missing or blank &rarr; 400 listing every missing key.</p>
+<table>
+  <thead><tr><th>Profile</th><th>Mandatory <code>env</code> keys</th></tr></thead>
+  <tbody>
+    <tr><td class="k"><code>ni-direct</code></td><td><code>NI_URL</code>, <code>NI_AUTH_CLIENT_ID</code>, <code>NI_AUTH_CLIENT_SECRET</code>, <code>NI_BANK_ID</code>, <code>NI_SRC_APPLICATION</code>, <code>NI_TARGET_APPLICATION</code></td></tr>
+    <tr><td class="k"><code>ni-direct-token</code></td><td><code>NI_URL</code>, <code>NI_AUTH_CLIENT_ID</code>, <code>NI_AUTH_CLIENT_SECRET</code></td></tr>
+    <tr><td class="k"><code>companion-card</code></td><td><code>NI_COMPANION_CARD_BASE_URL</code>, <code>_USERNAME</code>, <code>_PASSWORD</code>, <code>_SOURCE_APPLICATION</code>, <code>_TARGET_APPLICATION</code></td></tr>
+    <tr><td class="k"><code>companion-card-token</code></td><td><code>NI_COMPANION_CARD_BASE_URL</code>, <code>_USERNAME</code>, <code>_PASSWORD</code></td></tr>
+    <tr><td class="k"><code>ansari-viban</code></td><td><code>NI_VIBAN_BASE_URL</code>, <code>_USERNAME</code>, <code>_PASSWORD</code>, <code>_SOURCE_APPLICATION</code>, <code>_TARGET_APPLICATION</code></td></tr>
+    <tr><td class="k"><code>netcore</code></td><td><code>NI_NETCORE_BASE_URL</code>, <code>NI_NETCORE_API_KEY</code></td></tr>
+  </tbody>
+</table>
+<div class="tip"><b class="t">Odd but true:</b> business calls demand the <b>login credentials too</b> (e.g. <code>NI_AUTH_CLIENT_SECRET</code> on <code>ni-direct</code>) even though the gateway never logs in for them &mdash; the caller already has the token. It is just the validation list. Also the three token APIs <b>skip</b> this validation on purpose (&ldquo;they worked on the prior CAR without it&rdquo;).</div>
+<!-- ============================================================ -->
+<h2 id="vars">7 &middot; Variables &amp; properties &mdash; how data moves between steps</h2>
+<p>MI has no &ldquo;variables&rdquo; in the programming sense in our code. It has <b>properties</b>: named notes stuck on the message. They are the <b>most used mediator in this project</b> (about 390 uses), far ahead of <code>payloadFactory</code> (60), <code>call</code> (38), <code>header</code> (31) and <code>filter</code> (20).</p>
+
+<table class="fc">
+  <tbody>
+    <tr><td class="k">Does</td><td>Saves a value so a later step can read it &mdash; essential because the payload is <b>replaced</b> by <code>payloadFactory</code> and <code>call</code>.</td></tr>
+    <tr><td class="k">Lives in</td><td>Everywhere. Examples: <code>ni.msgId</code> (set in InboundLog, read in BuildHeader), <code>ni.authorization</code>, <code>uri.var.ni_base</code> (the backend URL), <code>msgType</code>/<code>msgFunction</code> (set by each API, read by BuildHeader).</td></tr>
+    <tr><td class="k">Watch</td><td>Everything is stored as <b>text</b> (<code>type="STRING"</code>). A JSON object copied into a property is just a string until it is put back into a payload.</td></tr>
+    <tr><td class="k">Ask the agent</td><td>&ldquo;Save <code>origBody.cardId</code> into property <code>ni.cardId</code> <i>before</i> the call, and log it in the OUTBOUND line.&rdquo;</td></tr>
+  </tbody>
+</table>
+
+<h3>The three scopes (where a property lives)</h3>
+<table>
+  <thead><tr><th>Scope</th><th>Think of it as</th><th>Used here for</th></tr></thead>
+  <tbody>
+    <tr><td class="k"><code>default</code></td><td>A sticky note for the whole request (also called synapse scope). Read with <code>$ctx:name</code>.</td><td>All our <code>ni.*</code> notes, <code>msgType</code>, <code>uri.var.*</code>, <code>CORRELATION_ID</code></td></tr>
+    <tr><td class="k"><code>axis2</code></td><td>Instructions to MI&rsquo;s engine about how to send.</td><td><code>HTTP_SC</code> (response status), <code>messageType</code> (JSON/XML/text), <code>HTTP_METHOD</code>, <code>REST_URL_POSTFIX</code>, <code>DISABLE_CHUNKING</code></td></tr>
+    <tr><td class="k"><code>transport</code></td><td>An HTTP header. Read with <code>$trp:Header-Name</code>.</td><td>Incoming <code>Authorization</code>, <code>X-NI-Msg-Id</code>; outgoing headers set with the <code>header</code> mediator</td></tr>
+  </tbody>
+</table>
+
+<h3>How to read a value &mdash; the four spellings you will see</h3>
+<table>
+  <thead><tr><th>Spelling</th><th>Reads&hellip;</th><th>Example in our code</th></tr></thead>
+  <tbody>
+    <tr><td class="k"><code>$ctx:ni.msgId</code></td><td>a default-scope property</td><td>building the NI header</td></tr>
+    <tr><td class="k"><code>get-property('ni.msgId')</code></td><td>the same, inside an XPath expression</td><td><code>filter</code> conditions</td></tr>
+    <tr><td class="k"><code>$trp:Authorization</code></td><td>an incoming HTTP header</td><td>token relay</td></tr>
+    <tr><td class="k"><code>json-eval($.env.NI_URL)</code></td><td>a field from the JSON payload</td><td>reading config out of the envelope</td></tr>
+  </tbody>
+</table>
+<div class="warn"><b class="t">MI 4.5 quirk (documented in our own XML comments):</b> <code>json-eval(...)</code> works only inside a <code>&lt;property expression="..."&gt;</code>. Put it inside a <code>filter</code> condition or a <code>payloadFactory</code> argument and it <b>throws</b>. So the code always does: <b>extract to a property first, then use the property</b>. If an agent writes <code>json-eval</code> directly in a <code>filter</code>, that is a red flag.</div>
+
+<h3>Magic properties &mdash; names MI itself understands</h3>
+<table>
+  <thead><tr><th>Name (scope)</th><th>Effect</th></tr></thead>
+  <tbody>
+    <tr><td class="k"><code>HTTP_SC</code> (axis2)</td><td>Sets the HTTP status of the response (400, 500&hellip;).</td></tr>
+    <tr><td class="k"><code>messageType</code> (axis2)</td><td>Tells MI how to <b>render</b> the payload (<code>application/json</code>, <code>text/plain</code>&hellip;).</td></tr>
+    <tr><td class="k"><code>HTTP_METHOD</code> (axis2)</td><td>Forces the outbound HTTP verb. Set to POST in every BuildHeader sequence.</td></tr>
+    <tr><td class="k"><code>REST_URL_POSTFIX</code> (axis2)</td><td>Path appended to a static endpoint (used by the Transactions and Companion token flows).</td></tr>
+    <tr><td class="k"><code>SYSTEM_TIME</code></td><td>Current time, formatted by the expression. NI direct uses ISO with offset; Companion/AADP use <code>dd/MM/yyyy HH:mm:ss</code>.</td></tr>
+    <tr><td class="k"><code>ERROR_MESSAGE</code></td><td>Filled by MI when a fault happens; our fault sequences copy it into the 500 body.</td></tr>
+    <tr><td class="k"><code>uri.var.*</code></td><td>Fills a <code>{uri.var.xyz}</code> placeholder in an endpoint URL template &mdash; this is how the backend URL becomes dynamic.</td></tr>
+  </tbody>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="config">8 &middot; Configuration &amp; environment variables</h2>
+<p>&ldquo;Where does a value come from?&rdquo; has <b>five different answers</b> in a WSO2 project. Knowing which one a value uses tells you who can change it.</p>
+
+<table>
+  <thead><tr><th>Kind</th><th>Lives in</th><th>In our project</th><th>Who changes it</th></tr></thead>
+  <tbody>
+    <tr><td class="k"><span class="w-api">Request <code>env</code></span></td><td>The JSON of each call</td><td><b>The main mechanism.</b> URLs, ids, passwords, app names.</td><td>The Java caller (DB table <code>fm_app_config</code>)</td></tr>
+    <tr><td class="k">OS env variable <code>${env:NAME}</code></td><td>The MI process environment, read by <code>conf/config.properties</code></td><td>Only two names: <code>NI_COMPANION_CARD_ROOT_CA_EXT_PATH</code> / <code>..._SUBCA_EXT_PATH</code>. Comments admit they are <b>record-keeping</b>: nothing at startup actually consumes them (the real trust is set with <code>keytool</code>, see <a href="#server">section 15</a>).</td><td>Ops</td></tr>
+    <tr><td class="k"><code>deployment.toml</code></td><td>MI server config (ports, keystores, transports, datasources, secrets)</td><td>A dev-style copy is in the repo. <b>Not inside the .car.</b></td><td>Ops / whoever owns the server</td></tr>
+    <tr><td class="k">Configurable variables <code>${configs:NAME}</code></td><td>MI&rsquo;s built-in externalised config</td><td><b>Tried and abandoned</b> &mdash; &ldquo;proved unreliable&rdquo;. Do not reintroduce.</td><td>&mdash;</td></tr>
+    <tr><td class="k">Hardcoded in XML</td><td>The artifact itself</td><td>Briefly done, then <b>removed</b>. Only technical constants remain (timeouts, paths).</td><td>A developer + new CAR</td></tr>
+  </tbody>
+</table>
+
+<table class="fc">
+  <tbody>
+    <tr><td class="k">Does</td><td>Keeps one build (<code>.car</code>) identical across environments: the environment differences all arrive in the request.</td></tr>
+    <tr><td class="k">Lives in</td><td><code>README.md</code> (the env key table), <code>NI_ValidateGatewayRequest_Seq</code>, <code>conf/config.properties</code>, <code>deployment/deployment.toml</code>.</td></tr>
+    <tr><td class="k">Watch</td><td><code>NI_Transactions_EP</code> has an <b>empty</b> address and <code>NI_Transactions_GetToken_Seq</code> passes <b>empty</b> client id/secret &mdash; that flow was never configured. Do not assume <code>/ni/transaction-authorization</code> works.</td></tr>
+    <tr><td class="k">Ask the agent</td><td>&ldquo;Where does the value of <code>X</code> come from in this repo &mdash; request env, OS env, or deployment.toml? Show me the exact line.&rdquo;</td></tr>
+  </tbody>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="call">9 &middot; Calling a backend &mdash; <code>call</code>, endpoints, timeouts</h2>
+
+<table class="fc">
+  <tbody>
+    <tr><td class="k">Does</td><td>Sends the current payload + headers to a URL and <b>replaces</b> the payload with the reply.</td></tr>
+    <tr><td class="k">Lives in</td><td>Every API file, in the same shape: an <b>inline</b> HTTP endpoint whose URL is <code>{uri.var.ni_base}/path</code>. <code>ni_base</code> is set earlier from <code>env</code>. The old fixed endpoint files (<code>NI_EP</code>, <code>NI_CompanionCard_EP</code>) were <b>deleted</b>; only <code>NI_Transactions_EP</code> still exists.</td></tr>
+    <tr><td class="k">Watch</td><td>See the table below &mdash; the same block is copy-pasted into every API (there is no shared setting).</td></tr>
+    <tr><td class="k">Ask the agent</td><td>&ldquo;Change the timeout of <code>NI_ListOfCards</code> to 60 s <i>only</i> for that API.&rdquo; (Not a global change &mdash; there is no global setting.)</td></tr>
+  </tbody>
+</table>
+
+<h3>The settings inside every <code>&lt;http&gt;</code> endpoint</h3>
+<table>
+  <thead><tr><th>Setting</th><th>Value</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td class="k">timeout</td><td>30000 ms, <code>responseAction = fault</code></td><td>No reply in 30 s &rarr; jump to the fault sequence &rarr; HTTP 500.</td></tr>
+    <tr><td class="k">suspendOnFailure</td><td>initial 1 ms, factor 1</td><td>If MI marks the endpoint &ldquo;down&rdquo;, retry almost instantly.</td></tr>
+    <tr><td class="k">markForSuspension</td><td>0 retries</td><td>Fail immediately, do not retry. Git history has a commit titled <i>&ldquo;disable circut breaker&rdquo;</i>; together these values mean MI practically never keeps a backend in a &ldquo;suspended&rdquo; state <b>(my reading)</b>.</td></tr>
+    <tr><td class="k"><code>call</code> vs <code>call blocking="true"</code></td><td>both used</td><td>Normal <code>call</code> is non-blocking. The token flows and Transactions use <code>blocking="true"</code>.</td></tr>
+  </tbody>
+</table>
+
+<h3>Header habits you will see (each one fixes a real incident)</h3>
+<table>
+  <thead><tr><th>Habit</th><th>Why (from the XML comments)</th></tr></thead>
+  <tbody>
+    <tr><td class="k"><code>Connection: close</code> on token calls</td><td>Stops MI re-using a pooled connection the backend already dropped &mdash; otherwise the call <b>hangs until timeout</b>.</td></tr>
+    <tr><td class="k">Fixed <code>User-Agent</code> + <code>Accept</code> in Transactions token</td><td>To avoid an <b>Akamai bot manager</b> blocking or stalling the request.</td></tr>
+    <tr><td class="k">Fail-fast on missing <code>Authorization</code></td><td>NI used to <b>hang silently</b> on unauthenticated calls, showing up as a mysterious 30 s timeout. Now a clear 400.</td></tr>
+    <tr><td class="k"><code>Accept: application/json, text/html</code></td><td>Likely because some backends answer JSON but label it HTML (see Netcore in <a href="#server">section 15</a>) <b>(my reading)</b>.</td></tr>
+  </tbody>
+</table>
+<div class="tip"><b class="t">Verify, do not guess:</b> <code>NI_CompanionCard_BlockReasons</code> is exposed as POST but its <code>&lt;http&gt;</code> says <code>method="GET"</code>, while a comment says the outbound verb is forced to POST by the header sequence. Which one wins on the wire? Run it against <code>mock_server.py</code> (<a href="#build">section 18</a>) and read what arrives.</div>
+
+<!-- ============================================================ -->
+<h2 id="branch">10 &middot; Branching &amp; the script mediator</h2>
+
+<table class="fc">
+  <tbody>
+    <tr><td class="k">Does</td><td><code>filter</code> = if/else. <code>switch</code> = pick one of many. <code>script</code> = a few lines of JavaScript when XML is clumsy.</td></tr>
+    <tr><td class="k">Lives in</td><td><code>filter</code> (20 uses), <code>switch</code> (1 use, 20 cases), <code>script</code> (2 uses). Basics are in your <a href="wso2-notes.html#m-filter">older notes</a>.</td></tr>
+    <tr><td class="k">Ask the agent</td><td>&ldquo;Add a new case to the unwrap <code>switch</code> for <code>response_xyz</code>, copying the pattern of <code>response_card_update</code>.&rdquo;</td></tr>
+  </tbody>
+</table>
+
+<h3>The four patterns this project uses</h3>
+<table>
+  <thead><tr><th>Pattern</th><th>What it is</th><th>Where</th></tr></thead>
+  <tbody>
+    <tr><td class="k">Guard-and-bail</td><td><code>filter</code> on &ldquo;is this value empty?&rdquo; &rarr; build an error JSON, set <code>HTTP_SC</code>, <code>respond</code>. Everything after is skipped.</td><td>missing msg id, missing Authorization, validation</td></tr>
+    <tr><td class="k">Passthrough-or-wrap</td><td>If <code>origBody.NISrvRequest</code> exists, the caller already built NI&rsquo;s envelope &rarr; forward as-is. Else MI wraps the flat body.</td><td><code>NI_BuildHeader_Seq</code></td></tr>
+    <tr><td class="k">Big switch</td><td>Choose which JSON path to read by the operation&rsquo;s wrapper key. <b>One case per operation</b>.</td><td><code>NI_UnwrapAndMapErrors_Seq</code></td></tr>
+    <tr><td class="k">Script for validation / optional values</td><td>JavaScript reads the payload and sets a property. The BlockReasons comment says <code>json-eval</code> on a <b>missing key throws</b>, so it tests &ldquo;is it there?&rdquo; in JavaScript. <i>(Yet <code>NI_BuildHeader_Seq</code> and the unwrap read optional keys with <code>json-eval</code> and check for empty &mdash; so behaviour may depend on context. Confirm with the mock test.)</i></td><td>Validate sequence; <code>NI_CompanionCard_BlockReasons</code> (builds <code>?type=..&amp;language=..</code> only from the keys present)</td></tr>
+  </tbody>
+</table>
+<div class="warn"><b class="t">Why the unwrap is one giant switch:</b> the comment says MI 4.5 does <b>not</b> resolve a dynamic JSON path like <code>concat('$.NISrvResponse.', key, '.body')</code>. So every operation needs its <b>own</b> hand-written case with a literal path. <b>Add a NI-direct API and forget its case</b> &rarr; the default branch answers <i>&ldquo;Unknown NI response wrapper&rdquo;</i>. This is the #1 thing to check after an agent adds an API.</div>
+
+<!-- ============================================================ -->
+<h2 id="errors">11 &middot; Errors &mdash; the three exits</h2>
+
+<table class="fc">
+  <tbody>
+    <tr><td class="k">Does</td><td>Guarantees the caller always receives a <b>JSON error with a known shape</b>, never a raw MI stack trace.</td></tr>
+    <tr><td class="k">Lives in</td><td><code>NI_ValidateGatewayRequest_Seq</code> (400), <code>NI_BuildHeader_Seq</code> (400), <code>NI_UnwrapAndMapErrors_Seq</code> (400), each API&rsquo;s <code>&lt;faultSequence&gt;</code> (500).</td></tr>
+    <tr><td class="k">Watch</td><td>The <b>fault sequence</b> is a separate canvas from the In sequence (see the gotcha in <a href="wso2-notes.html#fault">your notes</a>). Every one of our 37 APIs has its own copy.</td></tr>
+    <tr><td class="k">Ask the agent</td><td>&ldquo;What exactly does the caller receive if NI times out? If NI returns status F? If <code>env.NI_URL</code> is missing? Show the three JSON bodies and status codes.&rdquo;</td></tr>
+  </tbody>
+</table>
+
+<h3>What triggers the fault sequence (&rarr; 500)</h3>
+<ul>
+  <li>The 30 s timeout (because <code>responseAction = fault</code>).</li>
+  <li>Backend unreachable, TLS handshake failure.</li>
+  <li>MI cannot <b>parse</b> the reply (the Netcore &ldquo;Error while building Passthrough stream&rdquo; case).</li>
+</ul>
+<h3>Things that look like errors but are <b>not</b> faults</h3>
+<ul>
+  <li>NI answering <b>HTTP 200</b> with <code>exception_details.status = "F"</code>. MI sees a perfectly good reply; <code>NI_UnwrapAndMapErrors_Seq</code> reads the status and builds the 400.</li>
+  <li>An early <code>respond</code> after a guard check &mdash; that is normal flow ending, not a fault.</li>
+</ul>
+<div class="tip"><b class="t">Error shapes are <i>not</i> uniform:</b> most APIs return <code>{"status":"ERROR","errorDescription":...}</code>. The NI token API returns <code>{"error":"Internal Server Error","message":...}</code>. Transactions returns <code>{"status":{"code":"ERROR","description":...}}</code>. A caller that parses only the first shape will mishandle the others.</div>
+<p class="note">Special case: <code>response_card_set_pin</code> has no body from NI, so on success the unwrap rebuilds a small header + exception_details object instead of returning a body. It is the one operation that does this.</p>
+
+<!-- ============================================================ -->
+<h2 id="logging">12 &middot; Logging, correlation &amp; masking</h2>
+
+<table class="fc">
+  <tbody>
+    <tr><td class="k">Does</td><td>Writes structured <code>log</code> lines at five points so a single call can be traced end to end.</td></tr>
+    <tr><td class="k">Lives in</td><td><code>NI_InboundLog_Seq</code>, <code>NI_LogBackendCall_Seq</code>, <code>NI_LogBackendResponse_Seq</code>, <code>NI_UnwrapAndMapErrors_Seq</code>, <code>NI_OutboundLog_Seq</code>, <code>NI_DumpTransportHeaders_Seq</code>.</td></tr>
+    <tr><td class="k">Watch</td><td>Read the &ldquo;Gotchas&rdquo; section on what the INBOUND line contains.</td></tr>
+    <tr><td class="k">Ask the agent</td><td>&ldquo;Using the log lines below, reconstruct the journey of MSG_ID <code>X</code> and tell me where it went wrong.&rdquo; (Paste the lines.)</td></tr>
+  </tbody>
+</table>
+
+<h3>The log vocabulary &mdash; search these words in the MI log</h3>
+<table>
+  <thead><tr><th><code>NI_LOG=</code></th><th>When</th><th>Notable fields</th></tr></thead>
+  <tbody>
+    <tr><td class="k">INBOUND</td><td>Request arrived</td><td>CORRELATION_ID, MSG_ID, REQUEST_HEADERS, REQUEST_BODY</td></tr>
+    <tr><td class="k">BACKEND_REQUEST</td><td>Just before <code>call</code></td><td>METHOD, URL_POSTFIX, REQUEST_HEADERS (only <i>whether</i> Authorization is present), REQUEST_BODY</td></tr>
+    <tr><td class="k">BACKEND_RESPONSE</td><td>Right after <code>call</code></td><td>RESPONSE_HEADERS (incl. HTTP_SC), RESPONSE_BODY (raw, still wrapped)</td></tr>
+    <tr><td class="k">UNWRAP</td><td>After NI envelope read</td><td>WRAPPER_KEY, RESP_STATUS (S or other)</td></tr>
+    <tr><td class="k">OUTBOUND</td><td>Just before <code>respond</code></td><td>RESPONSE_HEADERS, RESPONSE_BODY</td></tr>
+  </tbody>
+</table>
+<p><b>How to follow one call:</b> take the <code>x-foo-correlation-id</code> (or <code>MSG_ID</code>) from the caller&rsquo;s own log, search it in MI&rsquo;s log, and read the five lines in order. The correlation id is also <b>echoed back as a response header</b> so the caller can log it.</p>
+
+<h3>Masking &mdash; what is hidden and what is not</h3>
+<table>
+  <thead><tr><th>Flow</th><th>Protection</th></tr></thead>
+  <tbody>
+    <tr><td class="k">VerifyIdentity (face images)</td><td>Sets <code>ni.maskRequestBody=true</code> <b>as its very first step</b>; INBOUND and BACKEND_REQUEST then log <code>&lt;masked&gt;</code>. Must be set <b>before</b> the inbound log runs or it has no effect.</td></tr>
+    <tr><td class="k">Companion token</td><td>Logs <code>"PASSWORD":"***"</code>; logs <i>whether</i> an access token came back, not its value.</td></tr>
+    <tr><td class="k">Transactions token</td><td>Logs <code>client_id=***&amp;client_secret=***</code> and masks the token.</td></tr>
+    <tr><td class="k">Business calls</td><td>BACKEND_REQUEST logs <code>Authorization-Present=true</code>, not the token.</td></tr>
+  </tbody>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="auth">13 &middot; Auth &amp; tokens &mdash; the gateway never remembers</h2>
+
+<table>
+  <thead><tr><th>Backend</th><th>How the token is obtained</th><th>Who caches it</th><th>How MI uses it</th></tr></thead>
+  <tbody>
+    <tr><td class="k">NI direct</td><td>OAuth2 client-credentials via <code>POST /ni/get-token</code> &rarr; NI <code>/v1/tokenkc/generate</code></td><td><code>virtual-cards-17</code> (<code>NiAuthTokenService</code>, Spring Cache)</td><td>Relays the caller&rsquo;s <code>Authorization</code> header unchanged</td></tr>
+    <tr><td class="k">Companion Card</td><td>Login via <code>/ni/companioncard-get-token</code> &rarr; <code>/auth/login</code> (username + password)</td><td>caller (<code>NiCompanionCardTokenService</code>)</td><td>Relays it</td></tr>
+    <tr><td class="k">AADP / Ansari</td><td>Login via <code>/ni/ansari-viban-get-token</code> (same AADP token also serves VerifyIdentity and statement)</td><td>caller</td><td>Relays it</td></tr>
+    <tr><td class="k">Netcore</td><td>No login. One <b>static API key</b> in <code>env</code></td><td>nobody</td><td>MI builds <code>Authorization: Bearer &lt;key&gt;</code> itself</td></tr>
+    <tr><td class="k">Transactions</td><td>Gateway-side token fetch, <b>unconfigured</b></td><td>&mdash;</td><td>Legacy</td></tr>
+  </tbody>
+</table>
+<div class="remember"><b class="t">Why the gateway does not cache:</b> a comment says it plainly &mdash; &ldquo;the gateway itself is stateless across requests&rdquo;. If you ever hear &ldquo;MI should cache the token&rdquo;, that is an <b>architecture change</b> (MI has a <code>cache</code> mediator and a registry, but nothing here uses them), not a small tweak.</div>
+<div class="tip"><b class="t">Ask the agent:</b> &ldquo;Trace how an Authorization header gets from the incoming request to NI for <code>NI_ListOfCards</code>. List every sequence that touches it.&rdquo;</div>
+
+<!-- ============================================================ -->
+<h2 id="loops">14 &middot; Loops &mdash; none here, but you will want them</h2>
+<p>This project has <b>no loop at all</b> &mdash; every API does one call with one object. You already built a <code>foreach</code> in the learning project (see <a href="wso2-notes.html#m-foreach">your notes</a>). Here is when each loop-like tool fits, at concept level:</p>
+<table>
+  <thead><tr><th>You need to&hellip;</th><th>Use</th><th>How it behaves</th></tr></thead>
+  <tbody>
+    <tr><td class="k">Reshape every item of an array in the payload</td><td><code>foreach</code></td><td>Runs a small sub-flow once per element; the result is the same array, transformed. Easiest option.</td></tr>
+    <tr><td class="k">Call a backend once <b>per item</b>, then merge the answers</td><td><code>iterate</code> + <code>aggregate</code> (or <code>foreach</code> with a <code>call</code> inside)</td><td>Splits one message into many, sends each, then collects replies into one. Watch total time: 50 items &times; 30 s timeout is long.</td></tr>
+    <tr><td class="k">Call <b>different</b> backends at once and combine</td><td><code>scatter-gather</code></td><td>Parallel calls, merged result. Good for &ldquo;get card + get limits + get restrictions in one API&rdquo;.</td></tr>
+    <tr><td class="k">Something awkward (dedupe, sum, pivot)</td><td><code>script</code> (JavaScript)</td><td>A normal <code>for</code> loop over <code>mc.getPayloadJSON()</code>. Fine for small logic; harder to read in the diagram.</td></tr>
+  </tbody>
+</table>
+<div class="tip"><b class="t">Ask the agent in business terms:</b> &ldquo;Add an API that returns a card&rsquo;s details, limits and restrictions together by calling the three NI operations in parallel, and returns one JSON. If one fails, still return the other two with an <code>errors</code> list.&rdquo; &mdash; then review <b>what happens on partial failure</b>; that is where agents are weakest. <i>(Which exact mediator it picks depends on the MI version &mdash; MI 4.x also introduced a newer foreach form; ask it to follow whatever the VS Code diagram view generates.)</i></div>
+
+<!-- ============================================================ -->
+<h2 id="server">15 &middot; What the .car does <u>not</u> carry</h2>
+<p>This is the single most important section for someone who delegates edits to an agent: <b>an agent edits the repo; these live on the server.</b> Deploying a new CAR to a new MI instance silently misses all of them.</p>
+
+<table>
+  <thead><tr><th>Server-side item</th><th>Why it exists</th><th>Symptom if missing</th><th>Fix</th></tr></thead>
+  <tbody>
+    <tr><td class="k">Truststore: NI Companion Card CA certs</td><td>NI&rsquo;s Companion backend uses an internal CA (<code>ROOTCA-UAT-CA</code>, <code>alansariuat-SUBCA-UAT-CA</code>). MI has <b>one</b> global outbound truststore per server, not per endpoint.</td><td>TLS handshake / certificate-path errors on Companion calls only (typical Java symptom)</td><td><code>keytool -importcert</code> both <code>.crt</code> files from <code>deployment/certs/</code> into <code>&lt;MI_HOME&gt;/repository/resources/security/client-truststore.jks</code>, then <b>restart</b> (read at startup). README has the exact commands.</td></tr>
+    <tr><td class="k"><code>axis2.xml</code>: <code>text/html</code> &rarr; JSON builder</td><td>Netcore returns JSON labelled <code>Content-Type: text/html</code>. MI picks its parser from that label <b>before</b> any mediator runs, so no property can fix it.</td><td>Every <b>successful</b> Netcore call returns 500 with <i>&ldquo;Error while building Passthrough stream&rdquo;</i></td><td>Add <code>&lt;messageBuilder contentType="text/html" class="org.wso2.micro.integrator.core.json.JsonStreamBuilder"/&gt;</code> to <code>&lt;MI_HOME&gt;/conf/axis2/axis2.xml</code>, <b>restart</b>.</td></tr>
+    <tr><td class="k"><code>deployment.toml</code></td><td>Ports, keystore, truststore, user store, transports.</td><td>Server starts with the wrong ports / certs</td><td>Managed by whoever owns that server.</td></tr>
+    <tr><td class="k">JKS files (Docker profile only)</td><td>The <code>docker</code> Maven profile builds an image that <b>does</b> copy the CAR and the two JKS files in <code>deployment/docker/resources/</code>.</td><td>n/a (already baked in)</td><td>Only the image path carries them.</td></tr>
+  </tbody>
+</table>
+<div class="warn"><b class="t">Checklist for &ldquo;deploying to a new MI server&rdquo;:</b> (1) drop the CAR, (2) import the two certs and restart, (3) add the <code>text/html</code> builder line and restart, (4) confirm <code>deployment.toml</code>, (5) smoke-test one call per family. Skipping 2 breaks Companion; skipping 3 breaks Netcore &mdash; <b>and the CAR will still show as &ldquo;deployed successfully&rdquo;.</b></div>
+<!-- ============================================================ -->
+<h2 id="change">16 &middot; &ldquo;If we change X, these files change&rdquo; &mdash; checklists</h2>
+<p>An agent will happily edit one file and call it done. This section is your <b>review list</b>: what a complete change must include.</p>
+
+<h3>Blast radius &mdash; how many APIs does an edit hit?</h3>
+<table>
+  <thead><tr><th>You edit&hellip;</th><th>It affects&hellip;</th></tr></thead>
+  <tbody>
+    <tr><td class="k">One API file (<code>apis/NI_Foo.xml</code>)</td><td>Only that API.</td></tr>
+    <tr><td class="k"><code>NI_BuildHeader_Seq</code></td><td>All <b>20</b> NI-direct APIs.</td></tr>
+    <tr><td class="k"><code>NI_CompanionCard_BuildHeaders_Seq</code></td><td>All 7 Companion business APIs.</td></tr>
+    <tr><td class="k"><code>NI_AnsariVirtualIban_BuildHeaders_Seq</code></td><td>All 5 AADP business APIs (vIban + VerifyIdentity + statement).</td></tr>
+    <tr><td class="k"><code>NI_UnwrapAndMapErrors_Seq</code></td><td>All 20 NI-direct APIs (response side).</td></tr>
+    <tr><td class="k"><code>NI_ValidateGatewayRequest_Seq</code></td><td>Every API except the 3 token APIs and Transactions &mdash; 33 APIs.</td></tr>
+    <tr><td class="k"><code>NI_InboundLog_Seq</code>, <code>NI_OutboundLog_Seq</code></td><td><b>All 37</b>.</td></tr>
+    <tr><td class="k"><code>NI_LogBackendCall_Seq</code> / <code>_Response_Seq</code></td><td>Every API that calls a backend through a BuildHeader sequence.</td></tr>
+  </tbody>
+</table>
+<div class="tip"><b class="t">Tell the agent the blast radius you expect.</b> &ldquo;This should only change <code>NI_GetLimits</code>.&rdquo; Then check the diff touches exactly that.</div>
+
+<h3>A &middot; Add a new <b>NI-direct</b> operation</h3>
+<ol>
+  <li>Copy <code>apis/NI_CardStatusChange.xml</code>. Change: API <b>name</b>, <b>context</b> (<code>/ni/kebab-name</code>), <b>msgType</b> (<code>TRANSACTION</code> or <code>ENQUIRY</code>), <b>msgFunction</b> (<code>REQ_&hellip;</code>), the <b>backend path</b> in the endpoint URL.</li>
+  <li><b>Add a <code>case</code> in <code>NI_UnwrapAndMapErrors_Seq</code></b> for <code>response_&lt;msgFunction without REQ_, lower-case&gt;</code>. Forget it &rarr; &ldquo;Unknown NI response wrapper&rdquo;.</li>
+  <li>Add the operation to <code>swagger-ni-schemas.yaml</code> (the SDK is generated from it) and to the API map in <code>scripts/wire_validate_and_sync_openapi.py</code>; regenerate <code>resources/api-definitions/&lt;API&gt;.yaml</code>.</li>
+  <li>Update the README tables if the operation is special.</li>
+  <li>Smoke-test on the mock (<a href="#build">section 18</a>): check the <b>wrapper key</b> in the body MI sends, and the header values.</li>
+  <li>Outside the repo: re-publish in AM and regenerate the SDK for the Java callers <b>(my reading)</b>.</li>
+</ol>
+
+<h3>B &middot; Add a new <b>Companion Card</b> or <b>AADP</b> operation</h3>
+<ol>
+  <li>Copy a sibling API of that family. Set <b>msgType/msgFunction</b> to the <b>exact strings the backend expects</b> (Companion uses spaces and capitals, e.g. <code>CREATE OR REPLACE CARD</code>; they go in <b>headers</b>, not the body).</li>
+  <li><b>No unwrap case needed</b> &mdash; replies pass through as-is.</li>
+  <li>Swagger + api-definition as in A.</li>
+</ol>
+
+<h3>C &middot; Add a brand-new <b>backend family</b></h3>
+<ol>
+  <li>New <b>profile</b> and its mandatory <code>env</code> keys in <code>NI_ValidateGatewayRequest_Seq</code>.</li>
+  <li>New <code>*_BuildHeaders_Seq</code> (copy the Netcore one for &ldquo;static key&rdquo;, the Companion one for &ldquo;login token&rdquo;).</li>
+  <li>If it has a login: a new <code>*_GetToken</code> API + sequence (and mask its secrets in logs).</li>
+  <li>README env-key table, swagger env schema, <code>x-env-profile</code> on each operation.</li>
+  <li>Check <a href="#server">section 15</a>: does it need a certificate or an <code>axis2.xml</code> change on the server?</li>
+</ol>
+
+<h3>D &middot; Other common changes</h3>
+<table>
+  <thead><tr><th>Change</th><th>Do</th><th>Easy to forget</th></tr></thead>
+  <tbody>
+    <tr><td class="k">Request carries sensitive data</td><td>Set <code>ni.maskRequestBody = true</code> as the <b>first</b> mediator of the API.</td><td>It has no effect if set after <code>NI_InboundLog_Seq</code>.</td></tr>
+    <tr><td class="k">New <code>env</code> key</td><td>Validate profile + read it in the BuildHeader seq + README table + swagger schema.</td><td>The <b>caller</b> (<code>virtual-cards-17</code>) must start sending it, or every call returns 400.</td></tr>
+    <tr><td class="k">New outgoing header</td><td>Edit the family&rsquo;s BuildHeader seq.</td><td>It changes <b>all</b> APIs of the family.</td></tr>
+    <tr><td class="k">Change an error message</td><td>Edit Unwrap / Validate seq.</td><td>Consumers may match on the text.</td></tr>
+    <tr><td class="k">Timeout per API</td><td>Edit that API&rsquo;s <code>&lt;timeout&gt;</code>.</td><td>No global setting exists.</td></tr>
+  </tbody>
+</table>
+<div class="warn"><b class="t">Script warning (from the README):</b> running <code>wire_validate_and_sync_openapi.py</code> <b>whole</b> re-dumps every api-definition and wires validation into any API XML lacking it &mdash; including the AADP token API, which <b>deliberately</b> skips validation. To add one API, sync only that entry (the README shows the one-liner). Tell the agent this explicitly.</div>
+
+<!-- ============================================================ -->
+<h2 id="gotchas">17 &middot; Gotchas &mdash; quirks and things to verify</h2>
+
+<h3>A &middot; MI 4.5 quirks the team already hit (from XML comments)</h3>
+<table>
+  <thead><tr><th>Quirk</th><th>What to do</th></tr></thead>
+  <tbody>
+    <tr><td class="k"><code>json-eval</code> is not allowed in a <code>filter</code> condition or <code>payloadFactory</code> argument</td><td>Extract to a property first, then reference <code>$ctx:</code> / <code>get-property</code>.</td></tr>
+    <tr><td class="k">No dynamic JSON paths (<code>concat('$.A.', key)</code>)</td><td>One literal-path <code>case</code> per operation.</td></tr>
+    <tr><td class="k"><code>msgFunction</code> / derived properties are <b>unreliable after <code>call</code></b></td><td>Compute and save them <b>before</b> the call (<code>ni.responseWrapperKey</code> is set in BuildHeader for this reason).</td></tr>
+    <tr><td class="k">Response parser is chosen from the wire <code>Content-Type</code> before any mediator</td><td>Server-side <code>axis2.xml</code> mapping (Netcore).</td></tr>
+    <tr><td class="k">Pooled keep-alive connection reused after backend dropped it</td><td><code>Connection: close</code>.</td></tr>
+    <tr><td class="k"><code>json-eval</code> on a <b>missing</b> key: conflicting evidence</td><td>The BlockReasons comment says it throws, so that API tests existence in a <code>script</code>. But <code>NI_BuildHeader_Seq</code> (<code>$.origBody.NISrvRequest</code>) and <code>NI_UnwrapAndMapErrors_Seq</code> (<code>$.NISrvResponse</code>) read keys that are normally absent and just test for empty. Behaviour may depend on context &mdash; <b>confirm with the mock test</b> before trusting either rule.</td></tr>
+    <tr><td class="k"><code>messageType</code> controls <b>rendering</b>, not <b>parsing</b></td><td>Set it after the call if the output comes back as XML.</td></tr>
+  </tbody>
+</table>
+
+<h3>B &middot; Expression style: legacy vs new</h3>
+<p>All existing XML uses the <b>legacy</b> style: <code>json-eval($.x)</code>, <code>$ctx:name</code>, <code>get-property()</code>, <code>property</code> with scopes.
+Newer MI releases (documented for 4.4+ and later) introduced <b>Synapse expressions</b> like <code>${payload.firstName}</code> and <code>${vars.total}</code> plus a <b>Variable</b> mediator, meant to replace the confusing property scopes. MI Copilot and the VS Code extension may generate this newer style.
+The project&rsquo;s <code>.vscode/settings.json</code> has <code>MI.LEGACY_EXPRESSION_ENABLED = false</code>, which by its name steers the extension toward the new style <b>(my reading)</b> &mdash; yet the whole repo is legacy.</p>
+<div class="remember"><b class="t">Rule for the agent:</b> &ldquo;Match the existing style (<code>$ctx:</code> / <code>json-eval</code> / <code>property</code>). Do not mix in <code>${payload...}</code> or <code>${vars...}</code> in the same sequence.&rdquo; Mixed styles are hard to review and the 4.5 quirks above were found with the legacy style.</div>
+
+<h3>C &middot; Worth checking in <i>this</i> repo (observations, not verdicts)</h3>
+<table>
+  <thead><tr><th>Observation</th><th>Why look</th><th>Ask the agent</th></tr></thead>
+  <tbody>
+    <tr><td class="k">The <b>INBOUND log line</b> prints the whole request body <code>json-eval($)</code> and a header dump that includes the full <code>Authorization</code> value and <code>apikey</code>. The body includes <code>env</code> (client secrets, passwords, the Netcore key). The README says only VerifyIdentity is masked.</td><td>Secrets and bearer tokens could land in the MI log. The token flows mask their <i>backend</i> logs but call the inbound log first.</td><td>&ldquo;Show a real INBOUND line for <code>/ni/get-token</code> (from the mock test). Propose masking <code>env.*</code> and <code>Authorization</code> in <code>NI_InboundLog_Seq</code>.&rdquo;</td></tr>
+    <tr><td class="k"><code>deployment.toml</code> in the repo has default-looking <code>wso2carbon</code> passwords and <code>HostnameVerifier = AllowAll</code> for outbound HTTPS.</td><td>Fine for dev; make sure production overrides them.</td><td>&ldquo;Which of these settings are dev-only? What should prod use?&rdquo;</td></tr>
+    <tr><td class="k">The backend base URL comes from the request <code>env</code>.</td><td>Whoever can call MI chooses where MI sends credentials. Only trusted callers (via AM) should reach it <b>(my reading)</b>.</td><td>&ldquo;Is there any allow-list for <code>NI_URL</code>? Where is access to <code>:8290</code> restricted?&rdquo;</td></tr>
+    <tr><td class="k">Token APIs skip validation.</td><td>A missing key surfaces as a backend failure rather than a clean 400.</td><td>&mdash;</td></tr>
+    <tr><td class="k"><code>/ni/transaction-authorization</code> is not configured.</td><td>Looks like an API but has empty credentials and an empty endpoint.</td><td>&mdash;</td></tr>
+    <tr><td class="k">VerifyIdentity has <code>TODO(AAEXI-3223)</code>: confirm <code>msg_type</code> / <code>msg_function</code> and the path <code>/verifyIdentity</code> with AADP.</td><td>Values were guessed from the vIban pattern.</td><td>&mdash;</td></tr>
+    <tr><td class="k">No unit tests and no CI file in the repo.</td><td>Verification is manual (mock + curl).</td><td>&ldquo;Propose MI unit tests for the unwrap switch.&rdquo;</td></tr>
+  </tbody>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="build">18 &middot; Build, deploy &amp; smoke-test</h2>
+
+<pre class="diagram">edit XML (VS Code "WSO2 Integrator: MI" extension)
+   |
+   v   ./mvnw compile            (vscode-car-plugin is bound to the compile phase)
+target/ni-vcn_1.0.0.car          (git-ignored)  + installed to your local Maven repo
+   |
+   v   ./mvnw deploy             --&gt; GitLab Maven package registry (project 6219)
+   |
+   +--&gt; copy .car into an MI server's  repository/deployment/server/carbonapps/   (hot-deploys)
+   +--&gt; or:  ./mvnw -P docker ...   builds image  ni-vcn:1.0.0  from wso2/wso2mi:4.5.0
+                                    (copies the CAR + the two JKS files)</pre>
+<ul>
+  <li>Runtime: <b>MI 4.5.0</b>, Java 21 (settings in <code>.vscode/settings.json</code> and the <code>pom.xml</code> properties).</li>
+  <li>The CI pipeline is not in the repo &mdash; ask the team how the CAR reaches UAT/prod.</li>
+  <li>Reading a flow visually: open the API file in VS Code and switch to the <b>diagram view</b> &mdash; handy for <b>reading</b>; let the agent do the edits.</li>
+</ul>
+
+<h3>Smoke test without touching NI &mdash; with <code>mock_server.py</code></h3>
+<ol>
+  <li>Start the mock: <code>python3 mock_server.py</code> (listens on <b>18080</b>, prints every request&rsquo;s headers and body, and answers <code>{"access_token":"mock","expires_in":3600}</code> to any POST).</li>
+  <li>Start MI (VS Code run, or a local MI with the CAR). MI listens on <b>8290</b>.</li>
+  <li>Send a call whose <code>env.NI_URL</code> points at the mock (dummy values only):</li>
+</ol>
+<pre>curl -s -X POST http://localhost:8290/ni/card-status-change \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer dummy-token' \
+  -H 'X-NI-Msg-Id: 260101000001' \
+  -H 'x-foo-correlation-id: test-001' \
+  -d '{"origBody":{"cardId":"123"},
+       "env":{"NI_URL":"http://localhost:18080","NI_AUTH_CLIENT_ID":"x","NI_AUTH_CLIENT_SECRET":"x",
+              "NI_BANK_ID":"x","NI_SRC_APPLICATION":"x","NI_TARGET_APPLICATION":"x"}}'</pre>
+<h4>What you should see (expected, worked out from the code)</h4>
+<table>
+  <thead><tr><th>Where</th><th>What</th></tr></thead>
+  <tbody>
+    <tr><td class="k">Mock terminal</td><td>Headers <code>Authorization</code>, <code>Content-Type</code>, <code>Accept</code>; body <code>{"NISrvRequest":{"request_card_status_change":{"header":{"msg_id":"260101000001",&hellip;},"body":{"cardId":"123"}}}}</code></td></tr>
+    <tr><td class="k">curl result</td><td>The mock&rsquo;s reply <code>{"access_token":"mock","expires_in":3600}</code> returned as-is (it has no <code>NISrvResponse</code>, so the unwrap step should do nothing) &mdash; <b>expected, verify</b>.</td></tr>
+    <tr><td class="k">MI log</td><td><code>NI_LOG=INBOUND</code>, <code>BACKEND_REQUEST</code>, <code>BACKEND_RESPONSE</code>, <code>OUTBOUND</code> lines, all with <code>MSG_ID=260101000001</code>.</td></tr>
+  </tbody>
+</table>
+<h4>Three negative tests (each should give a clear JSON error)</h4>
+<table>
+  <thead><tr><th>Do</th><th>Expect</th></tr></thead>
+  <tbody>
+    <tr><td class="k">Remove one <code>env</code> key</td><td>HTTP 400, <code>"Missing required env.NI_BANK_ID"</code></td></tr>
+    <tr><td class="k">Remove the <code>Authorization</code> header</td><td>HTTP 400, <code>"Missing required Authorization header"</code></td></tr>
+    <tr><td class="k">Stop the mock</td><td>HTTP 500 from the fault sequence</td></tr>
+  </tbody>
+</table>
+<div class="remember"><b class="t">Definition of done for any agent change:</b> it builds a CAR, you ran the happy-path curl <b>and</b> the three negative tests against the mock, the diff touches only the files you expected, and the checklist in <a href="#change">section 16</a> is complete.</div>
+
+<!-- ============================================================ -->
+<h2 id="unused">19 &middot; What MI can do that we do <i>not</i> use yet</h2>
+<p>Our project uses roughly <b>ten</b> mediators (property, sequence, payloadFactory, call, header, filter, switch, log, script, respond). MI has many more. This is the menu &mdash; so you know what to <b>ask for</b>.
+<span class="w-med">Descriptions follow the official key-concepts page; &ldquo;4.5&rdquo; items follow the MI 4.5.0 release notes.</span></p>
+
+<table>
+  <thead><tr><th>Feature</th><th>In plain words</th><th>Would help here when&hellip;</th></tr></thead>
+  <tbody>
+    <tr><td class="k">Inbound endpoints</td><td>MI <b>listens or polls</b> a source (Kafka, JMS, file, MQTT&hellip;) and starts a flow on its own. 4.5 adds runtime on/off control via ICP.</td><td>Card events arrive on a queue/topic instead of a REST call.</td></tr>
+    <tr><td class="k">Message store + processor</td><td>Park messages in a store, a processor retries delivery later.</td><td>Netcore or NI is down and events must not be lost.</td></tr>
+    <tr><td class="k">Scheduled tasks</td><td>Run a flow every N minutes / by cron.</td><td>Nightly reconciliation, polling a status.</td></tr>
+    <tr><td class="k">Data Mapper</td><td>Visual JSON &rarr; JSON mapping.</td><td>A big reshaping that <code>payloadFactory</code> makes unreadable. 4.5 Copilot can migrate mappings automatically.</td></tr>
+    <tr><td class="k">Validate / Enrich</td><td>JSON-schema validation; copy parts of a message to a property or another place.</td><td>Reject bad bodies with the schema instead of hand-written JavaScript.</td></tr>
+    <tr><td class="k">Cache</td><td>Remember a response for a time.</td><td>Static lookups (e.g. block reasons) or, as an architecture change, tokens.</td></tr>
+    <tr><td class="k">Throttle</td><td>Limit calls per time.</td><td>Protect NI from bursts.</td></tr>
+    <tr><td class="k">Templates</td><td>Reusable, parameterised sequences / endpoints.</td><td>Replace the copy-pasted <code>&lt;http&gt;</code> timeout block in every API.</td></tr>
+    <tr><td class="k">Failover / load-balance endpoints</td><td>Several backend URLs, MI picks or falls back.</td><td>NI offers primary + DR hosts.</td></tr>
+    <tr><td class="k">Registry</td><td>Server-side store for shared files and values.</td><td>Large shared schemas or lookup tables.</td></tr>
+    <tr><td class="k">DB lookup / Data services</td><td>Query a database in-flow, or expose a datasource as a service.</td><td>Reference data lives in a DB.</td></tr>
+    <tr><td class="k">Class mediator</td><td>Call custom Java code.</td><td>Something XML/JS cannot do (crypto, signing).</td></tr>
+    <tr><td class="k">Connectors</td><td>Ready-made integrations (Salesforce, Kafka, gRPC, Pulsar&hellip;).</td><td>New SaaS integration. <b>Note:</b> the pom already pulls <code>mi-connector-http</code> 0.1.14, but <b>no API uses it</b> &mdash; they all use plain <code>call</code>.</td></tr>
+    <tr><td class="k">Proxy services</td><td>Older, SOAP-friendly entry point.</td><td>A SOAP partner.</td></tr>
+    <tr><td class="k">Unit tests (VS Code)</td><td>Test sequences/APIs with mocked backends. 4.5 improved the UI.</td><td>The unwrap switch is a perfect first target; the repo has none.</td></tr>
+    <tr><td class="k">Versioned deployment (4.5)</td><td>Run several versions of the same integration side by side.</td><td>Gradual migrations. (<code>versionedDeployment</code> is <code>false</code> today.)</td></tr>
+    <tr><td class="k">Multi-project workspace, K8s file generation (4.5)</td><td>Several integration modules in one workspace; generate Kubernetes files from the extension.</td><td>Splitting NI / Netcore into separate deployables.</td></tr>
+    <tr><td class="k">MI Copilot (agent mode)</td><td>An AI assistant inside the VS Code extension that generates and edits Synapse artifacts from natural language.</td><td>An alternative to a general-purpose agent. Verify with the same checklist.</td></tr>
+  </tbody>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="agent">20 &middot; Directing an AI agent on this repo</h2>
+<p>Your job is not to know the syntax. It is to <b>give context, state the business goal, and verify</b>. Use this loop every time.</p>
+
+<h3>The briefing (copy and fill)</h3>
+<pre>Context: read README.md and apis/NI_CardStatusChange.xml first. Follow the existing style
+($ctx: / json-eval / property). Do not use ${payload...} or ${vars...}.
+
+Goal (business): &lt;what should be possible that is not possible today&gt;
+
+Scope: only touch &lt;files / APIs&gt;. Tell me the blast radius before editing.
+
+Done means: builds a CAR; the checklist for "&lt;new NI-direct API | new companion API | ...&gt;"
+is complete (unwrap case, swagger, api-definition, README); and you give me the exact curl
+commands to test against mock_server.py, plus the expected output.
+
+Also tell me anything that needs a server-side change (certs, axis2.xml, deployment.toml)
+or a change in the Java caller (virtual-cards-17).</pre>
+
+<h3>Prompt patterns by intent</h3>
+<table>
+  <thead><tr><th>You want&hellip;</th><th>Say</th></tr></thead>
+  <tbody>
+    <tr><td class="k">To understand</td><td>&ldquo;Walk me through <code>NI_CardStatusChange</code> step by step, naming each sequence and what the payload is after each step.&rdquo;</td></tr>
+    <tr><td class="k">A new operation</td><td>&ldquo;Add NI operation <code>GetXyz</code> (msgType ENQUIRY, REQ_GET_XYZ, path /CardServices/Enquiry/V2/GetXyz). Use checklist A.&rdquo;</td></tr>
+    <tr><td class="k">To change a mapping</td><td>&ldquo;Rename field <code>a</code> to <code>b</code> in the response of <code>NI_ListOfCards</code> only.&rdquo; (It lives in the unwrap or the API&rsquo;s format &mdash; ask where.)</td></tr>
+    <tr><td class="k">To debug</td><td>&ldquo;Here are the 5 log lines for MSG_ID X and the caller&rsquo;s error. Which step failed and whose job is it &mdash; caller or gateway?&rdquo;</td></tr>
+    <tr><td class="k">To harden</td><td>&ldquo;Mask <code>env.*</code> and <code>Authorization</code> in the INBOUND log without changing any API.&rdquo;</td></tr>
+    <tr><td class="k">To impact-check</td><td>&ldquo;If I add header <code>X-Foo</code> to NI-direct calls, which files and which APIs change?&rdquo;</td></tr>
+    <tr><td class="k">To test</td><td>&ldquo;Write the curl for each outcome (success, missing env key, missing Authorization, backend down) and the exact body each should return.&rdquo;</td></tr>
+  </tbody>
+</table>
+
+<h3>Red flags in an agent&rsquo;s answer</h3>
+<table>
+  <thead><tr><th>You see&hellip;</th><th>It means</th></tr></thead>
+  <tbody>
+    <tr><td class="k">New API but no change in <code>NI_UnwrapAndMapErrors_Seq</code></td><td>NI-direct reply will hit &ldquo;Unknown NI response wrapper&rdquo;.</td></tr>
+    <tr><td class="k"><code>${configs:...}</code> or a hardcoded URL / secret</td><td>Re-introducing what the team removed. Config comes from <code>env</code>.</td></tr>
+    <tr><td class="k"><code>json-eval</code> inside a <code>filter</code> or <code>payloadFactory</code> arg</td><td>Will throw on MI 4.5. Use a property first.</td></tr>
+    <tr><td class="k">Mixed <code>${payload}</code> and <code>$ctx:</code> in one sequence</td><td>Style mixing &mdash; reject.</td></tr>
+    <tr><td class="k">Only XML changed; swagger / api-definition / README untouched</td><td>The SDK and docs drift from reality.</td></tr>
+    <tr><td class="k">&ldquo;Fixed the Netcore/Companion issue&rdquo; with a repo-only change</td><td>Those two are <b>server</b> issues (axis2 line, truststore).</td></tr>
+    <tr><td class="k">Ran the full sync script</td><td>Will rewrite every api-definition and re-wire validation (see section 16).</td></tr>
+    <tr><td class="k">&ldquo;Tested&rdquo; with no curl or output shown</td><td>Ask for the command and the output.</td></tr>
+  </tbody>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="quiz">21 &middot; Quiz yourself</h2>
+<p>Answer out loud first, then open the answer. If you can do these, you understand the project well enough to direct an agent.</p>
+
+<details><summary>1. What is in the request body of every business call?</summary><p>An envelope <code>{origBody, env}</code>: the real request plus all config for that call.</p></details>
+<details><summary>2. Why does the gateway not hold URLs or credentials itself?</summary><p>Configurable variables proved unreliable and hardcoding was worse; now the caller sends config, so one CAR serves every environment.</p></details>
+<details><summary>3. Name the five backend families.</summary><p>NI direct (ansarini), Companion Card, AADP/Ansari (vIban, VerifyIdentity, statement), Netcore Smartech, Transactions (not configured).</p></details>
+<details><summary>4. Which family needs an unwrap step, and why only that one?</summary><p>NI direct: NI wraps replies in <code>NISrvResponse</code>. The others already return flat JSON.</p></details>
+<details><summary>5. NI replies HTTP 200 with <code>status = F</code>. What does the caller receive?</summary><p>HTTP <b>400</b> with <code>{"status":"ERROR","errorCode","errorDescription","transactionRefId"}</code> &mdash; built by the unwrap sequence.</p></details>
+<details><summary>6. NI does not answer for 30 seconds. What happens?</summary><p>The timeout (<code>responseAction = fault</code>) sends flow to the fault sequence &rarr; HTTP 500 with the MI error text.</p></details>
+<details><summary>7. You add a NI-direct API and forget one file section. Which one produces &ldquo;Unknown NI response wrapper&rdquo;?</summary><p>The new <code>case</code> in <code>NI_UnwrapAndMapErrors_Seq</code>.</p></details>
+<details><summary>8. Who caches the NI token?</summary><p>The Java caller (<code>NiAuthTokenService</code>). MI is stateless and just relays the <code>Authorization</code> header.</p></details>
+<details><summary>9. Every Netcore call returns 500 &ldquo;Error while building Passthrough stream&rdquo; on a fresh MI server. Fix?</summary><p>Add the <code>text/html</code> &rarr; JSON builder line to the server&rsquo;s <code>axis2.xml</code> and restart. It is not part of the CAR.</p></details>
+<details><summary>10. Companion calls fail with certificate errors only on a new server. Fix?</summary><p>Import the two CA certs into that server&rsquo;s truststore with <code>keytool</code> and restart.</p></details>
+<details><summary>11. Which edit hits all 37 APIs?</summary><p><code>NI_InboundLog_Seq</code> or <code>NI_OutboundLog_Seq</code>.</p></details>
+<details><summary>12. How do you stop a request body (face images) from being logged?</summary><p>Set <code>ni.maskRequestBody = true</code> as the <b>first</b> mediator of that API, before the inbound log runs.</p></details>
+<details><summary>13. What does a property do that the payload cannot?</summary><p>Survives <code>payloadFactory</code> and <code>call</code>, which replace the payload.</p></details>
+<details><summary>14. What would you check first when an agent says &ldquo;done&rdquo;?</summary><p>Blast radius of the diff, the checklist for that kind of change, and the curl outputs for happy path + three negative tests.</p></details>
+
+<!-- ============================================================ -->
+<h2 id="cheat">22 &middot; Cheat sheet &mdash; &ldquo;I want to&hellip; &rarr; look at&hellip;&rdquo;</h2>
+<table>
+  <thead><tr><th>I want to&hellip;</th><th>Look at</th></tr></thead>
+  <tbody>
+    <tr><td class="k">See what one API does</td><td><code>apis/NI_&lt;Name&gt;.xml</code> (all share one skeleton)</td></tr>
+    <tr><td class="k">See which config keys exist</td><td><code>README.md</code> env table; <code>NI_ValidateGatewayRequest_Seq</code></td></tr>
+    <tr><td class="k">Change how NI requests are wrapped</td><td><code>sequences/NI_BuildHeader_Seq.xml</code></td></tr>
+    <tr><td class="k">Change how NI answers are read / errors mapped</td><td><code>sequences/NI_UnwrapAndMapErrors_Seq.xml</code></td></tr>
+    <tr><td class="k">Change Companion / AADP / Netcore headers</td><td><code>NI_CompanionCard_BuildHeaders_Seq</code>, <code>NI_AnsariVirtualIban_BuildHeaders_Seq</code>, <code>NI_NetcoreSmartech_BuildHeaders_Seq</code></td></tr>
+    <tr><td class="k">Change logging or masking</td><td><code>NI_InboundLog_Seq</code>, <code>NI_LogBackendCall_Seq</code>, <code>NI_LogBackendResponse_Seq</code>, <code>NI_OutboundLog_Seq</code></td></tr>
+    <tr><td class="k">Change a timeout</td><td>That API&rsquo;s <code>&lt;timeout&gt;</code></td></tr>
+    <tr><td class="k">Change the public contract / SDK</td><td><code>swagger-ni-schemas.yaml</code>, <code>resources/api-definitions/</code></td></tr>
+    <tr><td class="k">Understand a certificate or Netcore parsing failure</td><td>README sections &ldquo;Companion Card TLS trust store&rdquo; and &ldquo;Netcore Smartech response Content-Type&rdquo;; section 15 here</td></tr>
+    <tr><td class="k">Run a quick test</td><td><code>mock_server.py</code> + the curl in section 18</td></tr>
+    <tr><td class="k">Check the build and image</td><td><code>pom.xml</code> (profiles <code>default</code>, <code>docker</code>), <code>deployment/docker/Dockerfile</code></td></tr>
+    <tr><td class="k">Follow one call in the logs</td><td>Search <code>NI_LOG=</code> and the <code>MSG_ID</code> / correlation id</td></tr>
+  </tbody>
+</table>
+
+<h3>The ten sentences to keep</h3>
+<ol>
+  <li>MI here is a <b>translator + bouncer + logger</b> between our Java apps and five outside systems.</li>
+  <li>Every call is <code>{origBody, env}</code>; the <b>caller owns config</b>.</li>
+  <li>All 37 APIs share one skeleton: log &rarr; profile &rarr; validate &rarr; build headers &rarr; call &rarr; log &rarr; (unwrap) &rarr; log &rarr; respond.</li>
+  <li>Only <b>NI direct</b> wraps/unwraps; the other families pass flat JSON.</li>
+  <li>NI business failure &rarr; <b>400</b>; technical failure &rarr; <b>500</b>; caller mistake &rarr; <b>400</b>.</li>
+  <li>The gateway is <b>stateless</b>; the caller caches tokens.</li>
+  <li>Properties are the memory; the payload gets replaced.</li>
+  <li>The <b>CAR does not carry</b> certs or the <code>axis2.xml</code> line.</li>
+  <li>New NI-direct API = copy an API <b>+ add an unwrap case</b> + swagger + api-definition.</li>
+  <li>With an agent: <b>give context, state the goal, define done, verify with curl.</b></li>
+</ol>
+
+<script>
+  (function () {
+    var links = Array.prototype.slice.call(document.querySelectorAll('.toc a'));
+    var targets = links.map(function (a) { return document.querySelector(a.getAttribute('href')); });
+    function mark() {
+      var cur = 0;
+      targets.forEach(function (t, i) { if (t && t.getBoundingClientRect().top < 140) cur = i; });
+      links.forEach(function (a, i) { a.classList.toggle('on', i === cur); });
+    }
+    window.addEventListener('scroll', mark, { passive: true });
+    mark();
+  })();
+</script>
+</body>
+</html>
