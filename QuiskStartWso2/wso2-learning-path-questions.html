@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WSO2 Path Questions</title>
+<style>
+  :root {
+    --bg: #faf8f3; --card: #ffffff; --ink: #1f2937; --body: #374151; --muted: #6b7280;
+    --line: #e5e1d8; --panel: #f3f0e8; --blue: #2563eb; --green: #15803d; --amber: #b45309;
+    --purple: #7e22ce; --teal: #0f766e; --rose: #be123c; --sel: #eff6ff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #15171c; --card: #1d2027; --ink: #f3f4f6; --body: #d1d5db; --muted: #9ca3af;
+      --line: #2e323b; --panel: #23262e; --blue: #60a5fa; --green: #4ade80; --amber: #fbbf24;
+      --purple: #c084fc; --teal: #2dd4bf; --rose: #fb7185; --sel: #1e2a44;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--body); line-height: 1.85; font-size: 16px;
+    font-family: 'Segoe UI', Tahoma, system-ui, -apple-system, Arial, sans-serif; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 32px 16px 80px; }
+  .eyebrow { font-size: 12px; letter-spacing: .12em; color: var(--blue); font-weight: 700; margin: 0 0 6px; }
+  h1 { font-size: 32px; line-height: 1.3; font-weight: 800; color: var(--ink); margin: 0 0 10px; }
+  h2 { font-size: 22px; color: var(--ink); margin: 48px 0 12px; padding-right: 14px; border-right: 4px solid var(--blue); }
+  h3 { font-size: 17px; color: var(--ink); margin: 0 0 4px; }
+  code, .en { direction: ltr; unicode-bidi: isolate; font-family: ui-monospace, Consolas, monospace; font-size: .9em;
+    background: var(--panel); padding: 1px 6px; border-radius: 4px; color: var(--ink); }
+  .en { font-family: inherit; background: none; padding: 0; font-size: 1em; }
+  a { color: var(--blue); }
+  .box { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin: 14px 0; }
+  .tip { border-right: 4px solid var(--teal); }
+  .warn { border-right: 4px solid var(--amber); }
+  .q { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin: 18px 0; }
+  .q .num { display: inline-block; min-width: 30px; height: 30px; line-height: 30px; text-align: center; border-radius: 50%;
+    background: var(--blue); color: #fff; font-weight: 700; margin-left: 8px; font-size: 14px; }
+  .why { color: var(--muted); font-size: 14.5px; margin: 6px 0 12px; }
+  label.opt { display: block; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 8px 0; cursor: pointer; }
+  label.opt:hover { border-color: var(--blue); }
+  label.opt:has(input:checked) { background: var(--sel); border-color: var(--blue); }
+  label.opt input { margin-left: 8px; }
+  .rec { color: var(--green); font-weight: 700; font-size: 13px; margin-right: 6px; }
+  .opt small { display: block; color: var(--muted); margin-right: 26px; }
+  textarea { width: 100%; min-height: 64px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;
+    font: inherit; background: var(--bg); color: var(--ink); margin-top: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: right; vertical-align: top; }
+  th { color: var(--ink); background: var(--panel); }
+  .tag { display: inline-block; font-size: 12px; padding: 0 8px; border-radius: 999px; background: var(--panel); color: var(--muted); }
+  .job { color: var(--rose); font-weight: 700; }
+  .btn { background: var(--blue); color: #fff; border: 0; border-radius: 8px; padding: 10px 18px; font: inherit; font-weight: 700; cursor: pointer; }
+  .btn.ghost { background: transparent; color: var(--blue); border: 1px solid var(--blue); }
+  #out { direction: ltr; text-align: left; min-height: 200px; font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+  .sticky { position: sticky; bottom: 0; background: var(--bg); padding: 12px 0; border-top: 1px solid var(--line); display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .muted { color: var(--muted); font-size: 14px; }
+  @media (max-width: 600px) { h1 { font-size: 25px; } table { font-size: 13px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<p class="eyebrow">QuiskStartWso2 · قبل ما نبدأ</p>
+<h1>أسئلة قبل ما أبني الـ Learning Path بتاع WSO2</h1>
+<p>الهدف: نحوّل <a href="foo-wso2-notes.html#road">foo-wso2-notes.html</a> لمسار تعلّم خطوة بخطوة، بحيث في آخره تكون فاهم WSO2 من زاوية الشخص اللي <b>بيوجّه AI agent</b>: تعرف WSO2 بيقدّم إيه، بيوفّر عليك إيه، تقول للـ agent إيه، وتراجع إيه — من غير ما تحفظ XML.</p>
+<p class="muted">جاوب على الأسئلة تحت (كل سؤال فيه اختيار مقترح <span class="rec">✓ مقترح</span>، لو موافق سيبه). في الآخر اضغط <b>«اعمل نص الإجابات»</b> وانسخه والصقه لي في الشات. الإجابات بتتحفظ في المتصفح لو قفلت الصفحة.</p>
+
+<h2>١ · اللي فهمته من الـ projects بتاعتك</h2>
+<div class="box">
+<table>
+<tr><th>المكان</th><th>إيه هو</th><th>دوره في المسار</th></tr>
+<tr><td><code>QuiskStartWso2/</code></td><td>مشروع MI تعليمي (VS Code extension). فيه APIs: <code>HelloWorld2</code>, <code>learn-property</code>, <code>learn-enrich</code>, <code>learnSwich</code>, <code>foreach</code>, <code>validation</code>, <code>learn-datamapper</code>, <code>mbank-auth</code> + 5 endpoints.</td><td>ملعب الـ labs. كل module هيشاور على API موجودة هنا أو يقترح واحدة جديدة.</td></tr>
+<tr><td><code>wso2-mi/</code></td><td>مشروع MI تاني (MI <b>4.6.0</b>, بيستخدم الـ expressions الجديدة <code>${...}</code>)، فيه <code>DataAPI</code>.</td><td>مقارنة الـ syntax القديم بالجديد.</td></tr>
+<tr><td><code>wso2-server/</code></td><td>Spring backend على <code>8093</code>: <code>/auth/login</code>, <code>/data</code> (JWT), <code>/not-auth-data</code>, <code>/users</code>.</td><td>الـ «backend الخارجي» اللي MI بيكلمه في الـ labs (بدل NI).</td></tr>
+<tr><td><code>wso2-client/</code></td><td>تعلّم <b>API Manager 4.4.0</b> (Publisher / DevPortal / Gateway).</td><td>module «الباب الأمامي» — زي ما الشركة بتنشر <code>NI_VCN.yaml</code>.</td></tr>
+<tr><td><code>soap-server/</code></td><td>SOAP service بـ Spring-WS (WSDL/XSD).</td><td>module الـ SOAP / Proxy Services لو حبينا.</td></tr>
+<tr><td>شغل الشركة</td><td><code>ni-vcn-wso2-integration</code> (MI 4.5.0، 37 API + 15 sequence)، <code>carbon-apps</code>، <code>apim-api-definition</code>، <code>ni-vcn-wso2-sdk</code>، <code>ansari-wallet</code>.</td><td>المثال الحقيقي في كل module: «الشركة بتعمل الحاجة دي إزاي».</td></tr>
+</table>
+</div>
+
+<h2>٢ · الـ map المقترحة (وافق أو عدّل)</h2>
+<p>العمود الفقري = <b>الـ 6 jobs</b> اللي MI بيعملها في كل call عندكم (Check → Translate request → Add headers → Call → Translate answer → Log)، وبعدها modules تكمّل الصورة عشان توصل لـ «خلصت WSO2». كل module ليه نفس القالب:</p>
+<div class="box tip">
+<b>قالب كل module:</b> ① الفكرة بكلام بسيط + تشبيه للحفظ ← ② WSO2 بيقدّم إيه للموضوع ده (الأدوات / الـ mediators) وبيوفّر عليك إيه ← ③ الشركة بتعملها إزاي في <code>ni-vcn</code> ← ④ Lab في <code>QuiskStartWso2</code> من الـ low-code UI ← ⑤ تقول للـ agent إيه + red flags ← ⑥ جملة الحفظ + quiz صغير.
+</div>
+<div class="box">
+<table>
+<tr><th>#</th><th>Module</th><th>أهم حاجة هتخرج بيها</th></tr>
+<tr><td>0</td><td>إزاي تستخدم المسار + خريطة الـ projects</td><td>تعرف تروح فين لإيه</td></tr>
+<tr><td>1</td><td>الصورة الكبيرة: يعني إيه integration / ESB / MI vs API Manager vs Identity Server</td><td>MI = مترجم + بوّاب + مسجّل</td></tr>
+<tr><td>2</td><td>الطوب الأساسي: API/Resource, Sequence, Mediator, Endpoint, Message Context, CAR</td><td>تقرا أي flow في الـ diagram</td></tr>
+<tr><td>3</td><td>الذاكرة: Payload vs Properties/Variables، الـ scopes، الـ expressions (قديم vs جديد)</td><td>«الـ payload بيتمسح، الـ property بتفضل»</td></tr>
+<tr><td>4</td><td><span class="job">Job 1 · Check</span> — validate, filter guard-and-bail, script</td><td>رفض الطلب الغلط بدري بـ 400</td></tr>
+<tr><td>5</td><td><span class="job">Job 2 · Translate request</span> — payloadFactory, enrich, Data Mapper, XSLT, JSON↔XML</td><td>تختار أداة التحويل الصح</td></tr>
+<tr><td>6</td><td><span class="job">Job 3 · Add headers</span> — header mediator, magic properties</td><td>تبني headers من الطلب</td></tr>
+<tr><td>7</td><td><span class="job">Job 4 · Call</span> — call/send, endpoints (address/http/template/failover/load-balance), timeouts, HTTP connector</td><td>تكلّم أي backend بأمان</td></tr>
+<tr><td>8</td><td><span class="job">Job 5 · Translate answer</span> — switch، فك الـ envelope، توحيد شكل الأخطاء</td><td>رد نضيف وثابت للـ caller</td></tr>
+<tr><td>9</td><td><span class="job">Job 6 · Log</span> — log mediator, correlation id, masking</td><td>تتبع call واحدة من أولها لآخرها</td></tr>
+<tr><td>10</td><td>الأخطاء: fault sequence، 400 vs 500، الحاجات اللي شكلها error ومش error</td><td>«3 مخارج»</td></tr>
+<tr><td>11</td><td>Auth & tokens: relay، login APIs، static key، ليه MI stateless</td><td>مين بيعمل cache للـ token</td></tr>
+<tr><td>12</td><td>Config & environments: env في الطلب، <code>${env:}</code>، <code>${configs:}</code>، deployment.toml، Registry</td><td>«القيمة دي جاية منين؟»</td></tr>
+<tr><td>13</td><td>Reuse: named sequences، templates، local entries، registry resources</td><td>blast radius لكل تعديل</td></tr>
+<tr><td>14</td><td>Loops & parallel: foreach، iterate/aggregate، scatter-gather، clone</td><td>تجمع أكتر من call في API واحدة</td></tr>
+<tr><td>15</td><td>بعيد عن HTTP: inbound endpoints (Kafka/JMS/File)، message store + processor، scheduled tasks، proxy services + SOAP</td><td>تعرف «الـ menu» كاملة</td></tr>
+<tr><td>16</td><td>Packaging & deploy: CAR، carbonapps، اللي مش جوّه الـ CAR (certs/axis2.xml)، Docker، دورة الشركة</td><td>checklist سيرفر جديد</td></tr>
+<tr><td>17</td><td>API Manager (الباب الأمامي): Publisher/DevPortal/Gateway، الـ contract، الـ SDK</td><td>الفرق بين الـ contract والـ CAR</td></tr>
+<tr><td>18</td><td>Testing & debugging: mock server، curl، قراءة الـ logs، MI unit tests</td><td>Definition of done</td></tr>
+<tr><td>19</td><td>توجيه الـ AI agent: briefing، prompt patterns، red flags، checklists «لو غيّرت X»</td><td>تراجع شغل الـ agent بثقة</td></tr>
+<tr><td>★</td><td>Capstone: تتبع <code>NI_CardStatusChange</code> كاملة + Final exam + cheat sheet نهائي</td><td>«كده خلصت WSO2»</td></tr>
+</table>
+</div>
+
+<form id="f">
+
+<h2>٣ · الأسئلة</h2>
+
+<div class="q" data-q="Q1 Map">
+<h3><span class="num">1</span>الـ map اللي فوق تمام؟</h3>
+<p class="why">ده أهم سؤال — هو اللي هيحدد شكل الفايل كله.</p>
+<label class="opt"><input type="radio" name="q1" value="Approve as-is" checked>تمام زي ما هي<span class="rec">✓ مقترح</span></label>
+<label class="opt"><input type="radio" name="q1" value="Approve with changes (see notes)">تمام بس عايز أعدّل (اكتب تحت: شيل/زوّد/غيّر ترتيب)</label>
+<textarea name="q1_notes" placeholder="ملاحظات على الـ map..."></textarea>
+</div>
+
+<div class="q" data-q="Q2 Scope">
+<h3><span class="num">2</span>«خلصت WSO2» يعني إيه بالنسبالك؟</h3>
+<p class="why">WSO2 شركة فيها أكتر من product. الشركة عندكم بتستخدم MI و API Manager. Identity Server (SSO/OAuth) product تالت ممكن نلمسه أو نسيبه.</p>
+<label class="opt"><input type="radio" name="q2" value="MI deep + API Manager (front door) + IS mention only" checked>MI بعمق + API Manager كـ «باب أمامي» + Identity Server ذكر بس<span class="rec">✓ مقترح</span><small>يغطي كل اللي في شغلك، ومن غير ما يتشتت.</small></label>
+<label class="opt"><input type="radio" name="q2" value="MI only">MI بس</label>
+<label class="opt"><input type="radio" name="q2" value="MI + AM + Identity Server full module">MI + API Manager + module كامل لـ Identity Server</label>
+<textarea name="q2_notes" placeholder="ملاحظات..."></textarea>
+</div>
+
+<div class="q" data-q="Q3 Language">
+<h3><span class="num">3</span>لغة الشرح؟</h3>
+<p class="why">الـ notes الحالية English. أنت كاتبلي عربي مصري. الـ terms (mediator, endpoint…) هتفضل English في كل الحالات.</p>
+<label class="opt"><input type="radio" name="q3" value="Egyptian Arabic + English terms" checked>عربي مصري سهل + المصطلحات English (زي الصفحة دي)<span class="rec">✓ مقترح</span><small>أسهل في الفهم والحفظ، كأن مدرس بيشرح.</small></label>
+<label class="opt"><input type="radio" name="q3" value="English">English زي الـ notes الحالية</label>
+<label class="opt"><input type="radio" name="q3" value="English text + Arabic 'in short' box per section">English + خلاصة عربي في آخر كل جزء</label>
+<textarea name="q3_notes" placeholder="ملاحظات..."></textarea>
+</div>
+
+<div class="q" data-q="Q4 Files">
+<h3><span class="num">4</span>نعمل إيه في الفايلات؟</h3>
+<p class="why">عندك تعديلات مش committed على <code>foo-wso2-notes.html</code> و <code>wso2-notes.html</code> — مش عايز أكتب فوقها من غير إذنك.</p>
+<label class="opt"><input type="radio" name="q4" value="New file wso2-learning-path.html linking to both old notes" checked>فايل جديد <code>wso2-learning-path.html</code> يشاور على الاتنين القدام كمراجع<span class="rec">✓ مقترح</span><small>القديم يفضل «مرجع»، الجديد «كورس».</small></label>
+<label class="opt"><input type="radio" name="q4" value="Rewrite foo-wso2-notes.html in place">أعيد كتابة <code>foo-wso2-notes.html</code> نفسه</label>
+<label class="opt"><input type="radio" name="q4" value="Index file + one HTML per module">فايل index + فايل HTML لكل module (أخف وأسهل في التنقل)</label>
+<textarea name="q4_notes" placeholder="ملاحظات..."></textarea>
+</div>
+
+<div class="q" data-q="Q5 Example">
+<h3><span class="num">5</span>المثال اللي نمشي بيه؟</h3>
+<label class="opt"><input type="radio" name="q5" value="Generic concept first, then 'how the company does it' in every module" checked>الفكرة العامة الأول، وبعدين «الشركة بتعملها إزاي» في نفس الـ module<span class="rec">✓ مقترح</span></label>
+<label class="opt"><input type="radio" name="q5" value="Company project only">مشروع الشركة بس من الأول للآخر</label>
+<label class="opt"><input type="radio" name="q5" value="Generic only, company in a separate final part">عام بس، والشركة في جزء منفصل في الآخر</label>
+<textarea name="q5_notes" placeholder="ملاحظات..."></textarea>
+</div>
+
+<div class="q" data-q="Q6 XML">
+<h3><span class="num">6</span>قد إيه XML؟</h3>
+<p class="why">أنت قلت مش لازم تعرف الحاجة بتتعمل إزاي بالظبط، بس الـ agent هيرجعلك بـ XML diff.</p>
+<label class="opt"><input type="radio" name="q6" value="Recognize-only: tiny collapsed snippets to recognize in a diff" checked>«تعرفه لما تشوفه» بس: سطرين مخفيين تحت زرار «شكله في الـ XML» عشان تفهم الـ diff<span class="rec">✓ مقترح</span></label>
+<label class="opt"><input type="radio" name="q6" value="Zero XML">صفر XML خالص</label>
+<label class="opt"><input type="radio" name="q6" value="Full XML examples">أمثلة XML كاملة</label>
+<textarea name="q6_notes" placeholder="ملاحظات..."></textarea>
+</div>
+
+<div class="q" data-q="Q7 Labs">
+<h3><span class="num">7</span>الـ labs العملية؟</h3>
+<label class="opt"><input type="radio" name="q7" value="Optional hands-on lab per module via VS Code low-code UI on QuiskStartWso2 + wso2-server" checked>Lab اختياري في كل module، من الـ low-code UI في VS Code، على <code>QuiskStartWso2</code> + <code>wso2-server</code><span class="rec">✓ مقترح</span><small>تقدر تقرا بس وتعدّي، أو تعمل الـ lab لو عايز تثبّت.</small></label>
+<label class="opt"><input type="radio" name="q7" value="Reading only, no labs">قراءة بس</label>
+<label class="opt"><input type="radio" name="q7" value="Mandatory labs">labs إجبارية في كل خطوة</label>
+<label class="opt"><input type="radio" name="q7" value="Labs written as prompts I give to an agent">الـ lab يبقى «prompt تديه للـ agent وتراجع نتيجته» (تدريب على التوجيه)</label>
+<textarea name="q7_notes" placeholder="ملاحظات..."></textarea>
+</div>
+
+<div class="q" data-q="Q8 Version">
+<h3><span class="num">8</span>نسخة MI وأسلوب الـ expressions؟</h3>
+<p class="why">الشركة على MI <b>4.5.0</b> وكل الكود بالأسلوب القديم (<code>$ctx:</code>, <code>json-eval</code>, <code>property</code>). <code>wso2-mi</code> عندك على <b>4.6.0</b> بالأسلوب الجديد (<code>${payload.x}</code>, <code>${vars.y}</code>, Variable mediator). الـ VS Code extension غالبًا بيولّد الجديد.</p>
+<label class="opt"><input type="radio" name="q8" value="Both side by side, company style marked as 'what you will see at work'" checked>الاتنين جنب بعض، والقديم متعلّم عليه «ده اللي هتشوفه في الشغل»<span class="rec">✓ مقترح</span></label>
+<label class="opt"><input type="radio" name="q8" value="Legacy only (company style)">القديم بس (أسلوب الشركة)</label>
+<label class="opt"><input type="radio" name="q8" value="New only">الجديد بس</label>
+<textarea name="q8_notes" placeholder="مثلاً: نسخة MI المتسطبة عندك للـ QuiskStartWso2 كام؟"></textarea>
+</div>
+
+<div class="q" data-q="Q9 Time">
+<h3><span class="num">9</span>الوقت والحجم؟</h3>
+<label class="opt"><input type="radio" name="q9" value="~15-20 hours, about one module per session" checked>حوالي 15–20 ساعة، module في كل قعدة (ساعة تقريبًا)<span class="rec">✓ مقترح</span></label>
+<label class="opt"><input type="radio" name="q9" value="~8 hours, compact">حوالي 8 ساعات، مضغوط</label>
+<label class="opt"><input type="radio" name="q9" value="No limit, as deep as possible">مفيش حد، أعمق حاجة ممكنة</label>
+<textarea name="q9_notes" placeholder="ملاحظات..."></textarea>
+</div>
+
+<div class="q" data-q="Q10 Memory aids">
+<h3><span class="num">10</span>أدوات الحفظ والمراجعة (اختار أكتر من واحدة)</h3>
+<label class="opt"><input type="checkbox" name="q10" value="Analogies + one memory sentence per module" checked>تشبيه + «جملة الحفظ» لكل module<span class="rec">✓</span></label>
+<label class="opt"><input type="checkbox" name="q10" value="Quiz per module with hidden answers" checked>Quiz في آخر كل module (الإجابة مخفية)<span class="rec">✓</span></label>
+<label class="opt"><input type="checkbox" name="q10" value="Progress checkboxes saved in browser" checked>Checkboxes للتقدّم بتتحفظ في المتصفح<span class="rec">✓</span></label>
+<label class="opt"><input type="checkbox" name="q10" value="Diagrams of the flow (SVG)" checked>رسومات للـ flow (diagrams)<span class="rec">✓</span></label>
+<label class="opt"><input type="checkbox" name="q10" value="Review checkpoints every 4 modules" checked>مراجعة سريعة كل 4 modules (تراكمية)<span class="rec">✓</span></label>
+<label class="opt"><input type="checkbox" name="q10" value="Flashcards section at the end">Flashcards في الآخر (تقلب الكارت)</label>
+<label class="opt"><input type="checkbox" name="q10" value="Glossary with search">قاموس مصطلحات فيه بحث</label>
+<textarea name="q10_notes" placeholder="ملاحظات..."></textarea>
+</div>
+
+<div class="q" data-q="Q11 Siblings">
+<h3><span class="num">11</span>المشاريع الجانبية — ندخّلها؟</h3>
+<label class="opt"><input type="checkbox" name="q11" value="wso2-client (API Manager) as module 17 lab" checked><code>wso2-client</code> (API Manager) كـ lab لـ module 17<span class="rec">✓</span></label>
+<label class="opt"><input type="checkbox" name="q11" value="soap-server as SOAP/proxy lab in module 15" checked><code>soap-server</code> كـ lab لـ SOAP / proxy في module 15<span class="rec">✓</span></label>
+<label class="opt"><input type="checkbox" name="q11" value="wso2-mi as new-syntax comparison" checked><code>wso2-mi</code> للمقارنة بالـ syntax الجديد<span class="rec">✓</span></label>
+<textarea name="q11_notes" placeholder="ملاحظات..."></textarea>
+</div>
+
+<div class="q" data-q="Q12 Company names">
+<h3><span class="num">12</span>أسماء الشركة الحقيقية؟</h3>
+<p class="why">الفايل هيفضل local على جهازك (مش هنشره). بس لو هتشاركه مع حد…</p>
+<label class="opt"><input type="radio" name="q12" value="Keep real names (local file only)" checked>سيب الأسماء الحقيقية (NI, Ansari, المسارات…) — الفايل local<span class="rec">✓ مقترح</span></label>
+<label class="opt"><input type="radio" name="q12" value="Anonymize company parts">خليها أسماء عامة (Backend A, Partner B…)</label>
+<textarea name="q12_notes" placeholder="ملاحظات..."></textarea>
+</div>
+
+<div class="q" data-q="Q13 Unknowns">
+<h3><span class="num">13</span>حاجات معرفتش أجاوبها من الكود — جاوبني لو تعرف</h3>
+<p class="why">لو مش عارف اكتب «مش عارف» وأنا هعلّم عليها «(my reading)» زي الـ notes الحالية.</p>
+<p><b>أ.</b> هل الطلبات في الشغل فعلاً بتعدّي على API Manager قبل MI؟ (الـ notes كاتبة «my reading»)</p>
+<textarea name="q13_a" placeholder="..."></textarea>
+<p><b>ب.</b> بتشوف logs الـ MI في الشغل منين؟ (Grafana / Loki؟ kubectl logs؟) — عايز أعمل جزء «إزاي تدوّر على <code>NI_LOG=</code> بالـ correlation id» على الأداة اللي بتستخدمها فعلاً.</p>
+<textarea name="q13_b" placeholder="..."></textarea>
+<p><b>ج.</b> أنت بتلمس API Manager في الشغل (نشر <code>NI_VCN.yaml</code>، الـ SDK)؟ ولا ده فريق تاني؟</p>
+<textarea name="q13_c" placeholder="..."></textarea>
+<p><b>د.</b> نسخة MI runtime المتسطبة عندك للـ <code>QuiskStartWso2</code>؟ (عشان خطوات الـ UI تطابق)</p>
+<textarea name="q13_d" placeholder="..."></textarea>
+</div>
+
+<div class="q" data-q="Q14 Docs check">
+<h3><span class="num">14</span>أتأكد من الـ docs الرسمية وأنا بكتب؟</h3>
+<label class="opt"><input type="radio" name="q14" value="Yes, verify features + UI click-paths on mi.docs.wso2.com and mark sources" checked>أيوه، أراجع كل feature وخطوات الـ UI على <span class="en">mi.docs.wso2.com</span> وأحط مصدر<span class="rec">✓ مقترح</span><small>أبطأ شوية بس أقل غلط («ما تهيسش»).</small></label>
+<label class="opt"><input type="radio" name="q14" value="No, from existing notes and code only">لأ، من الـ notes والكود الموجود بس</label>
+</div>
+
+<div class="q" data-q="Q15 Free">
+<h3><span class="num">15</span>أي حاجة تانية؟</h3>
+<p class="why">حاجة عايز تركّز عليها زيادة، حاجة مش عايزها، حاجة بتقلقك في الشغل، أو سؤال اتسألته قبل كده ومعرفتش تجاوبه.</p>
+<textarea name="q15" placeholder="..."></textarea>
+</div>
+
+</form>
+
+<h2>٤ · ابعتلي الإجابات</h2>
+<div class="sticky">
+  <button class="btn" type="button" id="gen">اعمل نص الإجابات</button>
+  <button class="btn ghost" type="button" id="copy">انسخ</button>
+  <button class="btn ghost" type="button" id="reset">امسح كله</button>
+  <span class="muted" id="status"></span>
+</div>
+<textarea id="out" readonly placeholder="النص هيظهر هنا — انسخه والصقه في الشات"></textarea>
+
+</div>
+<script>
+(function () {
+  var KEY = 'wso2-path-questions-v1';
+  var form = document.getElementById('f');
+  function save() {
+    var data = {};
+    Array.prototype.forEach.call(form.elements, function (el) {
+      if (!el.name) return;
+      if (el.type === 'radio' || el.type === 'checkbox') data[el.name + '::' + el.value] = el.checked;
+      else data[el.name] = el.value;
+    });
+    try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
+  }
+  function load() {
+    var raw = null;
+    try { raw = localStorage.getItem(KEY); } catch (e) {}
+    if (!raw) return;
+    var data; try { data = JSON.parse(raw); } catch (e) { return; }
+    Array.prototype.forEach.call(form.elements, function (el) {
+      if (!el.name) return;
+      if (el.type === 'radio' || el.type === 'checkbox') {
+        var k = el.name + '::' + el.value; if (k in data) el.checked = data[k];
+      } else if (el.name in data) el.value = data[el.name];
+    });
+  }
+  function generate() {
+    var lines = [];
+    document.querySelectorAll('.q').forEach(function (q) {
+      var title = q.getAttribute('data-q');
+      var picked = [];
+      q.querySelectorAll('input:checked').forEach(function (i) { picked.push(i.value); });
+      var notes = [];
+      q.querySelectorAll('textarea').forEach(function (t) {
+        if (t.value.trim()) notes.push((t.name.indexOf('q13_') === 0 ? t.name.slice(4).toUpperCase() + ') ' : '') + t.value.trim());
+      });
+      lines.push(title + ': ' + (picked.join(' | ') || '-') + (notes.length ? '\n   notes: ' + notes.join('\n   ') : ''));
+    });
+    var out = document.getElementById('out');
+    out.value = 'WSO2 learning path — answers\n\n' + lines.join('\n');
+    return out.value;
+  }
+  form.addEventListener('input', save);
+  form.addEventListener('change', save);
+  document.getElementById('gen').onclick = function () { generate(); document.getElementById('status').textContent = 'جاهز ✓'; };
+  document.getElementById('copy').onclick = function () {
+    var text = generate();
+    var st = document.getElementById('status');
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { st.textContent = 'اتنسخ ✓'; }, function () { document.getElementById('out').select(); st.textContent = 'اعمل Ctrl+C'; });
+    else { document.getElementById('out').select(); st.textContent = 'اعمل Ctrl+C'; }
+  };
+  document.getElementById('reset').onclick = function () {
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    location.reload();
+  };
+  load();
+})();
+</script>
+</body>
+</html>

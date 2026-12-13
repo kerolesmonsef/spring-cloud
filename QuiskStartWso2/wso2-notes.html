@@ -8,7 +8,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>WSO2 MI Notes</title>
+<title>WSO2 MI — Notes from Zero</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='7'%20fill='%23FF7300'/%3E%3Ctext%20x='16'%20y='21.4'%20font-family='Arial%2CHelvetica%2Csans-serif'%20font-weight='700'%20font-size='15'%20text-anchor='middle'%20fill='%23fff'%3EMI%3C/text%3E%3C/svg%3E">
 <style>
   :root {
     --bg: #faf8f3;
@@ -205,61 +206,98 @@ In VS Code you see it as boxes in a diagram; on disk it is saved as XML. This pa
 <span class="w-med">mediator</span>, <span class="w-ep">endpoint</span>, <span class="w-payload">payload</span>, <span class="w-fault">fault</span>.</p>
 
 <table>
-  <thead><tr><th>Word</th><th>Meaning (simple)</th><th>In your project</th></tr></thead>
+  <thead><tr><th>Word</th><th>Meaning (simple)</th><th>In your project</th><th>Like in Spring</th></tr></thead>
   <tbody>
     <tr><td class="k"><span class="w-api">API</span></td>
       <td>The <b>door</b> clients knock on. Has a base path called the <b>context</b>. Like a <code>@RestController</code> in Spring.</td>
-      <td><code>HelloWorld2.xml</code> &rarr; context <code>/hello2</code></td></tr>
+      <td><code>HelloWorld2.xml</code> &rarr; context <code>/hello2</code></td>
+      <td><code>@RestController</code> &mdash; the whole class</td></tr>
     <tr><td class="k">Context</td>
       <td>The first part of the URL that belongs to this API.</td>
-      <td><code>/hello2</code>, <code>/foreach</code>, <code>/validation</code></td></tr>
+      <td><code>/hello2</code>, <code>/foreach</code>, <code>/validation</code></td>
+      <td><code>@RequestMapping("/hello2")</code> on the class</td></tr>
     <tr><td class="k">Resource</td>
       <td>One method + path <b>inside</b> an API. Like one <code>@GetMapping</code> method. An API can have many.</td>
-      <td><code>GET /</code> and <code>POST /if-else</code> in HelloWorld2</td></tr>
+      <td><code>GET /</code> and <code>POST /if-else</code> in HelloWorld2</td>
+      <td>one method with <code>@GetMapping</code> / <code>@PostMapping</code></td></tr>
     <tr><td class="k">URI template</td>
       <td>The path of a resource, added after the context.</td>
-      <td>context <code>/learnswich</code> + uri <code>/swich</code> = <code>/learnswich/swich</code></td></tr>
+      <td>context <code>/learnswich</code> + uri <code>/swich</code> = <code>/learnswich/swich</code></td>
+      <td>the path inside it: <code>@GetMapping("/swich")</code></td></tr>
     <tr><td class="k"><span class="w-seq">Sequence</span></td>
       <td>An <b>ordered list of steps</b>. Runs top to bottom.</td>
-      <td><code>&lt;inSequence&gt;</code>, <code>&lt;faultSequence&gt;</code></td></tr>
+      <td><code>&lt;inSequence&gt;</code>, <code>&lt;faultSequence&gt;</code></td>
+      <td>&mdash;</td></tr>
     <tr><td class="k"><span class="w-seq">In Sequence</span></td>
       <td>The <b>normal</b> path. What happens when a request arrives.</td>
-      <td>Every resource has one</td></tr>
+      <td>Every resource has one</td>
+      <td>&mdash;</td></tr>
     <tr><td class="k"><span class="w-fault">Fault Sequence</span></td>
       <td>The <b>emergency</b> path. Runs only when something <b>breaks</b> (e.g. backend is down).</td>
-      <td>Every resource has one (some are empty)</td></tr>
+      <td>Every resource has one (some are empty)</td>
+      <td>&mdash;</td></tr>
     <tr><td class="k"><span class="w-med">Mediator</span></td>
       <td><b>One step</b> inside a sequence. One box in the diagram. Each one does one small job.</td>
-      <td><code>log</code>, <code>call</code>, <code>payloadFactory</code>, <code>respond</code>&hellip;</td></tr>
+      <td><code>log</code>, <code>call</code>, <code>payloadFactory</code>, <code>respond</code>&hellip;</td>
+      <td>&mdash;</td></tr>
     <tr><td class="k"><span class="w-ep">Endpoint</span></td>
       <td>A saved <b>address of a backend</b> (URL + method). Defined once, used by name.</td>
-      <td><code>wso2-server-users</code> &rarr; <code>GET http://localhost:8093/users</code></td></tr>
+      <td><code>wso2-server-users</code> &rarr; <code>GET http://localhost:8093/users</code></td>
+      <td>&mdash;</td></tr>
     <tr><td class="k"><span class="w-payload">Payload</span> / body</td>
       <td>The <b>message content</b> (the JSON) travelling through the flow right now. It <b>changes</b> as steps run.</td>
-      <td><code>{"users":[...]}</code></td></tr>
+      <td><code>{"users":[...]}</code></td>
+      <td>&mdash;</td></tr>
     <tr><td class="k">Message context</td>
       <td>The <b>tray</b> the waiter carries: the payload + headers + properties (notes). Every mediator gets this tray.</td>
-      <td><code>mc</code> in the <code>script</code> mediator</td></tr>
+      <td><code>mc</code> in the <code>script</code> mediator</td>
+      <td>&mdash;</td></tr>
     <tr><td class="k">Property</td>
       <td>A <b>named variable</b> sitting on the tray. Survives while the payload changes.</td>
-      <td><code>token</code>, <code>userCount</code>, <code>randomKey</code></td></tr>
+      <td><code>token</code>, <code>userCount</code>, <code>randomKey</code></td>
+      <td>&mdash;</td></tr>
     <tr><td class="k">Expression</td>
       <td>A little formula to <b>read</b> a value: from payload, property or header.</td>
-      <td><code>${payload.users}</code>, <code>get-property('token')</code></td></tr>
+      <td><code>${payload.users}</code>, <code>get-property('token')</code></td>
+      <td>&mdash;</td></tr>
     <tr><td class="k">Registry</td>
       <td>MI's built-in <b>file cabinet</b> for shared files (schemas, configs). Addressed like <code>gov:...</code></td>
-      <td><code>gov:mi-resources/json/user.json</code></td></tr>
+      <td><code>gov:mi-resources/json/user.json</code></td>
+      <td>&mdash;</td></tr>
     <tr><td class="k">JSON Schema</td>
       <td>A file of <b>rules</b> a JSON must follow (&ldquo;must have <code>name</code>, at least 2 letters&rdquo;).</td>
-      <td><code>resources/json/user.json</code>, <code>token.json</code></td></tr>
+      <td><code>resources/json/user.json</code>, <code>token.json</code></td>
+      <td>&mdash;</td></tr>
     <tr><td class="k">Synapse</td>
       <td>The engine inside MI that runs the flows. The XML language is called &ldquo;Synapse config&rdquo;.</td>
-      <td><code>xmlns="http://ws.apache.org/ns/synapse"</code></td></tr>
+      <td><code>xmlns="http://ws.apache.org/ns/synapse"</code></td>
+      <td>&mdash;</td></tr>
     <tr><td class="k">.car file</td>
       <td>The <b>package</b> of your project you drop into a running MI (like a WAR into Tomcat). Not a runnable jar.</td>
-      <td>Built by Maven/VS Code into <code>target/</code></td></tr>
+      <td>Built by Maven/VS Code into <code>target/</code></td>
+      <td>&mdash;</td></tr>
   </tbody>
 </table>
+
+<h3>The same thing in Spring &mdash; side by side</h3>
+<p class="note">If you remember the Spring code, you remember the WSO2 words.</p>
+<span class="label">Spring (Java)</span>
+<pre>@RestController
+@RequestMapping("/hello2")            &larr; Context
+public class HelloWorld2 {            &larr; API
+
+    @GetMapping("/")                  &larr; Resource (GET) + URI template ("/")
+    public String hello() { ... }
+
+    @PostMapping("/if-else")          &larr; another Resource (POST) + URI template ("/if-else")
+    public String ifElse(@RequestBody String body) { ... }
+}</pre>
+<span class="label">WSO2 MI (XML VS Code saved)</span>
+<pre class="xml">&lt;api context="/hello2" name="HelloWorld2"&gt;                 &larr; API + Context
+    &lt;resource methods="GET" uri-template="/"&gt; ... &lt;/resource&gt;       &larr; Resource + URI template
+    &lt;resource methods="POST" uri-template="/if-else"&gt; ... &lt;/resource&gt;
+&lt;/api&gt;</pre>
+<p class="note">Full URL: <code>http://localhost:8290</code> + <code>/hello2</code> (context) + <code>/if-else</code> (uri-template) = <code>http://localhost:8290/hello2/if-else</code></p>
 
 <h3>How they fit</h3>
 <pre class="diagram">API  (/hello2)                        ← the door

@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FOO WSO2 Deep Dive</title>
+<title>FOO WSO2 MI — Deep Dive</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='7'%20fill='%23FF7300'/%3E%3Ctext%20x='16'%20y='20.0'%20font-family='Arial%2CHelvetica%2Csans-serif'%20font-weight='700'%20font-size='11'%20text-anchor='middle'%20fill='%23fff'%3EFOO%3C/text%3E%3C/svg%3E">
 <style>
   :root {
     --bg: #faf8f3;
@@ -130,6 +131,7 @@
 
 <nav class="toc" aria-label="Sections">
   <div class="toc-title">Contents</div>
+  <a href="#references"><span class="n">0</span>Company map &amp; references</a>
   <a href="#start"><span class="n">1</span>Start here</a>
   <a href="#road"><span class="n">2</span>Big picture</a>
   <a href="#words"><span class="n">3</span>Project words</a>
@@ -164,6 +166,38 @@ Anything marked <b>(my reading)</b> is an inference from code comments, not some
 For the basics (what an API, sequence, mediator is) see your older <a href="wso2-notes.html">wso2-notes.html</a>; this page does not repeat them.</p>
 <hr class="rule">
 
+<h2 id="references">0 &middot; Company map &mdash; where to look for the real system</h2>
+<p>This is a learning guide, so treat these repositories as the source of truth for the current NI VCN flow. The first four are the cross-project WSO2 delivery path; <code>ansari-wallet</code> is the application that consumes it. Each owns a different part, and a change may need more than one repository.</p>
+<table>
+  <thead><tr><th>Repository</th><th>What it owns</th><th>How it connects</th></tr></thead>
+  <tbody>
+    <tr><td class="k"><code>ni-vcn-wso2-integration</code><br><small>/mnt/2427cce8-dbbb-44b3-bd3b-87c263acaf9e/java_projects/fooProjects/ni-vcn-wso2-integration</small></td><td>Human-readable WSO2 MI source: Synapse XML APIs, sequences, endpoints, OpenAPI source files and the Maven build.</td><td>Edit/build source; <code>mvn clean install</code> creates <code>ni-vcn_1.0.0.car</code>. This repo has no CI pipeline in the described company flow.</td></tr>
+    <tr><td class="k"><code>carbon-apps</code><br><small>/mnt/2427cce8-dbbb-44b3-bd3b-87c263acaf9e/java_projects/fooProjects/carbon-apps</small></td><td>Versioned, built <code>.car</code> artifacts, including <code>ni-vcn_1.0.0.car</code>.</td><td>Merge artifact to <code>develop</code>; its CI sends a webhook to <code>cloud-wso2-mi</code> so the MI pods reload Carbon Apps. The XML runs in MI after deployment.</td></tr>
+    <tr><td class="k"><code>apim-api-definition</code><br><small>/mnt/2427cce8-dbbb-44b3-bd3b-87c263acaf9e/java_projects/fooProjects/apim-api-definition</small></td><td>Publisher-format OpenAPI contract, including <code>NI_VCN.yaml</code>.</td><td>Its <code>develop</code> pipeline validates and publishes the NI_VCN definition to API Manager. This describes the client-facing gateway contract; it is distinct from the MI XML.</td></tr>
+    <tr><td class="k"><code>ni-vcn-wso2-sdk</code><br><small>/mnt/2427cce8-dbbb-44b3-bd3b-87c263acaf9e/java_projects/fooProjects/ni-vcn-wso2-sdk</small></td><td>Generated Java client for NI_VCN. Its checked-in OpenAPI input is <code>api/openapi.yaml</code>.</td><td>Publish the SDK to the GitLab Package Registry; Java applications declare a version and call generated methods instead of building raw HTTP requests.</td></tr>
+    <tr><td class="k"><code>ansari-wallet</code><br><small>/mnt/2427cce8-dbbb-44b3-bd3b-87c263acaf9e/java_projects/fooProjects/ansari-wallet</small></td><td>The main application you use to study how the wallet calls WSO2.</td><td>Depends on <code>org.wso2:org.wso2.client.NI_VCN</code> (currently 1.0.23). Follow <code>AnsariWso2ApiClient</code>, <code>AnsariWso2EnvironmentProvider</code> and <code>AnsariClientService</code>; config is bound from <code>src/main/resources/module.properties</code> with environment-variable overrides.</td></tr>
+  </tbody>
+</table>
+<p><b>Two WSO2 jobs to keep separate:</b> API Manager (AM) publishes and exposes the versioned API contract at the gateway URL. Micro Integrator (MI) runs the integration flow: it receives the call from the gateway, adapts the message, calls the outside service and shapes the response. The generated SDK is a Java convenience library; it is not the runtime gateway or the integration.</p>
+<h3>The company delivery cycle</h3>
+<pre class="diagram">1. Change MI source in ni-vcn-wso2-integration (XML)
+   mvn clean install  -> ni-vcn_1.0.0.car
+                 |
+2. Put/merge the CAR in carbon-apps (develop)
+   CI webhook -> cloud-wso2-mi -> MI pods reload the app
+                 |
+3. Publish the public API contract from apim-api-definition/NI_VCN.yaml
+   develop pipeline -> API Manager (the managed front door)
+                 |
+4. Generate/publish the Java SDK from the OpenAPI contract
+   Gradle publish -> GitLab Package Registry
+                 |
+5. ansari-wallet pins the SDK version and calls the gateway
+   Java app -> API Manager gateway -> deployed MI CAR -> external backend</pre>
+<p class="note">The API definition and the MI CAR are separate deliverables: the definition tells API Manager what callers can call; the CAR implements the integration that runs in MI. There are at least two OpenAPI files in this chain: <code>apim-api-definition/NI_VCN.yaml</code> and <code>ni-vcn-wso2-sdk/api/openapi.yaml</code>. Do not assume one automatically updates the other; verify how they are kept aligned before changing a public operation. The exact build/publish commands live in each repository&rsquo;s pipeline or README.</p>
+<div class="tip"><b class="t">How to learn this in the AI-agent era:</b> Learn what MI contributes and how to describe and review the behavior: the API/contract, request path, transformation, backend call, authentication, errors, logs, configuration and deployment boundary. You do not need to memorize every XML spelling. Ask an agent to implement a scoped change, then check the contract, affected repositories, runtime behavior, security-sensitive logging and deployment steps.</div>
+<p class="note">This map reflects the local repositories and the workflow you described. Check pipeline files and current branch state if you need to know what is deployed today; repository presence alone does not prove deployment status.</p>
+
 <!-- ============================================================ -->
 <h2 id="start">1 &middot; Start here &mdash; the whole thing in 60 seconds</h2>
 
@@ -173,7 +207,7 @@ The Java apps send <b>one clean JSON shape</b>. MI turns it into whatever ugly f
 <table>
   <thead><tr><th>Question</th><th>Answer</th></tr></thead>
   <tbody>
-    <tr><td class="k">Who calls us?</td><td><code>virtual-cards-17</code> (main caller) and <code>aae-wallet</code> (VerifyIdentity, monthly statement) &mdash; through a generated SDK <code>NI_VCN_Gateway</code>.</td></tr>
+    <tr><td class="k">Who calls us?</td><td>The integration docs name <code>virtual-cards-17</code> and <code>aae-wallet</code>; in this study, follow <code>ansari-wallet</code> as the main caller. They use generated NI_VCN SDK clients for gateway calls.</td></tr>
     <tr><td class="k">Who do we call?</td><td>Five outside backends: <b>NI direct</b>, <b>NI Companion Card</b>, <b>AADP / Ansari</b>, <b>Netcore Smartech</b>, and a legacy <b>NI Transactions</b> (not configured).</td></tr>
     <tr><td class="k">What do we ship?</td><td>One file: <code>target/ni-vcn_1.0.0.car</code> &mdash; 37 APIs + 15 shared sequences + 1 endpoint. Deployed into an already-running MI server.</td></tr>
     <tr><td class="k">Where is the config?</td><td><b>Not here.</b> Every URL, client id, password and header value arrives inside each request, in an <code>env</code> block. The Java caller owns it.</td></tr>
@@ -186,10 +220,10 @@ The Java apps send <b>one clean JSON shape</b>. MI turns it into whatever ugly f
 <table>
   <thead><tr><th>Time</th><th>Read</th><th>Goal</th></tr></thead>
   <tbody>
-    <tr><td class="k">Hour 1</td><td>Sections 2&ndash;5</td><td>You can draw the road a request travels and name the 5 families.</td></tr>
-    <tr><td class="k">Hour 2</td><td>Sections 6&ndash;9</td><td>You understand the envelope, properties, config and how MI calls a backend.</td></tr>
-    <tr><td class="k">Hour 3</td><td>Sections 10&ndash;15</td><td>You know how errors, logs, auth and loops work, and what the .car does not carry.</td></tr>
-    <tr><td class="k">Hour 4</td><td>Sections 16&ndash;22</td><td>You can brief an agent, review its diff and run a smoke test. Finish with the quiz.</td></tr>
+    <tr><td class="k">Hour 1</td><td>Company map + sections 2&ndash;5</td><td>Explain which project owns each stage and trace a request from Java through AM and MI to the backend.</td></tr>
+    <tr><td class="k">Hour 2</td><td>Sections 6&ndash;13</td><td>Recognize what MI does: validate, transform, route, call services, handle auth/errors and log safely.</td></tr>
+    <tr><td class="k">Hour 3</td><td>Sections 15&ndash;19</td><td>Know deployment boundaries, available MI features and which changes need coordination across repos.</td></tr>
+    <tr><td class="k">Hour 4</td><td>Sections 20&ndash;22</td><td>Brief an AI agent, review what it changed and decide how to verify the behavior. XML syntax is a reference, not a memorization goal.</td></tr>
   </tbody>
 </table>
 
@@ -741,19 +775,18 @@ The project&rsquo;s <code>.vscode/settings.json</code> has <code>MI.LEGACY_EXPRE
 <!-- ============================================================ -->
 <h2 id="build">18 &middot; Build, deploy &amp; smoke-test</h2>
 
-<pre class="diagram">edit XML (VS Code "WSO2 Integrator: MI" extension)
-   |
-   v   ./mvnw compile            (vscode-car-plugin is bound to the compile phase)
-target/ni-vcn_1.0.0.car          (git-ignored)  + installed to your local Maven repo
-   |
-   v   ./mvnw deploy             --&gt; GitLab Maven package registry (project 6219)
-   |
-   +--&gt; copy .car into an MI server's  repository/deployment/server/carbonapps/   (hot-deploys)
-   +--&gt; or:  ./mvnw -P docker ...   builds image  ni-vcn:1.0.0  from wso2/wso2mi:4.5.0
-                                    (copies the CAR + the two JKS files)</pre>
+<pre class="diagram">Local learning/build step:
+edit XML -> mvn clean install -> ni-vcn_1.0.0.car
+                                  |
+Company dev deployment:
+merge CAR into carbon-apps/develop -> CI webhook -> cloud-wso2-mi -> MI reloads CAR
+
+Separate contract/client steps:
+NI_VCN.yaml -> apim-api-definition pipeline -> API Manager publishes gateway contract
+OpenAPI     -> ni-vcn-wso2-sdk build/publish -> GitLab Package Registry -> wallet pins SDK version</pre>
 <ul>
   <li>Runtime: <b>MI 4.5.0</b>, Java 21 (settings in <code>.vscode/settings.json</code> and the <code>pom.xml</code> properties).</li>
-  <li>The CI pipeline is not in the repo &mdash; ask the team how the CAR reaches UAT/prod.</li>
+  <li>The workflow above is the company dev path. The integration source repo does not deploy itself; <code>carbon-apps</code> owns the CAR reload webhook. Do not assume dev pipeline behavior proves UAT/prod deployment.</li>
   <li>Reading a flow visually: open the API file in VS Code and switch to the <b>diagram view</b> &mdash; handy for <b>reading</b>; let the agent do the edits.</li>
 </ul>
 

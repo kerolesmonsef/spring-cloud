@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1 · The Big Picture</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js"></script>
+</head>
+<body>
+<main>
+
+<p class="eyebrow">Lesson 1 of 13 · Orientation</p>
+<h1>The big picture: what WSO2 is for</h1>
+<p class="lede">Before we learn any building block, we need the <b>map</b>. In this lesson there is no syntax at all.
+We answer one question: <b>why does a company put WSO2 between its apps and the outside world, and what does it do there?</b></p>
+
+<div class="goals">
+  <span class="box-t" style="color:var(--blue)">By the end of this lesson you can</span>
+  <ul>
+    <li>Explain the <b>integration problem</b> in two sentences.</li>
+    <li>Name the three WSO2 products you will meet (<b>MI</b>, <b>API Manager</b>, <b>Identity Server</b>) and say what each one does.</li>
+    <li>Draw the <b>road of a request</b> from a Java app to a backend and back.</li>
+    <li>List the <b>six jobs</b> an integration does on every call. This list is the spine of the whole course.</li>
+    <li>Say what WSO2 <b>saves</b> you and what it <b>costs</b> you.</li>
+    <li>Describe how you will work: <b>VS Code + the MI extension + an AI agent</b>.</li>
+  </ul>
+  <div class="meta"><span>⏱ about 60–75 minutes</span><span>🧩 6 topics + 1 agent lab</span><span>📝 no XML needed</span></div>
+</div>
+
+<!-- ============================================================ -->
+<section class="topic" id="t1">
+<h2><span class="num">1.1</span>The integration problem</h2>
+
+<span class="step">The idea</span>
+<p>A real company never has just one system. It has a mobile app, a wallet backend, a card processor, a bank, a marketing tool, an identity system…
+Each of them was built by a different team, in a different year, and each speaks <b>its own language</b>:</p>
+<ul>
+  <li>Different <b>formats</b>: one wants flat JSON, another wants JSON inside a special envelope, an old one wants SOAP/XML.</li>
+  <li>Different <b>security</b>: one wants a Bearer token, another wants a client id and secret, another wants a signature.</li>
+  <li>Different <b>headers</b>, different <b>error styles</b>, different <b>timeouts</b>.</li>
+</ul>
+<p>If every app talks to every backend directly, you get <b>spaghetti</b>: each app re-writes the same HTTP clients, header builders, retries and error mapping.
+A fix for one backend quirk has to be repeated in every app.</p>
+<p>The answer is a <b>middle layer</b>. It is one place that knows every backend's language. The apps speak <b>one clean language</b> to the middle layer, and the middle layer translates.
+This middle layer is called an <b>integration layer</b>. Older books call it an <b>ESB</b> (Enterprise Service Bus).</p>
+
+<figure class="fig">
+<svg viewBox="0 0 720 230" role="img" aria-label="Without a middle layer every app connects to every backend; with a middle layer every app connects only to the middle layer">
+  <defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0,0L10,5L0,10z"/></marker></defs>
+  <text class="tx" x="150" y="20" text-anchor="middle">Without: spaghetti</text>
+  <rect class="bx" x="20" y="45" width="90" height="34" rx="8"/><text class="tx" x="65" y="67" text-anchor="middle">App A</text>
+  <rect class="bx" x="20" y="125" width="90" height="34" rx="8"/><text class="tx" x="65" y="147" text-anchor="middle">App B</text>
+  <rect class="bx" x="190" y="30" width="100" height="30" rx="8"/><text class="ts" x="240" y="50" text-anchor="middle">Card processor</text>
+  <rect class="bx" x="190" y="90" width="100" height="30" rx="8"/><text class="ts" x="240" y="110" text-anchor="middle">Bank</text>
+  <rect class="bx" x="190" y="150" width="100" height="30" rx="8"/><text class="ts" x="240" y="170" text-anchor="middle">Marketing</text>
+  <path class="ln" d="M110,62 L190,45"/><path class="ln" d="M110,62 L190,105"/><path class="ln" d="M110,62 L190,165"/><path class="ln" d="M110,142 L190,45"/><path class="ln" d="M110,142 L190,105"/><path class="ln" d="M110,142 L190,165"/>
+  <text class="ts" x="150" y="210" text-anchor="middle">6 connections, each with its own quirks</text>
+
+  <text class="tx" x="540" y="20" text-anchor="middle">With: one middle layer</text>
+  <rect class="bx" x="380" y="45" width="80" height="34" rx="8"/><text class="tx" x="420" y="67" text-anchor="middle">App A</text>
+  <rect class="bx" x="380" y="125" width="80" height="34" rx="8"/><text class="tx" x="420" y="147" text-anchor="middle">App B</text>
+  <rect class="bx-blue" x="500" y="70" width="80" height="64" rx="10"/><text class="tx" x="540" y="98" text-anchor="middle">WSO2</text><text class="ts" x="540" y="116" text-anchor="middle">translator</text>
+  <rect class="bx" x="615" y="30" width="95" height="30" rx="8"/><text class="ts" x="662" y="50" text-anchor="middle">Card processor</text>
+  <rect class="bx" x="615" y="90" width="95" height="30" rx="8"/><text class="ts" x="662" y="110" text-anchor="middle">Bank</text>
+  <rect class="bx" x="615" y="150" width="95" height="30" rx="8"/><text class="ts" x="662" y="170" text-anchor="middle">Marketing</text>
+  <path class="ln" d="M460,62 L500,92" marker-end="url(#a1)"/><path class="ln" d="M460,142 L500,112" marker-end="url(#a1)"/>
+  <path class="ln" d="M580,95 L615,45" marker-end="url(#a1)"/><path class="ln" d="M580,102 L615,105" marker-end="url(#a1)"/><path class="ln" d="M580,110 L615,165" marker-end="url(#a1)"/>
+  <text class="ts" x="540" y="210" text-anchor="middle">apps speak one clean language; quirks live in one place</text>
+</svg>
+<figcaption>The whole reason integration products exist.</figcaption>
+</figure>
+
+<div class="analogy"><span class="box-t">Analogy</span>
+Think of a <b>hotel reception</b> with a multilingual receptionist. Guests (apps) speak only Arabic to the receptionist.
+The receptionist knows how to talk to the laundry, the restaurant, the taxi company, each in its own language and with its own forms.
+Guests never learn those languages. That receptionist is the integration layer.</div>
+
+<div class="atwork"><span class="box-t">At work</span>
+Your company's Java apps (follow <code>ansari-wallet</code>) need five outside systems: <b>NI direct</b> (card processor), <b>NI Companion Card</b>,
+<b>AADP / Ansari vIban</b>, <b>Netcore Smartech</b> (marketing) and a legacy <b>NI Transactions</b> one (not configured).
+Comments in the XML say the gateway <b>replaced</b> HTTP clients, header interceptors and request wrappers that used to live in the Java <code>aae-integration-module</code>.
+Details: <a href="../foo-wso2-notes.html#road">foo notes §2</a>.</div>
+
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">Many systems, many languages → put one translator in the middle.</p></div>
+
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. Name three ways two systems can “speak different languages”.</summary>
+<p class="a">Any three of: data format (flat JSON vs envelope vs XML/SOAP), security (token vs client secret), header names, error style, timeouts, protocol (HTTP vs messaging).</p></details>
+<details class="q"><summary>Q2. A card processor changes one header name. Without a middle layer, how many places do you fix? With one?</summary>
+<p class="a">Without: every app that calls the processor. With: one place, the integration layer. The apps don't change at all.</p></details>
+<details class="q"><summary>Q3. What is the old name for this kind of middle layer?</summary>
+<p class="a">ESB, Enterprise Service Bus. Today people just say “integration layer” or “integration platform”.</p></details>
+</div>
+
+<label class="got"><input type="checkbox" data-key="p01-t1"> I understood this topic</label>
+</section>
+
+<!-- ============================================================ -->
+<section class="topic" id="t2">
+<h2><span class="num">1.2</span>The WSO2 family: three products, three jobs</h2>
+
+<span class="step">The idea</span>
+<p>WSO2 is a company that makes several open-source products. You will meet three of them. Each has <b>one job</b>.
+Do not mix them up, because people constantly say “WSO2” when they mean one specific product.</p>
+
+<div class="tablewrap"><table>
+  <thead><tr><th>Product</th><th>Its one job</th><th>Hotel analogy</th><th>You care because…</th></tr></thead>
+  <tbody>
+    <tr><td class="k">Micro Integrator (MI)<br><small class="muted">now officially <i>“WSO2 Integrator: MI”</i></small></td>
+        <td><b>Does the work</b> on each message: checks, translates, adds headers, calls backends, logs.</td>
+        <td>The <b>receptionist</b> who actually handles your request.</td>
+        <td>This is where 80% of this course lives. Lessons 2–11.</td></tr>
+    <tr><td class="k">API Manager (APIM, “AM”)</td>
+        <td><b>The front door.</b> Publishes the API contract and decides who may call, how often and with which key.</td>
+        <td>The <b>hotel entrance and key-card desk</b>: no key card, no entry.</td>
+        <td>It sits in front of MI. You publish the contract there. Lesson 12.</td></tr>
+    <tr><td class="k">Identity Server (IS)</td>
+        <td><b>Who are you?</b> Logins, users, OAuth2 / OpenID tokens, single sign-on.</td>
+        <td>The <b>ID office</b> that issues the key cards.</td>
+        <td>Mentioned only. Many companies use Keycloak or another IdP instead.</td></tr>
+  </tbody>
+</table></div>
+
+<p>A short rule of thumb you can say in an interview:
+<b>API Manager manages the API. MI implements it. Identity Server proves who is calling.</b></p>
+
+<div class="tip"><span class="box-t">Name changes, so don't get confused</span>
+The official docs now call MI <b>“WSO2 Integrator: MI”</b>, and the VS Code extension has the same name. Older blogs say “Micro Integrator”, and very old ones say “EI” (Enterprise Integrator) or “ESB”.
+They are all the same family. The core engine underneath is still called <b>Synapse</b>, which is why the XML files say <code>xmlns="http://ws.apache.org/ns/synapse"</code>.</div>
+
+<div class="atwork"><span class="box-t">At work</span>
+You confirmed that <b>API Manager is in front of MI</b> at the company. The company MI project runs <b>MI 4.5.0</b> (from the repo).
+Your practice projects here (<code>QuiskStartWso2</code>, <code>wso2-mi</code>) run <b>MI 4.6.0</b>, and <code>wso2-client</code> is your API Manager 4.4.0 playground.
+Identity Server does not appear in the company integration repo.</div>
+
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">API Manager = the door. MI = the worker. Identity Server = the ID office.</p></div>
+
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. A caller gets “429 Too Many Requests” before the request reaches the integration. Which product most likely refused it?</summary>
+<p class="a">API Manager. Rate limiting (throttling) is a front-door job. MI can also throttle, but in a setup with AM in front, the gateway is the usual place.</p></details>
+<details class="q"><summary>Q2. The NI envelope is built wrong. Which product do you open?</summary>
+<p class="a">MI. Building and translating messages is the worker's job.</p></details>
+<details class="q"><summary>Q3. What is “Synapse”?</summary>
+<p class="a">The open-source mediation engine inside MI. The XML files are “Synapse configuration”. You will see the word in namespaces and docs.</p></details>
+</div>
+
+<label class="got"><input type="checkbox" data-key="p01-t2"> I understood this topic</label>
+</section>
+
+<!-- ============================================================ -->
+<section class="topic" id="t3">
+<h2><span class="num">1.3</span>The road of a request</h2>
+
+<span class="step">The idea</span>
+<p>Let us follow <b>one request</b> from start to finish. Learn this road by heart, because every debugging session starts with
+<i>“where on the road did it break?”</i></p>
+
+<figure class="fig">
+<svg viewBox="0 0 740 250" role="img" aria-label="Request road: Java app, API Manager gateway, MI API, backend; response returns the same way">
+  <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0,0L10,5L0,10z"/></marker></defs>
+  <rect class="bx" x="10" y="70" width="120" height="70" rx="10"/>
+  <text class="tx" x="70" y="100" text-anchor="middle">Java app</text><text class="ts" x="70" y="120" text-anchor="middle">(uses the SDK)</text>
+  <rect class="bx-amber" x="175" y="70" width="140" height="70" rx="10"/>
+  <text class="tx" x="245" y="98" text-anchor="middle">API Manager</text><text class="ts" x="245" y="118" text-anchor="middle">gateway: key? limit?</text>
+  <rect class="bx-blue" x="360" y="40" width="200" height="130" rx="12"/>
+  <text class="tx" x="460" y="62" text-anchor="middle">MI · one API</text>
+  <rect class="bx" x="378" y="74" width="164" height="24" rx="6"/><text class="ts" x="460" y="91" text-anchor="middle">request flow (the 6 jobs)</text>
+  <rect class="bx" x="378" y="104" width="164" height="24" rx="6"/><text class="ts" x="460" y="121" text-anchor="middle">endpoint = backend address</text>
+  <rect class="bx" x="378" y="134" width="164" height="24" rx="6"/><text class="ts" x="460" y="151" text-anchor="middle">fault flow (if it breaks)</text>
+  <rect class="bx-green" x="605" y="70" width="125" height="70" rx="10"/>
+  <text class="tx" x="667" y="100" text-anchor="middle">Backend</text><text class="ts" x="667" y="120" text-anchor="middle">e.g. NI</text>
+  <path class="ln" d="M130,95 L175,95" marker-end="url(#a2)"/><path class="ln" d="M315,95 L360,95" marker-end="url(#a2)"/><path class="ln" d="M560,95 L605,95" marker-end="url(#a2)"/>
+  <path class="ln" d="M605,120 L560,120" marker-end="url(#a2)"/><path class="ln" d="M360,120 L315,120" marker-end="url(#a2)"/><path class="ln" d="M175,120 L130,120" marker-end="url(#a2)"/>
+  <text class="ts" x="370" y="200" text-anchor="middle">→ request goes right · ← response comes back the same way</text>
+  <text class="ts" x="370" y="222" text-anchor="middle">MI waits for the backend (with a timeout), then shapes the answer for the caller</text>
+</svg>
+<figcaption>Four stops: caller → front door → worker → backend. The answer travels back through the same stops.</figcaption>
+</figure>
+
+<ol>
+  <li><b>The caller</b> (a Java app) sends one clean JSON request. Often it uses a generated <b>SDK</b>, a client library, instead of raw HTTP.</li>
+  <li><b>API Manager's gateway</b> checks the key / token and the rate limit, then forwards the request to MI.</li>
+  <li><b>MI</b> finds the matching <b>API</b> (by URL path) and runs its <b>request flow</b>, step by step. If anything throws an error, it jumps to the <b>fault flow</b>.</li>
+  <li>MI <b>calls the backend</b> at a saved address (an <b>endpoint</b>) and waits.</li>
+  <li>The answer comes back. MI <b>reshapes</b> it and <b>responds</b> to the gateway, which returns it to the caller.</li>
+</ol>
+
+<div class="analogy"><span class="box-t">Analogy</span>
+A <b>courier company</b>. You (the app) hand a parcel to the front desk (AM), which checks that you are a customer. The sorting room (MI) re-packs the parcel the way the destination country wants
+and puts the right labels on it. The truck (endpoint) drives it to the destination (backend). The reply parcel comes back the same way.</div>
+
+<div class="atwork"><span class="box-t">At work</span>
+<pre class="diagram">ansari-wallet (Java)  ──SDK NI_VCN──▶  API Manager gateway  ──▶  MI 4.5.0  /ni/*  (37 APIs)
+                                                                  ├─▶ NI direct ("ansarini")
+                                                                  ├─▶ NI Companion Card
+                                                                  ├─▶ AADP / Ansari vIban
+                                                                  └─▶ Netcore Smartech</pre>
+Each of the 37 MI APIs is <b>one business operation</b>, e.g. <code>/ni/card-status-change</code>.
+The wallet depends on the generated SDK <code>org.wso2:org.wso2.client.NI_VCN</code>. Full map: <a href="../foo-wso2-notes.html#references">foo notes §0</a>.</div>
+
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">Caller → Door → Worker → Backend, then back the same road.</p></div>
+
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. How does MI know which API should handle an incoming request?</summary>
+<p class="a">By the URL path, called the API <b>context</b>, e.g. <code>/ni/card-status-change</code>, plus the HTTP method. Lesson 2 covers it.</p></details>
+<details class="q"><summary>Q2. What is the “fault flow”?</summary>
+<p class="a">A separate list of steps MI runs <b>only when something fails</b> (backend down, timeout, thrown error). It usually logs the problem and returns a clean error.</p></details>
+<details class="q"><summary>Q3. The wallet gets a 401 and MI's logs show nothing for that call. Where did it most likely stop?</summary>
+<p class="a">At API Manager. The gateway rejected the key or token before forwarding the request, so MI never saw it.</p></details>
+</div>
+
+<label class="got"><input type="checkbox" data-key="p01-t3"> I understood this topic</label>
+</section>
+
+<!-- ============================================================ -->
+<section class="topic" id="t4">
+<h2><span class="num">1.4</span>The six jobs: the spine of this course</h2>
+
+<span class="step">The idea</span>
+<p>Open almost any integration flow, at any company, and you will find the same <b>six jobs</b> in the same order.
+If you know the six jobs, you can read any flow: you just ask “which job is this step doing?”.</p>
+
+<div class="tablewrap"><table>
+  <thead><tr><th>#</th><th>Job</th><th>Plain meaning</th><th>WSO2 tools for it (you'll learn them later)</th><th>Lesson</th></tr></thead>
+  <tbody>
+    <tr><td class="k">1</td><td><span class="w-seq">Check</span></td><td>Is the request complete and valid? If not, answer <b>400</b> right away. Don't bother the backend.</td><td>Validate, If Else (filter), Switch, Respond</td><td>4</td></tr>
+    <tr><td class="k">2</td><td><span class="w-payload">Translate request</span></td><td>Reshape the body into what the backend wants.</td><td>Payload, Enrich, Data Mapper, JSON Transform, XSLT, Script</td><td>4</td></tr>
+    <tr><td class="k">3</td><td><span class="w-med">Add headers</span></td><td>Put on the labels: Authorization, message id, timestamp, content type.</td><td>Header, Property / Variable</td><td>5</td></tr>
+    <tr><td class="k">4</td><td><span class="w-ep">Call</span></td><td>Send to the backend and wait, with a timeout and maybe retries.</td><td>Call + Endpoint, HTTP connector</td><td>5</td></tr>
+    <tr><td class="k">5</td><td><span class="w-payload">Translate answer</span></td><td>Turn the backend's answer (or its error) into the clean shape the caller expects.</td><td>Payload, Enrich, If Else / Switch, Data Mapper</td><td>6</td></tr>
+    <tr><td class="k">6</td><td><span class="w-fault">Log</span></td><td>Write what happened at each step, tied together by one id, with secrets masked.</td><td>Log, Property (correlation id)</td><td>6</td></tr>
+  </tbody>
+</table></div>
+
+<figure class="fig">
+<svg viewBox="0 0 720 120" role="img" aria-label="The six jobs in order: check, translate request, add headers, call, translate answer, log">
+  <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0,0L10,5L0,10z"/></marker></defs>
+  <g>
+    <rect class="bx-green" x="5"   y="30" width="100" height="50" rx="10"/><text class="tx" x="55"  y="52" text-anchor="middle">1 Check</text><text class="ts" x="55" y="70" text-anchor="middle">bouncer</text>
+    <rect class="bx-blue"  x="125" y="30" width="100" height="50" rx="10"/><text class="tx" x="175" y="52" text-anchor="middle">2 Translate</text><text class="ts" x="175" y="70" text-anchor="middle">translator</text>
+    <rect class="bx"       x="245" y="30" width="100" height="50" rx="10"/><text class="tx" x="295" y="52" text-anchor="middle">3 Headers</text><text class="ts" x="295" y="70" text-anchor="middle">labeller</text>
+    <rect class="bx-amber" x="365" y="30" width="100" height="50" rx="10"/><text class="tx" x="415" y="52" text-anchor="middle">4 Call</text><text class="ts" x="415" y="70" text-anchor="middle">postman</text>
+    <rect class="bx-blue"  x="485" y="30" width="110" height="50" rx="10"/><text class="tx" x="540" y="52" text-anchor="middle">5 Translate ans.</text><text class="ts" x="540" y="70" text-anchor="middle">translator</text>
+    <rect class="bx"       x="615" y="30" width="100" height="50" rx="10"/><text class="tx" x="665" y="52" text-anchor="middle">6 Log</text><text class="ts" x="665" y="70" text-anchor="middle">secretary</text>
+  </g>
+  <path class="ln" d="M105,55 L125,55" marker-end="url(#a3)"/><path class="ln" d="M225,55 L245,55" marker-end="url(#a3)"/><path class="ln" d="M345,55 L365,55" marker-end="url(#a3)"/><path class="ln" d="M465,55 L485,55" marker-end="url(#a3)"/><path class="ln" d="M595,55 L615,55" marker-end="url(#a3)"/>
+  <text class="ts" x="360" y="105" text-anchor="middle">Log is drawn last, but in real flows it happens at every stop (in, before call, after call, out).</text>
+</svg>
+<figcaption>Six people in a row: bouncer, translator, labeller, postman, translator, secretary.</figcaption>
+</figure>
+
+<div class="analogy"><span class="box-t">Mnemonic</span>
+Picture <b>six people at a desk</b>: a <b>bouncer</b> checks your papers, a <b>translator</b> rewrites your letter, a <b>labeller</b> sticks on stamps and the address,
+the <b>postman</b> carries it and waits for the reply, the <b>translator</b> rewrites the reply for you, and a <b>secretary</b> writes everything in the logbook.
+<br>Short form: <b>Check · Translate · Label · Send · Translate back · Write down.</b></div>
+
+<div class="atwork"><span class="box-t">At work: the six jobs inside <code>NI_CardStatusChange</code></span>
+The company does not repeat these steps in every API. It puts each job in a <b>shared sequence</b> (a reusable list of steps) and calls it.
+This is the real order inside <code>apis/NI_CardStatusChange.xml</code>:
+<div class="tablewrap"><table>
+  <thead><tr><th>Step in the file</th><th>Job</th></tr></thead>
+  <tbody>
+    <tr><td><code>NI_InboundLog_Seq</code></td><td>6 Log (inbound)</td></tr>
+    <tr><td>set <code>ni.envProfile = ni-direct</code>, then <code>NI_ValidateGatewayRequest_Seq</code></td><td>1 Check</td></tr>
+    <tr><td>set <code>msgType</code> / <code>msgFunction</code>, then <code>NI_BuildHeader_Seq</code></td><td>2 Translate (NI envelope) + 3 Headers</td></tr>
+    <tr><td><code>call</code> to the backend</td><td>4 Call</td></tr>
+    <tr><td><code>NI_LogBackendResponse_Seq</code></td><td>6 Log (backend response)</td></tr>
+    <tr><td><code>NI_UnwrapAndMapErrors_Seq</code></td><td>5 Translate answer</td></tr>
+    <tr><td><code>NI_OutboundLog_Seq</code>, then <code>respond</code></td><td>6 Log (outbound) and reply</td></tr>
+    <tr><td><i>fault flow:</i> build an error body, set status <b>500</b>, outbound log, respond</td><td>the emergency exit (lesson 7)</td></tr>
+  </tbody>
+</table></div>
+More: <a href="../foo-wso2-notes.html#pipe">foo notes §5, “One request, step by step”</a>.</div>
+
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">Every call: Check · Translate · Label · Send · Translate back · Write down.</p></div>
+
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. Say the six jobs in order without looking.</summary>
+<p class="a">Check → Translate request → Add headers → Call → Translate answer → Log (and log happens at every stop).</p></details>
+<details class="q"><summary>Q2. Why should “Check” happen before “Call”?</summary>
+<p class="a">A bad request should get a fast, clear <b>400</b> from us. The backend shouldn't receive garbage, and you shouldn't waste a slow backend call on a request that can never succeed.</p></details>
+<details class="q"><summary>Q3. In the company project, why are the jobs in shared sequences instead of inside every API?</summary>
+<p class="a">Reuse. 37 APIs share the same logging, validation, header building and error mapping. Fix it once in the sequence and every API gets the fix (lesson 8).</p></details>
+</div>
+
+<label class="got"><input type="checkbox" data-key="p01-t4"> I understood this topic</label>
+</section>
+
+<!-- ============================================================ -->
+<section class="topic" id="t5">
+<h2><span class="num">1.5</span>What WSO2 saves you, and what it costs</h2>
+
+<span class="step">The idea</span>
+<p>You could do all six jobs in plain Java (Spring <code>RestClient</code>, interceptors, a retry library, a logging filter). So why use WSO2?
+Because most of those things are <b>ready-made building blocks</b> in MI. You <b>configure</b> them; you don't <b>code</b> them.</p>
+
+<div class="tablewrap"><table>
+  <thead><tr><th>Need</th><th>In plain Java you write…</th><th>In MI you…</th></tr></thead>
+  <tbody>
+    <tr><td class="k">Reshape JSON</td><td>DTO classes + mapping code</td><td>drop a <b>Payload</b> / <b>Data Mapper</b> step</td></tr>
+    <tr><td class="k">Add headers</td><td>an HTTP interceptor</td><td>drop a <b>Header</b> step</td></tr>
+    <tr><td class="k">Timeout, retry, “stop calling a dead backend for a while”</td><td>a resilience library + config</td><td>set options on the <b>Endpoint</b></td></tr>
+    <tr><td class="k">Loop over a list, call in parallel, merge results</td><td>streams, executors, futures</td><td><b>ForEach</b>, <b>Scatter-Gather</b></td></tr>
+    <tr><td class="k">Talk to Kafka, files, databases, SOAP, Salesforce…</td><td>a client library each</td><td>use a ready <b>connector</b> or <b>inbound endpoint</b></td></tr>
+    <tr><td class="k">Error handling</td><td>try/catch + exception mappers</td><td>a <b>fault flow</b> on each API</td></tr>
+    <tr><td class="k">See the flow</td><td>read the code</td><td>look at the <b>low-code diagram</b> in VS Code</td></tr>
+  </tbody>
+</table></div>
+
+<h3>The honest costs</h3>
+<ul>
+  <li><b>One more system</b> to run, deploy and monitor.</li>
+  <li>The source is <b>XML</b>. Diffs are long and easy to get subtly wrong, which is exactly why you need to know what each block does when you review an agent's change.</li>
+  <li>Some settings live <b>on the server</b>, not in your project (certificates, server config files). A code change cannot fix those (lesson 11).</li>
+  <li>Debugging is different: you follow <b>logs</b> and the diagram, not a Java stack trace.</li>
+</ul>
+
+<div class="atwork"><span class="box-t">At work</span>
+The big win at the company: a backend quirk fix ships as a <b>new <code>.car</code> file</b> (the MI deployable package) instead of a new release of every Java app.
+The Java apps stay small. They send <code>{ origBody, env }</code> and let MI handle the protocol mess. The cost you will feel: TLS certificates and one
+<code>axis2.xml</code> line live on the MI server, outside the repo (<a href="../foo-wso2-notes.html#server">foo notes §15</a>).</div>
+
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">In MI you configure blocks instead of writing code, but you pay with XML and one more server.</p></div>
+
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. Name two things MI gives you “for free” that you'd otherwise code in Java.</summary>
+<p class="a">Any two: reshaping messages, adding headers, timeouts/retries/suspension on endpoints, loops and parallel calls, connectors, fault flows, the visual diagram.</p></details>
+<details class="q"><summary>Q2. An agent changed an API and the backend now fails TLS. Why can't the agent always fix it in the repo?</summary>
+<p class="a">Because certificates (the truststore) live on the MI server, not inside the <code>.car</code>. Someone has to change the server.</p></details>
+</div>
+
+<label class="got"><input type="checkbox" data-key="p01-t5"> I understood this topic</label>
+</section>
+
+<!-- ============================================================ -->
+<section class="topic" id="t6">
+<h2><span class="num">1.6</span>How you will work: VS Code + MI extension + an AI agent</h2>
+
+<span class="step">The idea</span>
+<p>In 2026 your daily loop looks like this:</p>
+<ol>
+  <li><b>You describe</b> the change in plain words (“add a header X before the call”).</li>
+  <li><b>The agent</b> (Claude Code, Codex, OpenCode) edits the XML files in the project.</li>
+  <li><b>You look</b> at the result in the <b>low-code diagram</b> of the <b>“WSO2 Integrator: MI”</b> VS Code extension. Is the new step where you expected?</li>
+  <li><b>You run</b> it locally (the extension can build and start a local MI) and test with <code>curl</code> / Postman.</li>
+  <li><b>You check</b> the logs and the answer, then commit.</li>
+</ol>
+
+<div class="tip"><span class="box-t">The key fact about the diagram</span>
+The diagram and the XML are <b>the same file</b> seen in two ways. When the agent edits the XML, the diagram changes. When you drag a block in the diagram, the XML changes.
+So you never need to write XML yourself, but you can always <b>see</b> what the agent did.</div>
+
+<div class="atwork"><span class="box-t">At work</span>
+The company project keeps its MI files under <code>src/main/wso2mi/artifacts/</code>, in folders like <code>apis/</code>, <code>sequences/</code> and <code>endpoints/</code>.
+<code>mvn clean install</code> builds <code>ni-vcn_1.0.0.car</code>. Your practice project <code>QuiskStartWso2</code> has the same layout, so everything you try here carries over.
+The extension also has its own AI helper (MI 4.6 added the conversational <b>WSO2 Integrator Copilot</b>), but you will mostly use your own agent.</div>
+
+<details class="snip"><summary>Recognize-only: what an API looks like as XML (don't memorise)</summary>
+<p class="muted">Just so the word shapes are familiar when you see a diff. Lesson 2 explains each part.</p>
+<pre>&lt;api name="HelloWorld2" context="/hello2"&gt;          ← an API, reached at /hello2
+  &lt;resource methods="POST" uri-template="/if-else"&gt; ← one door: POST /hello2/if-else
+    &lt;inSequence&gt;   … the steps (the six jobs) …  &lt;/inSequence&gt;
+    &lt;faultSequence&gt; … what to do if it breaks … &lt;/faultSequence&gt;
+  &lt;/resource&gt;
+&lt;/api&gt;</pre>
+</details>
+
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">You describe, the agent writes XML, the diagram shows it, curl proves it.</p></div>
+
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. Are the diagram and the XML two separate things you must keep in sync?</summary>
+<p class="a">No. They are one file shown two ways. Edit either one and the other updates.</p></details>
+<details class="q"><summary>Q2. After an agent says “done”, what are the three things you check?</summary>
+<p class="a">(1) The diagram shows the step in the right place. (2) A real call (curl) gives the expected answer. (3) The logs show the expected lines, with no secrets printed.</p></details>
+</div>
+
+<label class="got"><input type="checkbox" data-key="p01-t6"> I understood this topic</label>
+</section>
+
+<!-- ============================================================ -->
+<section class="topic" id="lab">
+<h2><span class="num">🧪</span>Agent lab 1: find the six jobs in a real flow</h2>
+
+<div class="lab"><span class="box-t">Goal</span>
+Use an agent to <b>read</b> (not change) the flow <code>POST /hello2/if-else</code> in your practice project and label every step with one of the six jobs.
+Then run it and see each job happen.</div>
+
+<h3>Step 1: give this prompt to your agent</h3>
+<pre class="prompt">Read QuiskStartWso2/src/main/wso2mi/artifacts/apis/HelloWorld2.xml and the endpoint it calls
+(QuiskStartWso2/src/main/wso2mi/artifacts/endpoints/wso2ServerNotAuthEP.xml).
+For the resource POST /if-else, list every step in the inSequence in order.
+For each step tell me: (a) the mediator name, (b) in one plain sentence what it does,
+(c) which of these six jobs it belongs to: Check, Translate request, Add headers, Call, Translate answer, Log.
+Then tell me which of the six jobs are MISSING from this flow.
+Do not change any file.</pre>
+
+<h3>Step 2: look at it in the diagram</h3>
+<p>Open <code>HelloWorld2</code> in VS Code with the MI extension and open the <code>/if-else</code> resource in the diagram view.
+Find each step the agent listed. You should see, in order: a log, a call, a log, a script, a payload, an if/else with two payloads, then respond.</p>
+
+<h3>Step 3: run it</h3>
+<pre>cd wso2-server &amp;&amp; ./gradlew bootRun        # the backend, port 8093
+# start the project's MI from VS Code (build &amp; run), then:
+curl -s -X POST http://localhost:8290/hello2/if-else -H 'Content-Type: application/json' -d '{}'</pre>
+<p>Expected: a JSON answer like <code>{"result":"high","randomKey":"…"}</code> or <code>"low"</code>.
+Then stop <code>wso2-server</code> and call again. You should get <code>{"error":"backend unavailable"}</code>, because the fault flow ran.</p>
+
+<h3>Step 4: verify</h3>
+<ul>
+  <li>☐ The agent mapped <b>log → Log</b>, <b>call → Call</b>, <b>payload after the call → Translate answer</b>.</li>
+  <li>☐ It noticed that <b>Check</b> and <b>Add headers</b> are missing. Nothing validates the input, and no header is set.</li>
+  <li>☐ It noticed that the endpoint uses <b>GET</b> although the API resource is <b>POST</b>. MI's call can use a different method than the caller did.</li>
+  <li>☐ In the MI console you saw the “Request received” and “Response received” log lines.</li>
+  <li>☐ With the backend stopped you saw the <b>fault flow</b> answer. That is the emergency exit from topic 1.3.</li>
+</ul>
+
+<details class="q"><summary>Reference answer (open after you try)</summary>
+<div class="a">
+<ol>
+  <li><b>log</b> “Request received” (body + headers) → <b>Log</b></li>
+  <li><b>call</b> <code>wso2ServerNotAuthEP</code> (GET <code>localhost:8093/not-auth-data</code>) → <b>Call</b></li>
+  <li><b>log</b> “Response received” → <b>Log</b></li>
+  <li><b>script</b> puts a random number in a property → small helper step (closest to Translate answer)</li>
+  <li><b>payloadFactory</b> builds <code>{original, note, randomKey}</code> → <b>Translate answer</b></li>
+  <li><b>filter</b> (If Else) on <code>randomKey &gt; 500000</code> → two payloads “high” / “low” → <b>Translate answer</b> (branching)</li>
+  <li><b>respond</b> → send the answer back</li>
+</ol>
+<p>Missing: <b>Check</b> and <b>Add headers</b>. You will add both in lessons 4–5.</p>
+</div></details>
+
+<label class="got"><input type="checkbox" data-key="p01-lab"> I did the lab</label>
+</section>
+
+<!-- ============================================================ -->
+<section class="topic" id="recap">
+<h2><span class="num">✔</span>Lesson 1 recap</h2>
+<div class="tablewrap"><table>
+  <tbody>
+    <tr><td class="k">Why</td><td>Many systems, many languages → one translator in the middle.</td></tr>
+    <tr><td class="k">Who</td><td>API Manager = door · MI = worker · Identity Server = ID office.</td></tr>
+    <tr><td class="k">Road</td><td>Caller → Door → Worker → Backend, then back.</td></tr>
+    <tr><td class="k">Six jobs</td><td>Check · Translate · Label · Send · Translate back · Write down.</td></tr>
+    <tr><td class="k">Trade-off</td><td>Configure blocks instead of code; pay with XML and one more server.</td></tr>
+    <tr><td class="k">Your loop</td><td>Describe → agent writes → diagram shows → curl proves.</td></tr>
+  </tbody>
+</table></div>
+<p style="margin-top:14px"><b>Next lesson:</b> the six words every project is made of: <span class="w-api">API</span>, resource, <span class="w-seq">sequence</span>,
+<span class="w-med">mediator</span>, <span class="w-ep">endpoint</span> and the CAR. When you're done here, tell the agent: <i>“I finished lesson 1. Read learning/ROADMAP.md and build lesson 2.”</i></p>
+</section>
+
+<section class="topic" id="sources">
+<h2><span class="num">📚</span>Sources</h2>
+<ul>
+  <li>MI release notes, per version (what's new in 4.4 / 4.5 / 4.6): <a href="https://github.com/wso2/docs-mi/blob/4.6.0/en/docs/get-started/about-this-release.md">wso2/docs-mi · about-this-release.md</a></li>
+  <li>Mediator catalog: <a href="https://mi.docs.wso2.com/en/latest/reference/mediators/about-mediators/">mi.docs.wso2.com · About Mediators</a></li>
+  <li>VS Code extension “WSO2 Integrator: MI”: <a href="https://mi.docs.wso2.com/en/latest/develop/mi-for-vscode/install-wso2-mi-for-vscode/">Install MI for VS Code</a></li>
+  <li>Company facts: <code>ni-vcn-wso2-integration/src/main/wso2mi/artifacts/apis/NI_CardStatusChange.xml</code> and <a href="../foo-wso2-notes.html">foo-wso2-notes.html</a></li>
+</ul>
+</section>
+
+</main>
+</body>
+</html>

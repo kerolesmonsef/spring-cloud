@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WSO2 Learning Path</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js"></script>
+</head>
+<body>
+<main>
+
+<p class="eyebrow">WSO2 · Learning path · Start here</p>
+<h1>Learn WSO2 by its jobs, not its syntax</h1>
+<p class="lede">This is a small course in 13 lessons. When you finish it, you should be able to open <b>any</b> WSO2 integration project
+(at this company or the next one), read the flow, say <b>what each piece does</b>, tell an AI agent what to change, and check what it did.</p>
+<p>You will <b>not</b> memorise XML. In the AI-agent era the agent writes the XML. Your job is to know the <b>building blocks</b>:
+what a <span class="w-med">property</span>, an <span class="w-med">enrich</span> or a <span class="w-med">foreach</span> is for, when to use each one, and what can go wrong.</p>
+
+<div class="goals">
+  <span class="box-t" style="color:var(--blue)">How every lesson works</span>
+  <ol>
+    <li>Each lesson has <b>5–6 topics</b>. Every topic starts with the <b>idea and an everyday analogy</b>, then shows <b>what WSO2 gives you</b>.</li>
+    <li>An <b>“At work”</b> box shows how your company project (<code>ni-vcn-wso2-integration</code>) does the same thing.</li>
+    <li>A short <b>memory sentence</b>. If you remember only one line, remember that one.</li>
+    <li>A <b>quiz</b> with hidden answers. Try to answer before you click.</li>
+    <li>Tick <b>“I understood this topic”</b>. Your progress is saved in this browser.</li>
+    <li>At the end there is an <b>agent lab</b>: a prompt you give Claude Code / Codex / OpenCode, and a list of things to check.</li>
+  </ol>
+  <div class="meta"><span>⏱ about 15–20 hours in total</span><span>📄 about one lesson per session</span><span>🧭 lessons unlock one by one</span></div>
+</div>
+
+<h2 style="margin-top:36px">The lessons</h2>
+<p>The spine of the course is the <b>six jobs</b> an integration does on every call:
+<b>Check → Translate request → Add headers → Call → Translate answer → Log</b>. Lessons 4–6 cover them. The lessons before them give you the words you need,
+and the lessons after them cover everything else WSO2 offers.</p>
+
+<div class="cards">
+  <a class="pcard" data-page="01-big-picture.html" href="01-big-picture.html"><div class="n">Lesson 1</div><div class="h">The big picture</div><div class="d">Why integration exists, the WSO2 family, the road of a request, the six jobs, how you work with an agent.</div><div class="s"></div></a>
+  <a class="pcard" data-page="02-building-blocks.html" href="02-building-blocks.html"><div class="n">Lesson 2</div><div class="h">Building blocks</div><div class="d">API, resource, sequence, mediator, endpoint, CAR. The six words that make up every project.</div><div class="s"></div></a>
+  <a class="pcard" data-page="03-message-memory.html" href="03-message-memory.html"><div class="n">Lesson 3</div><div class="h">The message &amp; its memory</div><div class="d">Payload, headers, property vs variable, old vs new expressions, peeking with log. Review A.</div><div class="s"></div></a>
+  <a class="pcard" data-page="04-check-translate.html" href="04-check-translate.html"><div class="n">Lesson 4 · Jobs 1–2</div><div class="h">Check &amp; translate the request</div><div class="d">Validate, If Else, Switch, Payload, Enrich, Data Mapper and friends.</div><div class="s"></div></a>
+  <a class="pcard" data-page="05-headers-call.html" href="05-headers-call.html"><div class="n">Lesson 5 · Jobs 3–4</div><div class="h">Headers &amp; the call</div><div class="d">Header mediator, transport properties, Call vs Send, endpoints, timeouts, the HTTP connector.</div><div class="s"></div></a>
+  <a class="pcard" data-page="06-answer-log.html" href="06-answer-log.html"><div class="n">Lesson 6 · Jobs 5–6</div><div class="h">The answer &amp; the log</div><div class="d">Reading responses, mapping errors, log levels, correlation ids, masking. Review B.</div><div class="s"></div></a>
+  <a class="pcard" data-page="07-errors-auth.html" href="07-errors-auth.html"><div class="n">Lesson 7</div><div class="h">Errors &amp; auth</div><div class="d">Fault sequences, ThrowError, 400 vs 500, tokens, OAuth / JWT.</div><div class="s"></div></a>
+  <a class="pcard" data-page="08-config-reuse.html" href="08-config-reuse.html"><div class="n">Lesson 8</div><div class="h">Config &amp; reuse</div><div class="d">Environments, env variables, named sequences, templates, connectors, versioned artifacts.</div><div class="s"></div></a>
+  <a class="pcard" data-page="09-loops-parallel.html" href="09-loops-parallel.html"><div class="n">Lesson 9</div><div class="h">Loops &amp; parallel</div><div class="d">ForEach, Iterate + Aggregate, Clone, Scatter-Gather, Cache, Throttle. Review C.</div><div class="s"></div></a>
+  <a class="pcard" data-page="10-beyond-http.html" href="10-beyond-http.html"><div class="n">Lesson 10</div><div class="h">Beyond HTTP</div><div class="d">Proxy services &amp; SOAP, inbound endpoints, message stores, scheduled tasks, data services.</div><div class="s"></div></a>
+  <a class="pcard" data-page="11-ship-run.html" href="11-ship-run.html"><div class="n">Lesson 11</div><div class="h">Ship, test &amp; run</div><div class="d">CAR build, the company deploy cycle, what the CAR does not carry, unit tests, monitoring.</div><div class="s"></div></a>
+  <a class="pcard" data-page="12-api-manager.html" href="12-api-manager.html"><div class="n">Lesson 12</div><div class="h">API Manager &amp; Identity Server</div><div class="d">The front door: Publisher, DevPortal, Gateway, keys, throttling. Review D.</div><div class="s"></div></a>
+  <a class="pcard" data-page="13-agent-capstone.html" href="13-agent-capstone.html"><div class="n">Lesson 13</div><div class="h">Directing an agent + capstone</div><div class="d">Brief an agent, review its diff, trace <code>NI_CardStatusChange</code> end to end, final exam.</div><div class="s"></div></a>
+  <a class="pcard" data-page="glossary.html" href="glossary.html"><div class="n">Reference</div><div class="h">Glossary</div><div class="d">Every term from every lesson, with search.</div><div class="s"></div></a>
+  <a class="pcard" data-page="flashcards.html" href="flashcards.html"><div class="n">Reference</div><div class="h">Flashcards</div><div class="d">One card per memory sentence, for quick revision.</div><div class="s"></div></a>
+</div>
+
+<h2 style="margin-top:40px">Your other notes</h2>
+<div class="tablewrap"><table>
+  <thead><tr><th>File</th><th>What it is</th><th>When to open it</th></tr></thead>
+  <tbody>
+    <tr><td class="k"><a href="../wso2-notes.html">wso2-notes.html</a></td><td>Your first notes: MI words, mediators one by one, the labs in this project.</td><td>When a lesson says “details in your basics notes”.</td></tr>
+    <tr><td class="k"><a href="../foo-wso2-notes.html">foo-wso2-notes.html</a></td><td>Deep dive into the company project <code>ni-vcn-wso2-integration</code> (37 APIs, envelope, logging, deploy).</td><td>From the “At work” boxes. It is the company reference.</td></tr>
+    <tr><td class="k"><code>learning/ROADMAP.md</code></td><td>The plan for the whole course: decisions, page list, verified facts.</td><td>When you ask an agent to write the next lesson. Tell it to read this file first.</td></tr>
+  </tbody>
+</table></div>
+
+<div class="tip"><span class="box-t">How to ask for the next lesson</span>
+When you finish a lesson, tell the agent: <i>“I finished lesson N. Read <code>QuiskStartWso2/learning/ROADMAP.md</code> and build lesson N+1.”</i>
+The roadmap has everything it needs, so it does not have to guess.</div>
+
+<p class="note" style="margin-top:20px">Local files only. These pages mention real company systems, so do not publish them online.</p>
+
+</main>
+</body>
+</html>
