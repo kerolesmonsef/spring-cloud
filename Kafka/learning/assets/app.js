@@ -48,13 +48,22 @@ function pageProgress(file) {
   if (!raw) return null;
   try { return JSON.parse(raw); } catch (e) { return null; }
 }
+const pctText = pr => pr && pr.total ? Math.round(pr.done / pr.total * 100) + '%' : '';
+/* The one place that refreshes progress UI: top bar, this lesson's % in the sidebar, ✓ beside each topic. */
 function savePageProgress() {
-  const boxes = document.querySelectorAll('label.got input');
+  const boxes = document.querySelectorAll('label.got input[data-key]');
   if (!boxes.length || idx < 0) return;
-  const done = [...boxes].filter(b => b.checked).length;
-  store.set('progress:' + here, JSON.stringify({ done, total: boxes.length }));
+  const pr = { done: [...boxes].filter(b => b.checked).length, total: boxes.length };
+  store.set('progress:' + here, JSON.stringify(pr));
   const bar = document.querySelector('.bar > i');
-  if (bar) bar.style.width = Math.round(done / boxes.length * 100) + '%';
+  if (bar) bar.style.width = pctText(pr) || '0%';
+  const pct = document.querySelector(`.side [data-file="${here}"] .pct`);
+  if (pct) pct.textContent = pctText(pr);
+  document.querySelectorAll('.side .sub a[data-topic]').forEach(a => {
+    const sec = document.getElementById(a.dataset.topic);
+    const cb = sec && sec.querySelector('label.got input[data-key]');
+    a.classList.toggle('ok', !!(cb && cb.checked));
+  });
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -75,11 +84,9 @@ document.addEventListener('DOMContentLoaded', () => {
   side.className = 'side'; side.setAttribute('aria-label', 'Lessons');
   let html = '<div class="t">Lessons</div>';
   PAGES.forEach((p, i) => {
-    const pr = pageProgress(p.file);
-    const pct = pr && pr.total ? `<span class="pct">${Math.round(pr.done / pr.total * 100)}%</span>` : '';
-    const label = `<span class="n">${p.n}</span><span>${p.title}</span>${pct}`;
+    const label = `<span class="n">${p.n}</span><span>${p.title}</span><span class="pct">${pctText(pageProgress(p.file))}</span>`;
     if (!p.ready) { html += `<span class="off" title="Not written yet">${label}</span>`; return; }
-    html += `<a href="${p.file}" class="${i === idx ? 'on' : ''}">${label}</a>`;
+    html += `<a href="${p.file}" data-file="${p.file}" class="${i === idx ? 'on' : ''}">${label}</a>`;
     if (i === idx) {
       const topics = document.querySelectorAll('section.topic[id], section.anchor[id]');
       if (topics.length) {
@@ -88,7 +95,7 @@ document.addEventListener('DOMContentLoaded', () => {
           const h = t.querySelector('h2');
           const num = h && h.querySelector('.num') ? h.querySelector('.num').textContent.trim() + ' ' : '';
           const rest = h ? [...h.childNodes].filter(n => !(n.classList && n.classList.contains('num'))).map(n => n.textContent).join('').replace(/\s+/g, ' ').trim() : t.id;
-          html += `<a href="#${t.id}">${num}${rest}</a>`;
+          html += `<a href="#${t.id}" data-topic="${t.id}">${num}${rest}</a>`;
         });
         html += '</div>';
       }
@@ -127,16 +134,17 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   function syncAll(lang) { document.querySelectorAll('.tabs').forEach(b => b._show && b._show(lang)); }
 
-  /* "I understood this topic" checkboxes */
+  /* "I understood this topic" checkboxes: restore saved ticks, then ONE delegated listener for every box */
   document.querySelectorAll('label.got input[data-key]').forEach(cb => {
-    const k = 'got:' + cb.dataset.key;
-    cb.checked = store.get(k) === '1';
+    cb.checked = store.get('got:' + cb.dataset.key) === '1';
     cb.closest('label').classList.toggle('yes', cb.checked);
-    cb.addEventListener('change', () => {
-      store.set(k, cb.checked ? '1' : '0');
-      cb.closest('label').classList.toggle('yes', cb.checked);
-      savePageProgress();
-    });
+  });
+  document.addEventListener('change', e => {
+    const cb = e.target.closest && e.target.closest('label.got input[data-key]');
+    if (!cb) return;
+    store.set('got:' + cb.dataset.key, cb.checked ? '1' : '0');
+    cb.closest('label').classList.toggle('yes', cb.checked);
+    savePageProgress();
   });
   savePageProgress();
 

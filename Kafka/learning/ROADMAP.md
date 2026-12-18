@@ -47,6 +47,7 @@ Beyond Kafka: get good at **system design** as fast as possible.
 
 Shared files: `assets/style.css` (copied from the WSO2 course + `.tabs`, `.agent`, `.design`), `assets/app.js`
 (page list, sidebar, pager, progress, theme, tabs; localStorage prefix `kafkalp:`).
+Ticking any `label.got` box updates the page live through one delegated `change` listener: the top bar, this lesson's % in the sidebar, and a ✓ beside that topic in the sidebar. `savePageProgress()` is the one place that does this. Don't add per-page handlers.
 **To add a page: create the HTML, flip its `ready` flag in `PAGES` in `assets/app.js`, update the status below, tick `../TODO.md`.**
 
 ## 4. Pages and status

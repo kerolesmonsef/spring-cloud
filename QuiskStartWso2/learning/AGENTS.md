@@ -134,6 +134,9 @@ Plain HTML that is already styled and needs no component: `<figure class="fig"><
 `<x-topic id="t3">` on lesson 2 saves under `p02-t3`; `id="lab"` → `p02-lab` with text "I did the lab".
 **Never rename a topic id on a published page**: the learner's saved ticks are keyed by it.
 SVG marker ids (`<marker id="a1">`) must be unique per page.
+Ticking any box updates the page live (one delegated `change` listener in `wireCheckboxes`):
+the top bar, this lesson's % in the sidebar, and a ✓ beside that topic in the sidebar.
+Do not add per-page click handlers for this; `savePageProgress()` is the one place that refreshes it.
 
 ## 5. Agent lab shape (ROADMAP Q7)
 
@@ -160,7 +163,7 @@ SVG marker ids (`<marker id="a1">`) must be unique per page.
 6. Check in a browser. Over `file://` works; or `python3 -m http.server 8765` in `learning/`.
    - every `<x-…>` tag was rendered (none left in the DOM): open the console and run
      `[...document.querySelectorAll('*')].filter(e => e.tagName.startsWith('X-')).length` → `0`
-   - sidebar lists the topics, ticks persist after reload, progress bar moves
+   - sidebar lists the topics, ticks persist after reload, ticking a box moves the progress bar + sidebar % and adds a sidebar ✓
    - quizzes open, dark mode (◐ Theme) looks right, prev / next links work
    - quick headless check: `google-chrome --headless=new --dump-dom file://$PWD/NN-name.html | grep -c '<x-'` → `0`
 7. Do not commit unless Keroles asks. Never add a Claude co-author trailer.
