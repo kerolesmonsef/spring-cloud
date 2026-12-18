@@ -9,17 +9,18 @@ Go from Kafka beginner to master: how Kafka works inside (topics, partitions, lo
 ## Learner profile (gathered 2026-11-12)
 | Item | Answer |
 |---|---|
-| Kafka level | **Total beginner** — no messaging background (doesn't know topic / producer / consumer / RabbitMQ). Define every word before using it, one new term per step, never compare to tools not yet learned |
-| Language | **Java** (17, Spring Boot background) |
-| Pace | Hands-on, **5–8 hours/week** → ~12 weeks |
-| Focus areas | Internals · Streams/ksqlDB/Connect · Ops & Production · Patterns (exactly-once, transactions, schema registry, event sourcing, CQRS) |
+| Kafka level | Started as a total beginner (2026-11); finished Week 1 by CLI. **Since 2026-12-18: fast, concept-first course** in `learning/` — 5–6 topics per lesson in plain words + analogy (the old "one new word per step" pace is retired) |
+| Language | **Java** (17, Spring Boot background). Code is **recognize-only**: Spring first + Python / Node / Go tabs. The learner directs AI agents to write code and reviews it |
+| Pace | As fast as possible, **one lesson per session** (15 lessons). Hands-on = CLI on the live broker + agent labs |
+| Focus areas | Internals + reliability · Streams/Connect/Schema · Patterns + **system design** · Ops & production. Modern Kafka 4.x |
 | Teaching language | English in files; Egyptian Arabic is fine in chat |
 
 ## Where things live
 | Path | What |
 |---|---|
-| `TODO.md` | **The single progress tracker.** Step-by-step checklist for all 12 weeks + results log. Tick boxes here. |
-| `workflows/learning_roadmap.md` | Reference: what each week covers and why (concepts, lab idea, checkpoint, master test). No progress tracking here. |
+| `learning/` | **The course** (open `learning/index.html`). `learning/ROADMAP.md` = source of truth (decisions, page plan + status, verified facts, rules) — read it before building a lesson. `learning/research-2026.md` = sourced research. |
+| `TODO.md` | **The progress tracker**: one line per lesson + master test + results log. |
+| `workflows/` | Old 12-week material (superseded by `learning/ROADMAP.md`, kept for reference). |
 | `workflows/study_session.md` | How one study session runs (explain → lab → quiz → notes). |
 | `tools/docker-compose.single.yml` | 1 broker (KRaft), weeks 1–2, 4. Host port `9092`. Data bind-mounted from `Kafka/data/` (git-ignored, `.gitkeep` kept) to `/var/lib/kafka/data`. Wipe with `down` + `rm -rf data/*`. |
 | `tools/docker-compose.cluster.yml` | 3 brokers (KRaft), weeks 3+. Host ports `19092`, `29092`, `39092`. No volumes (throwaway). |

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kafka Learning Path</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js"></script>
+</head>
+<body>
+<main>
+
+<p class="eyebrow">Kafka · Learning path · Start here</p>
+<h1>Learn Kafka by how it works, not by its API</h1>
+<p class="lede">This is a course in 15 lessons. When you finish it, you should be able to explain what happens <b>inside</b> Kafka
+(partitions, offsets, replication, the files on disk), design a system with it, read Kafka code in <b>any</b> language,
+tell an AI agent what to build, and <b>catch its mistakes</b>.</p>
+<p>You will <b>not</b> memorise APIs. In the AI-agent era the agent types the code. Your job is to know <b>what each piece does</b>,
+<b>when to use it</b>, <b>what goes wrong</b>, and <b>which question to ask</b>. The course teaches modern Kafka (4.x, late 2026).</p>
+
+<div class="goals">
+  <span class="box-t" style="color:var(--blue)">How every lesson works</span>
+  <ol>
+    <li>Each lesson has <b>5–6 topics</b>. A topic starts with the <b>idea and an everyday analogy</b>, then shows <b>how it works inside</b>.</li>
+    <li><b>In code</b>: the same idea in <b>Java (Spring)</b>, <b>Python</b>, <b>Node</b> and <b>Go</b>, in tabs. Read it, don't memorise it. Your choice of tab is remembered.</li>
+    <li><b>What goes wrong</b>: the traps and failures. This is where real understanding lives.</li>
+    <li><b>Directing the agent</b>: what to ask an agent, and what to check in the code it writes.</li>
+    <li><b>System design</b>: when to use the idea, when not to, and what it costs.</li>
+    <li>A <b>memory sentence</b>, a <b>quiz</b> with hidden answers, and an <b>“I understood”</b> checkbox. Progress is saved in this browser.</li>
+    <li>At the end: a <b>lab</b>. First you run real commands on your broker and see Kafka with your own eyes. Then you give a prompt to an agent and check its result.</li>
+  </ol>
+  <div class="meta"><span>⏱ about 20–25 hours in total</span><span>📄 one lesson per session</span><span>🧭 lessons unlock one by one</span></div>
+</div>
+
+<h2 style="margin-top:36px">The lessons</h2>
+<p>Part 1 (lessons 1–7) is the core: how Kafka stores, moves and protects data, and what happens when things fail.
+Part 2 (8–11) is the ecosystem around it. Part 3 (12–15) is choosing, designing and running.</p>
+
+<div class="cards">
+  <a class="pcard" data-page="01-why-kafka.html" href="01-why-kafka.html"><div class="n">Lesson 1 · Core</div><div class="h">Why Kafka: the log</div><div class="d">The problem, the append-only log, broker / topic / producer / consumer, retention, what Kafka is not.</div><div class="s"></div></a>
+  <a class="pcard" data-page="02-partitions-groups.html" href="02-partitions-groups.html"><div class="n">Lesson 2 · Core</div><div class="h">Partitions, keys &amp; groups</div><div class="d">Parallelism and ordering, the partitioner, consumer groups, partition count, hot partitions.</div><div class="s"></div></a>
+  <a class="pcard" data-page="03-producer.html" href="03-producer.html"><div class="n">Lesson 3 · Core</div><div class="h">The producer</div><div class="d">Batching, acks, retries, idempotence, compression, the send callback.</div><div class="s"></div></a>
+  <a class="pcard" data-page="04-consumer.html" href="04-consumer.html"><div class="n">Lesson 4 · Core</div><div class="h">The consumer</div><div class="d">Poll loop, commits, at-least-once, lag, rebalances, the new group protocol (KIP-848).</div><div class="s"></div></a>
+  <a class="pcard" data-page="05-replication.html" href="05-replication.html"><div class="n">Lesson 5 · Core</div><div class="h">Replication &amp; the cluster</div><div class="d">Leaders, ISR, min.insync.replicas, high watermark, KRaft. A 3-broker lab.</div><div class="s"></div></a>
+  <a class="pcard" data-page="06-storage.html" href="06-storage.html"><div class="n">Lesson 6 · Core</div><div class="h">Storage inside a partition</div><div class="d">Segments, the index, retention, compaction, why Kafka is fast, tiered storage.</div><div class="s"></div></a>
+  <a class="pcard" data-page="07-errors.html" href="07-errors.html"><div class="n">Lesson 7 · Core</div><div class="h">Errors, retries &amp; DLQ</div><div class="d">Retry topics, dead-letter topics, poison pills, idempotent consumers, Spring traps. Review A.</div><div class="s"></div></a>
+  <a class="pcard" data-page="08-exactly-once.html" href="08-exactly-once.html"><div class="n">Lesson 8 · Ecosystem</div><div class="h">Exactly-once &amp; outbox</div><div class="d">Transactions, read_committed, where exactly-once stops, the outbox pattern.</div><div class="s"></div></a>
+  <a class="pcard" data-page="09-schemas.html" href="09-schemas.html"><div class="n">Lesson 9 · Ecosystem</div><div class="h">Schemas &amp; Schema Registry</div><div class="d">Avro / Protobuf / JSON Schema, compatibility, safe and breaking changes.</div><div class="s"></div></a>
+  <a class="pcard" data-page="10-connect-cdc.html" href="10-connect-cdc.html"><div class="n">Lesson 10 · Ecosystem</div><div class="h">Kafka Connect &amp; CDC</div><div class="d">Connectors, converters, SMTs, Debezium change data capture.</div><div class="s"></div></a>
+  <a class="pcard" data-page="11-streams.html" href="11-streams.html"><div class="n">Lesson 11 · Ecosystem</div><div class="h">Stream processing</div><div class="d">KStream vs KTable, state, windows, joins, Kafka Streams vs Flink. Review B.</div><div class="s"></div></a>
+  <a class="pcard" data-page="12-queues-choosing.html" href="12-queues-choosing.html"><div class="n">Lesson 12 · Design</div><div class="h">Queues &amp; choosing a tool</div><div class="d">Share groups (Kafka as a queue), Kafka vs RabbitMQ / SQS / Pulsar.</div><div class="s"></div></a>
+  <a class="pcard" data-page="13-patterns-design.html" href="13-patterns-design.html"><div class="n">Lesson 13 · Design</div><div class="h">Patterns &amp; system design</div><div class="d">Event sourcing, CQRS, saga, claim-check, “design X with Kafka”.</div><div class="s"></div></a>
+  <a class="pcard" data-page="14-production.html" href="14-production.html"><div class="n">Lesson 14 · Design</div><div class="h">Running it in production</div><div class="d">Metrics, sizing, security, quotas, upgrades, failure drills. Review C.</div><div class="s"></div></a>
+  <a class="pcard" data-page="15-capstone.html" href="15-capstone.html"><div class="n">Lesson 15 · Design</div><div class="h">Capstone &amp; final exam</div><div class="d">Design an order pipeline, brief the agent, review its code, final exam.</div><div class="s"></div></a>
+  <a class="pcard" data-page="glossary.html" href="glossary.html"><div class="n">Reference</div><div class="h">Glossary</div><div class="d">Every term from every lesson, with search.</div><div class="s"></div></a>
+  <a class="pcard" data-page="flashcards.html" href="flashcards.html"><div class="n">Reference</div><div class="h">Flashcards</div><div class="d">One card per memory sentence, for quick revision.</div><div class="s"></div></a>
+</div>
+
+<h2 style="margin-top:40px">Your other notes</h2>
+<div class="tablewrap"><table>
+  <thead><tr><th>File</th><th>What it is</th><th>When to open it</th></tr></thead>
+  <tbody>
+    <tr><td class="k"><a href="../kafka-notes.html">kafka-notes.html</a></td><td>Your first notes: the words, every CLI tool with its params table, cases A–D, the shop lab.</td><td>When you need the exact CLI flags.</td></tr>
+    <tr><td class="k"><code>Kafka/TODO.md</code></td><td>The tracker: one line per lesson.</td><td>To see what is next.</td></tr>
+    <tr><td class="k"><code>learning/ROADMAP.md</code></td><td>The plan for the whole course: decisions, page list, verified facts.</td><td>When you ask an agent to write the next lesson. Tell it to read this file first.</td></tr>
+    <tr><td class="k"><code>learning/research-2026.md</code></td><td>The research behind the course, with a source link for every claim.</td><td>When you want to check where a fact came from.</td></tr>
+  </tbody>
+</table></div>
+
+<div class="tip"><span class="box-t">How to ask for the next lesson</span>
+When you finish a lesson, tell the agent: <i>“I finished lesson N. Read <code>Kafka/learning/ROADMAP.md</code> and build lesson N+1.”</i>
+The roadmap has everything it needs, so it does not have to guess.</div>
+
+<div class="tip"><span class="box-t">Before a lab</span>
+Start your broker: <code>cd Kafka &amp;&amp; docker compose -f tools/docker-compose.single.yml up -d</code>. Check it with <code>docker ps</code>.</div>
+
+</main>
+</body>
+</html>
