@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<sequence name="LogRequest_Seq" trace="disable" xmlns="http://ws.apache.org/ns/synapse">
+    <log category="INFO" logMessageID="false" logFullPayload="false">
+        <message>Request received</message>
+        <property name="body" expression="json-eval($.)"/>
+        <property name="contentType" expression="$trp:Content-Type"/>
+        <property name="host" expression="$trp:Host"/>
+        <property name="userAgent" expression="$trp:User-Agent"/>
+        <property name="accept" expression="$trp:Accept"/>
+    </log>
+</sequence>

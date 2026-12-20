@@ -24,11 +24,7 @@
     </resource>
     <resource methods="POST" uri-template="/if-else">
         <inSequence>
-            <log category="INFO" logMessageID="false" logFullPayload="false">
-                <message>Request received</message>
-                <property name="body" expression="$body"/>
-                <property name="headers" expression="get-property('axis2', 'TRANSPORT_HEADERS')"/>
-            </log>
+            <sequence key="LogRequest_Seq"/>
             <call>
                 <endpoint key="wso2ServerNotAuthEP"/>
             </call>
