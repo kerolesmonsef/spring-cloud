@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3 · The message &amp; its memory</title>
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/app.js"></script>
+</head>
+<body>
+<main>
+
+  <x-eyebrow>Message &amp; memory</x-eyebrow>
+  <h1>The message, and how a flow remembers things</h1>
+  <p class="lede">Every step in lesson 2 passed <b>one thing</b> along: the <b>message</b>. You direct an agent, so the XML is the agent's job. Yours is to know <b>what WSO2 offers</b> around that message: places where a flow remembers values (<b>property</b>, <b>variable</b>), two expression styles you will <b>recognize but never write</b>, <b>Log</b> to peek without changing anything, and <b>Respond</b> or <b>Drop</b> to finish. It ends with <b>Review checkpoint A</b> for lessons 1–3.</p>
+
+  <x-goals time="about 30–40 minutes" topics="5 topics + review checkpoint A + 1 agent lab" extra="what it does, not how — recognize only">
+    <ul>
+      <li>Name the parts of a <b>message context</b>: body, transport headers, properties.</li>
+      <li>Say what a <b>property</b> does, what a <b>variable</b> does, and which one new code should prefer.</li>
+      <li><b>Recognize</b> both expression styles when you see them — you never write them.</li>
+      <li>Say what <b>Log</b> does, and what it never does.</li>
+      <li>Say what <b>Respond</b> and <b>Drop</b> do at the end of a flow.</li>
+      <li>Pass a short mixed review of lessons 1–3.</li>
+    </ul>
+  </x-goals>
+
+  <figure class="fig">
+    <svg viewBox="0 0 740 260" role="img" aria-label="Inside the message context: body, transport headers, properties and variables, read by legacy and new expressions">
+      <defs><marker id="c1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0,0L10,5L0,10z"/></marker></defs>
+      <rect class="bx" x="10" y="10" width="720" height="240" rx="14"/>
+      <text class="tx" x="26" y="34">Message context — the one envelope carried through every sequence</text>
+
+      <rect class="bx-blue" x="26" y="50" width="210" height="68" rx="10"/>
+      <text class="tx" x="40" y="74">Body / payload</text>
+      <text class="ts" x="40" y="94">the current JSON or XML</text>
+      <text class="ts" x="40" y="108">${payload}  ·  $body</text>
+
+      <rect class="bx-amber" x="252" y="50" width="220" height="68" rx="10"/>
+      <text class="tx" x="266" y="74">Transport headers</text>
+      <text class="ts" x="266" y="94">HTTP headers in and out</text>
+      <text class="ts" x="266" y="108">$trp:Accept  ·  ${headers.Accept}</text>
+
+      <rect class="bx-green" x="488" y="50" width="226" height="68" rx="10"/>
+      <text class="tx" x="502" y="74">Properties</text>
+      <text class="ts" x="502" y="94">named notes attached to the message</text>
+      <text class="ts" x="502" y="108">$ctx:NAME  ·  ${props.synapse.NAME}</text>
+
+      <rect class="bx" x="26" y="140" width="330" height="80" rx="10"/>
+      <text class="tx" x="40" y="164">Variables (MI 4.4+)</text>
+      <text class="ts" x="40" y="184">separate typed values used by the mediation flow</text>
+      <text class="ts" x="40" y="202">${vars.total}  ·  the modern place for data</text>
+
+      <rect class="bx" x="374" y="140" width="340" height="80" rx="10"/>
+      <text class="tx" x="388" y="164">Expressions — two styles, same message</text>
+      <text class="ts" x="388" y="184">Legacy:  $ctx:NAME · $trp:Header · get-property() · json-eval()</text>
+      <text class="ts" x="388" y="202">New:     ${payload.field} · ${vars.x} · ${props.synapse.x}</text>
+    </svg>
+    <figcaption>The message context is the envelope every mediator reads and writes. Expressions are just ways to point inside it.</figcaption>
+  </figure>
+
+  <!-- ============================================================ -->
+  <x-topic id="t1" n="3.1" title="The message context: one envelope for the whole flow">
+    <x-step>The idea</x-step>
+    <p>Every request that enters MI becomes one <b>message context</b> — an envelope that travels down the steps of a sequence.
+      Every mediator reads and writes that same envelope, so a value stored early is still there late in the flow. Three parts matter every day:</p>
+    <ul>
+      <li><b>Body</b> (payload): the JSON or XML being processed.</li>
+      <li><b>Transport headers</b>: the HTTP headers on the outside, such as <code>Content-Type</code> or a correlation id header.</li>
+      <li><b>Properties</b>: named values stored <i>on</i> the message so later steps can use them.</li>
+    </ul>
+
+    <x-analogy>A courier envelope. The <b>body</b> is the letter inside. The <b>headers</b> are the labels written on the outside. The <b>properties</b> are sticky notes you put inside the envelope so the next clerk remembers “this is a priority customer”.</x-analogy>
+
+    <x-step>What WSO2 gives you</x-step>
+    <ul>
+      <li><b>One envelope shared by every mediator.</b> Log, Payload, Filter, Call and Respond all read and write the same message — nothing gets lost between steps.</li>
+      <li><b>Automatic values.</b> MI fills in useful things without you asking: the response status <code>HTTP_SC</code>, and <code>ERROR_MESSAGE</code> / <code>ERROR_CODE</code> when a fault happens.</li>
+      <li><b>A stored value stays inside the flow</b> until you deliberately push it out — a property can go out as an HTTP header, or set the response status. The agent picks the mechanism; you just need to know it is possible.</li>
+    </ul>
+
+    <x-atwork>The company project reads the incoming <code>x-foo-correlation-id</code> header and stores it as a property <code>CORRELATION_ID</code> that later steps log. One write, many reads, same envelope.</x-atwork>
+
+    <x-snip title="Recognize-only: store a header value, then log it">
+<pre>&lt;property name="CORRELATION_ID" expression="$trp:x-foo-correlation-id" scope="default"/&gt;
+&lt;log category="INFO"&gt;
+  &lt;property name="CORRELATION_ID" expression="$ctx:CORRELATION_ID"/&gt;
+&lt;/log&gt;</pre>
+    </x-snip>
+
+    <x-remember>Body = the letter. Headers = labels outside. Properties = sticky notes inside the envelope.</x-remember>
+
+    <x-quiz>
+      <x-q><x-ask>A caller sends a JSON body plus an <code>x-foo-correlation-id</code> header. Which part of the message holds each?</x-ask>
+        The JSON is the <b>body</b>. The header is a <b>transport header</b> on the outside of the envelope.</x-q>
+      <x-q><x-ask>Why can a Log step near the end of a sequence print a value that a Property step stored near the start?</x-ask>
+        Both work on the same message context for that request. Stored values travel with the envelope.</x-q>
+    </x-quiz>
+  </x-topic>
+
+  <!-- ============================================================ -->
+  <x-topic id="t2" n="3.2" title="Property and variable: how a flow remembers a value">
+    <x-step>The idea</x-step>
+    <p>MI offers two places where a flow can remember a value for later steps:</p>
+    <ul>
+      <li><b>Property</b> — the classic way. A named value stored on the message. Every older project uses it.</li>
+      <li><b>Variable</b> — added in MI 4.4.0, and the recommended way to store <b>data</b> the flow needs later.</li>
+    </ul>
+    <x-warn title="The one modern rule">
+      Since MI 4.4.0 WSO2 recommends: <b>variables for data</b> you will use later, <b>properties for settings</b> (headers, status codes, mediator configuration). Older projects store data in properties too — recognize that pattern when maintaining them.
+    </x-warn>
+    <p>You will see <code>scope="…"</code> on properties. It only says where the value lives: <code>default</code> = inside the flow, <code>transport</code> = out as an HTTP header, <code>axis2</code> = the protocol layer, where the response status <code>HTTP_SC</code> is set. The agent chooses the scope; you only need to read it.</p>
+
+    <x-step>What WSO2 gives you</x-step>
+    <ul>
+      <li><b>Store once, use anywhere in the flow.</b> Set a value in one step, read it in any later step or named sequence.</li>
+      <li><b>Errors are stored for you.</b> In a fault sequence, <code>ERROR_MESSAGE</code>, <code>ERROR_CODE</code> and <code>ERROR_DETAIL</code> are already there — a fault log just prints them.</li>
+      <li><b>Variables are typed</b> (STRING, INTEGER, BOOLEAN, JSON, XML and more), so later steps can calculate with them.</li>
+    </ul>
+
+    <x-atwork>The company project stores data in default-scope properties (<code>CORRELATION_ID</code>, <code>ni.envProfile</code>, <code>msgType</code>) and sets <code>HTTP_SC</code> in axis2 scope to answer 400 or 500. That is the legacy pattern — recognize it. For new MI 4.4+ work, prefer variables for data.</x-atwork>
+
+    <x-snip title="Recognize-only: a property, a variable, a status code">
+<pre>&lt;property name="CORRELATION_ID" value="123" scope="default"/&gt;
+&lt;variable name="total" expression="${payload.amount * 2}" type="INTEGER"/&gt;
+&lt;property name="HTTP_SC" value="500" scope="axis2"/&gt;</pre>
+    </x-snip>
+
+    <x-remember>Property = the classic note stored on the message. Variable = the newer, recommended place for data the flow needs later.</x-remember>
+
+    <x-quiz>
+      <x-q><x-ask>In company code you see <code>&lt;property name="HTTP_SC" value="500" scope="axis2"/&gt;</code>. What just happened?</x-ask>
+        The response status code was set to 500. Status travels as a property — you only needed to recognize it.</x-q>
+      <x-q><x-ask>An agent is writing a <b>new</b> flow and needs to keep a value for later steps. What should it use, per current WSO2 guidance?</x-ask>
+        A <b>variable</b> (MI 4.4+). Properties stay for settings like headers and status codes.</x-q>
+    </x-quiz>
+  </x-topic>
+
+  <!-- ============================================================ -->
+  <x-topic id="t3" n="3.3" title="Expressions: how a step points inside the envelope">
+    <x-step>The idea</x-step>
+    <p>An <b>expression</b> tells a mediator where to get a value — the body, a header, a stored property or a variable. You never write expressions; the agent does. You <b>recognize the two styles</b>:</p>
+    <ul>
+      <li><b>Legacy style</b> — what the company project uses everywhere: <code>$ctx:NAME</code> (a property), <code>$trp:Name</code> (a header), <code>get-property('NAME')</code>, <code>json-eval($.field)</code> (the body).</li>
+      <li><b>New style</b> (MI 4.4+) — one prefix per place: <code>${payload.field}</code>, <code>${vars.x}</code>, <code>${headers.Name}</code>.</li>
+    </ul>
+
+    <x-analogy>Two ways to tell a clerk where to look in a filing cabinet. The legacy style is a set of separate labels: “drawer C”, “tray T”. The new <code>${…}</code> style is one short sentence: “take <code>amount</code> from the payload”. Both read the same cabinet.</x-analogy>
+
+    <x-step>What WSO2 gives you</x-step>
+    <ul>
+      <li><b>Both styles work.</b> Old projects keep the legacy style; new projects prefer <code>${…}</code>. Read both and you can follow any repo.</li>
+      <li><b>The new style can calculate while it reads</b> — <code>${payload.amount * 2}</code> — so fewer steps are needed.</li>
+    </ul>
+    <x-warn title="One thing not to confuse when reviewing a diff">
+      <code>${payload.msg}</code> reads the <b>body</b>. A stored property is <code>$ctx:msg</code> (legacy) or <code>${props.synapse.msg}</code> (new). Check that an agent pointed at the right place.
+    </x-warn>
+
+    <x-atwork>Company code is 100% legacy style (<code>$ctx:</code>, <code>$trp:</code>, <code>get-property()</code>, <code>json-eval()</code>). Your practice project <code>QuiskStartWso2</code> uses the new <code>${…}</code> style. You will genuinely meet both.</x-atwork>
+
+    <x-snip title="Recognize-only: the same idea, old style and new style">
+<pre>&lt;!-- legacy, like the company repo --&gt;
+&lt;property name="body" expression="json-eval($)"/&gt;
+
+&lt;!-- new, like your practice repo --&gt;
+&lt;message&gt;amount = ${payload.amount}, doubled = ${vars.total}&lt;/message&gt;</pre>
+    </x-snip>
+
+    <x-remember>Old style: $ctx:, $trp:, get-property(), json-eval(). New style: ${payload.x}, ${vars.x}. Recognize both — the agent writes them.</x-remember>
+
+    <x-quiz>
+      <x-q><x-ask>In company code you read <code>$ctx:CORRELATION_ID</code>. What is it pointing at?</x-ask>
+        A <b>stored property</b> named CORRELATION_ID — the sticky note, not the body and not a header.</x-q>
+      <x-q><x-ask>An agent writes <code>${payload.CORRELATION_ID}</code> to read that same property. What is wrong?</x-ask>
+        <code>payload</code> points at the <b>body</b>. The property is not in the body — the expression comes back empty.</x-q>
+    </x-quiz>
+  </x-topic>
+
+  <!-- ============================================================ -->
+  <x-topic id="t4" n="3.4" title="Log: peek at the flow without changing it">
+    <x-step>The idea</x-step>
+    <p>The <b>Log mediator</b> writes a line to the MI log. It never changes the body, the headers or the properties. It answers questions like
+      “did the flow reach this branch?”, “what value is stored right now?”, “why did it fail?”. It is the MI version of a print statement.</p>
+
+    <x-analogy>A security camera at a door: it records who came through and what they carried, but it stops no one and changes nothing.</x-analogy>
+
+    <x-step>What WSO2 gives you</x-step>
+    <ul>
+      <li><b>Levels.</b> <code>INFO</code> for normal flow, <code>TRACE</code> / <code>DEBUG</code> when hunting, <code>WARN</code> / <code>ERROR</code> in faults. You choose the level; the agent writes the line.</li>
+      <li><b>Faults explain themselves.</b> In a fault sequence <code>ERROR_MESSAGE</code> and <code>ERROR_CODE</code> are already stored — the fault log just prints them.</li>
+      <li><b>Free to sprinkle.</b> Because Log changes nothing, you can ask an agent to add log lines anywhere without fear.</li>
+    </ul>
+
+    <x-atwork>Every company request logs an INBOUND line and an OUTBOUND line carrying the correlation id, so a failed request can be traced end to end by that one id.</x-atwork>
+
+    <x-snip title="Recognize-only: a normal log and a fault log">
+<pre>&lt;log category="INFO"&gt;
+  &lt;property name="body" expression="$body"/&gt;
+&lt;/log&gt;
+&lt;log category="ERROR"&gt;
+  &lt;property name="errorMessage" expression="get-property('ERROR_MESSAGE')"/&gt;
+&lt;/log&gt;</pre>
+    </x-snip>
+
+    <x-remember>Log = peek without changing. INFO for normal, ERROR for faults — and fault details are already stored for you.</x-remember>
+
+    <x-quiz>
+      <x-q><x-ask>Does a Log step between Call and Respond change what the caller receives?</x-ask>
+        No. Log writes a log line only; the message is untouched.</x-q>
+      <x-q><x-ask>The backend is down and the flow jumps to the fault sequence. What should the fault log print, and where does it come from?</x-ask>
+        <code>ERROR_MESSAGE</code> and <code>ERROR_CODE</code>, with category <code>ERROR</code> — MI stored them automatically; the log just shows them.</x-q>
+    </x-quiz>
+  </x-topic>
+
+  <!-- ============================================================ -->
+  <x-topic id="t5" n="3.5" title="Respond and Drop: ending the flow">
+    <x-step>The idea</x-step>
+    <p>Two mediators end a flow:</p>
+    <ul>
+      <li><b><code>&lt;respond/&gt;</code></b> — send the current message back to the caller and stop. Whatever the body and status are at that moment is the answer.</li>
+      <li><b><code>&lt;drop/&gt;</code></b> — stop and discard the message, so no answer goes back with the current payload (docs' example: an HTTP inSequence answers <b>202 Accepted</b>).</li>
+    </ul>
+
+    <x-analogy><b>Respond</b> is handing the finished parcel back across the counter: here is your answer, we are done. <b>Drop</b> is letting the parcel fall into the “no answer” bin.</x-analogy>
+
+    <x-step>What WSO2 gives you</x-step>
+    <ul>
+      <li><b>Early exit inside a branch.</b> Put respond at the end of a filter branch; later steps stay in the file but do not run for that branch.</li>
+      <li><b>Control the status.</b> Set <code>HTTP_SC</code> before responding when the answer should be 400 or 500 — the company does this on every fault.</li>
+    </ul>
+    <x-warn title="Nothing after them runs">
+      Any step placed after <code>respond</code> or <code>drop</code> never executes. An agent adding a log “after the respond” is a classic review catch.
+    </x-warn>
+
+    <x-atwork>Every company flow, normal and fault, ends with <code>&lt;respond/&gt;</code> — the repo has no <code>&lt;drop/&gt;</code> at all. The ending pattern to recognize: build the JSON, set the status, log, respond.</x-atwork>
+
+    <x-snip title="Recognize-only: the two endings">
+<pre>&lt;payloadFactory media-type="json"&gt;…error JSON…&lt;/payloadFactory&gt;
+&lt;property name="HTTP_SC" value="500" scope="axis2"/&gt;
+&lt;respond/&gt;
+
+&lt;!-- or, to stop without answering: --&gt;
+&lt;drop/&gt;</pre>
+    </x-snip>
+
+    <x-remember>Respond = answer the caller and stop. Drop = stop with no answer. Nothing placed after either ever runs.</x-remember>
+
+    <x-quiz>
+      <x-q><x-ask>An agent adds a log after <code>&lt;respond/&gt;</code> “to log the response on the way out”. What is wrong?</x-ask>
+        Nothing after respond runs. The log must go before it.</x-q>
+      <x-q><x-ask>How does the company fault sequence answer a 500?</x-ask>
+        Build the error JSON, set <code>HTTP_SC</code> to 500, log, then <code>&lt;respond/&gt;</code>.</x-q>
+    </x-quiz>
+  </x-topic>
+
+  <!-- ============================================================ -->
+  <x-topic id="review" n="A" title="Review checkpoint A — lessons 1–3" got="I passed review checkpoint A">
+    <x-step>Check yourself</x-step>
+    <p>You have finished the orientation part of the course: the big picture (lesson 1), the building blocks (lesson 2), and the message and its memory (lesson 3).
+      Answer without reopening the pages first. If one surprises you, open the lesson named in the answer.</p>
+
+    <x-quiz title="Mixed quiz — pages 1–3">
+      <x-q><x-ask>Name the <b>six jobs</b> of an integration in order.</x-ask>
+        Check → Translate request → Add headers → Call → Translate answer → Log. (Lesson 1.)</x-q>
+      <x-q><x-ask>A request goes to <code>POST http://localhost:8290/hello2/if-else</code>. Which part is the API context and which is the resource?</x-ask>
+        Context: <code>/hello2</code>. Resource: method <code>POST</code> + URI template <code>/if-else</code>. (Lesson 2.)</x-q>
+      <x-q><x-ask>Which sequence runs when the backend times out?</x-ask>
+        The resource's <b>fault sequence</b> — a separate flow inside the same API XML. (Lesson 2.)</x-q>
+      <x-q><x-ask>You read <code>$ctx:CORRELATION_ID</code> in a company log line. What is being printed, and where did it come from?</x-ask>
+        A <b>stored property</b> — a value the flow saved earlier, most likely copied from the incoming correlation id header. (Lesson 3.)</x-q>
+      <x-q><x-ask>To answer a caller with a 400 error JSON, what must exist before <code>respond</code>?</x-ask>
+        The error JSON built in the body, and the status set with an <code>HTTP_SC</code> property. The agent writes both. (Lesson 3.)</x-q>
+      <x-q><x-ask>An agent adds a step after <code>&lt;respond/&gt;</code>. What must you tell it?</x-ask>
+        Nothing after respond runs — move the step before it. (Lesson 3.)</x-q>
+      <x-q><x-ask>What is the difference between the <b>CAR</b> and the server's <code>deployment.toml</code> / truststore?</x-ask>
+        The CAR packs the project's artifacts (APIs, sequences, endpoints) into one deployable file. <code>deployment.toml</code>, certificates and environment settings belong to the MI server, not the CAR. (Lesson 2.)</x-q>
+    </x-quiz>
+    <x-remember>If a question felt shaky, reopen that lesson's topic before moving to lesson 4.</x-remember>
+  </x-topic>
+
+  <!-- ============================================================ -->
+  <x-topic id="lab" n="🧪" title="Agent lab 3: give a flow variables, a status property and a log">
+    <x-lab>Ask an agent to add a small new API <code>LearnMessage</code> that reads two fields from the request body, stores the data as variables, sets the HTTP response status as an Axis2 property,
+      logs the values, and returns a small JSON answer. This demonstrates the modern recommendation: Variables for data, Properties for mediation settings.</x-lab>
+
+    <h3>Step 1: give this prompt to your agent</h3>
+    <x-prompt>In the WSO2 MI project QuiskStartWso2 (src/main/wso2mi/artifacts/):
+      1. Create a new API LearnMessage in artifacts/apis/LearnMessage.xml with context /learn-message and one POST / resource.
+      2. In its inSequence:
+      - Read name and amount from the incoming JSON body.
+      - Store name in a Variable mediator called customer with type STRING, using ${payload.name}.
+      - Store amount * 2 in a Variable mediator called doubled with type INTEGER, using ${payload.amount * 2}.
+      - Set the HTTP response status to 200 with a Property mediator named HTTP_SC in axis2 scope.
+      - Add a Log mediator (category INFO, logMessageID false, logFullPayload false) whose message includes ${vars.customer} and ${vars.doubled}.
+      - Build a JSON response with Payload: {"customer":"${vars.customer}","doubled":${vars.doubled}}
+      - Call respond.
+      3. Add a faultSequence that logs ERROR_MESSAGE with category ERROR, sets HTTP_SC to 500 in axis2 scope, returns {"error":"request failed"} as JSON, and responds.
+      4. Do not change any existing API, sequence or endpoint. Build with ./mvnw clean install and tell me if it passed and the name of the .car in target/.
+      Then show me the new file and the diff.</x-prompt>
+
+    <h3>Step 2: look at it in the diagram</h3>
+    <p>Open <code>LearnMessage</code> and its <code>POST /</code> resource in the diagram. The in sequence should show, in order: two Variable mediators (<code>customer</code> and <code>doubled</code>), a Property mediator for <code>HTTP_SC</code> in <code>axis2</code> scope, a Log mediator, a Payload mediator and Respond. Open the resource's fault sequence separately to inspect its error-handling steps.</p>
+
+    <h3>Step 3: run it</h3>
+    <pre># Build and deploy the MI project from the WSO2 MI for VS Code extension.
+# Start/run the Micro Integrator runtime from VS Code, then:
+curl -i -X POST http://localhost:8290/learn-message -H 'Content-Type: application/json' -d '{"name":"Keroles","amount":21}'</pre>
+    <p>Expected answer: <code>{"customer":"Keroles","doubled":42}</code>. In the MI console the log line should include the customer value and doubled value.
+      Try changing <code>amount</code> to <code>5</code> and confirm you get <code>10</code>.</p>
+
+    <h3>Step 4: verify</h3>
+    <x-check>
+      <li>A new file exists at <code>src/main/wso2mi/artifacts/apis/LearnMessage.xml</code>; no existing API/sequence/endpoint was modified.</li>
+      <li>The API context is <code>/learn-message</code> with one <code>POST /</code> resource.</li>
+      <li><code>customer</code> and <code>doubled</code> are <code>&lt;variable&gt;</code> values with types <code>STRING</code> and <code>INTEGER</code>.</li>
+      <li><code>HTTP_SC</code> is set with a Property mediator in <code>axis2</code> scope, and the log uses <code>category="INFO"</code>.</li>
+      <li>The build passed and the CAR is <code>target/QuiskStartWso2_1.0.0.car</code>.</li>
+      <li>The curl returns <code>{"customer":"Keroles","doubled":42}</code>.</li>
+      <li>The fault sequence logs <code>ERROR_MESSAGE</code>, sets <code>HTTP_SC</code> to 500 in axis2 scope, and responds with <code>{"error":"request failed"}</code>.</li>
+    </x-check>
+
+    <x-q kind="ref"><x-ask>Reference answer (open after you try)</x-ask>
+      <p>The API is a normal <code>&lt;api context="/learn-message" name="LearnMessage"&gt;</code> with one <code>POST /</code> resource. Its in sequence uses two Variable mediators:
+        <code>&lt;variable name="customer" expression="${payload.name}" type="STRING"/&gt;</code> and
+        <code>&lt;variable name="doubled" expression="${payload.amount * 2}" type="INTEGER"/&gt;</code>.
+        It sets <code>HTTP_SC</code> to 200 in <code>axis2</code> scope, logs the variables, builds the response using <code>${vars.customer}</code> and <code>${vars.doubled}</code>, then calls <code>&lt;respond/&gt;</code>.</p>
+      <p>Red flags in the agent's work: it stored ordinary request data in default-scope Properties instead of Variables; it tried to read a variable as <code>${props.synapse.customer}</code> instead of <code>${vars.customer}</code>;
+        it put a Log after <code>respond</code>; it changed existing files; or the fault sequence forgot <code>scope="axis2"</code> on <code>HTTP_SC</code>.</p>
+    </x-q>
+  </x-topic>
+
+  <x-recap next="<b>Next lesson:</b> the first two jobs. How a flow checks the request (Validate, If Else, Switch) and translates it (Payload, Enrich, Data Mapper and friends). When you're done here, tell the agent: <i>“I finished lesson 3. Read learning/ROADMAP.md and learning/AGENTS.md and build lesson 4.”</i>">
+    <x-row k="Message context">One envelope per request — body, transport headers, properties — shared by every mediator in the flow.</x-row>
+    <x-row k="Property vs variable">Property = the classic stored note (settings, headers, status). Variable = the newer, recommended place for data (MI 4.4+).</x-row>
+    <x-row k="Scopes">You will read <code>scope=…</code> on properties: default = flow, transport = HTTP header, axis2 = status. The agent picks it; you just recognize it.</x-row>
+    <x-row k="Expressions">Legacy <code>$ctx:</code>, <code>$trp:</code>, <code>get-property()</code>, <code>json-eval()</code> (company) · new <code>${payload.x}</code>, <code>${vars.x}</code> (practice repos). Recognize both — never write them.</x-row>
+    <x-row k="Log">Peek without changing. INFO for normal, ERROR for faults; fault details are stored for you.</x-row>
+    <x-row k="Respond / Drop">Respond answers and stops; Drop stops without an answer (docs: 202). Nothing after either runs.</x-row>
+  </x-recap>
+
+  <x-sources>
+    <li>Property mediator (and the recommendation to use Variables for data): <a href="https://mi.docs.wso2.com/en/latest/reference/mediators/property-mediator/">WSO2 MI · Property mediator</a></li>
+    <li>Variable mediator (MI 4.4+): <a href="https://github.com/wso2/docs-mi/blob/main/en/docs/reference/mediators/variable-mediator.md">docs-mi · Variable mediator</a></li>
+    <li>Synapse Expressions: <a href="https://github.com/wso2/docs-mi/blob/main/en/docs/reference/synapse-properties/synapse-expressions.md">docs-mi · Synapse Expressions</a> · Legacy: <a href="https://github.com/wso2/docs-mi/blob/main/en/docs/reference/synapse-properties/expressions.md">docs-mi · Legacy Expressions</a></li>
+    <li>Log mediator: <a href="https://github.com/wso2/docs-mi/blob/main/en/docs/reference/mediators/log-mediator.md">docs-mi · Log mediator</a> · Respond: <a href="https://github.com/wso2/docs-mi/blob/main/en/docs/reference/mediators/respond-mediator.md">docs-mi · Respond</a> · Drop: <a href="https://mi.docs.wso2.com/en/4.6.0/reference/mediators/drop-mediator/">WSO2 MI · Drop</a></li>
+    <li>Company facts: <code>ni-vcn-wso2-integration</code> artifacts + <a href="../foo-wso2-notes.html">foo-wso2-notes.html</a> · Practice project: <code>QuiskStartWso2/src/main/wso2mi/artifacts/apis/</code></li>
+  </x-sources>
+
+</main>
+</body>
+</html>
