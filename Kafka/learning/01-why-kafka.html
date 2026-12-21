@@ -1,192 +1,248 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>1 · Why Kafka: the log</title>
-<link rel="stylesheet" href="assets/style.css">
-<script src="assets/app.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>1 · Why Kafka: the log</title>
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/app.js"></script>
 </head>
 <body>
 <main>
 
-<p class="eyebrow">Lesson 1 of 15 · Core</p>
-<h1>Why Kafka: one shared log</h1>
-<p class="lede">You already know the words (topic, offset, consumer…) from week 1. This lesson puts them on <b>one map</b> and adds the <b>why</b>.
-Everything else in the course is built on one idea: <b>Kafka is an append-only log that many programs write to and read from, each at its own speed.</b></p>
+  <p class="eyebrow">Lesson 1 of 15 · Core</p>
+  <h1>Why Kafka: one shared log</h1>
+  <p class="lede">You already know the words (topic, offset, consumer…) from week 1. This lesson puts them on <b>one map</b> and adds the <b>why</b>.
+    Everything else in the course is built on one idea: <b>Kafka is an append-only log that many programs write to and read from, each at its own speed.</b></p>
 
-<div class="goals">
-  <span class="box-t" style="color:var(--blue)">By the end of this lesson you can</span>
-  <ul>
-    <li>Explain the problem Kafka solves, and when a plain REST call is the better choice.</li>
-    <li>Describe the <b>log</b>: append-only, numbered by <b>offset</b>, never changed.</li>
-    <li>Name the four parts (<span class="w-broker">broker</span>, <span class="w-topic">topic</span>, <span class="w-producer">producer</span>, <span class="w-consumer">consumer</span>) and spot them in code in four languages.</li>
-    <li>Say why reading does not delete, and what <b>retention</b> does instead.</li>
-    <li>Tell an <b>event</b> from a <b>command</b>, and list what Kafka is <b>not</b> for.</li>
-    <li>Know how you will work: <b>CLI to see, code to read, agent to build</b>, and which libraries are current in 2026.</li>
-  </ul>
-  <div class="meta"><span>⏱ about 60 minutes</span><span>🧩 6 topics + 1 lab</span><span>🔁 mostly review + the “why”</span></div>
-</div>
+  <div class="goals">
+    <span class="box-t" style="color:var(--blue)">By the end of this lesson you can</span>
+    <ul>
+      <li>Explain the problem Kafka solves, and when a plain REST call is the better choice.</li>
+      <li>Describe the <b>log</b>: append-only, numbered by <b>offset</b>, never changed.</li>
+      <li>Name the four parts (<span class="w-broker">broker</span>, <span class="w-topic">topic</span>, <span class="w-producer">producer</span>, <span class="w-consumer">consumer</span>) and spot them in code in four languages.</li>
+      <li>Say why reading does not delete, and what <b>retention</b> does instead.</li>
+      <li>Tell an <b>event</b> from a <b>command</b>, and list what Kafka is <b>not</b> for.</li>
+      <li>Know how you will work: <b>CLI to see, code to read, agent to build</b>, and which libraries are current in 2026.</li>
+    </ul>
+    <div class="meta"><span>⏱ about 60 minutes</span><span>🧩 6 topics + 1 lab</span><span>🔁 mostly review + the “why”</span></div>
+  </div>
 
-<!-- ============================================================ -->
-<section class="topic" id="t1">
-<h2><span class="num">1.1</span>The problem: who tells whom?</h2>
+  <!-- ============================================================ -->
+  <section class="topic" id="t1">
+    <h2><span class="num">1.1</span>The problem: who tells whom?</h2>
 
-<span class="step">The idea</span>
-<p>A shop has an <b>Order service</b>. When an order is created, three other services must know: <b>Email</b> (send “thank you”), <b>Warehouse</b> (pack it), <b>Invoice</b> (make a PDF).</p>
-<p>The simple way is <b>direct calls</b>: the Order service calls Email, then Warehouse, then Invoice over HTTP. It works on day one. Then the problems start:</p>
-<ul>
-  <li>Email is down for 2 minutes → the order call fails, or the email is lost.</li>
-  <li>A fourth service (Analytics) wants orders too → you change the Order service again.</li>
-  <li>Invoice is slow → the customer waits for the invoice before they see “order placed”.</li>
-</ul>
-<p>The Order service knows too much. It must know <b>who</b> cares, <b>where</b> they live and <b>whether they are up</b>.</p>
-<p>Kafka flips it. The Order service writes the news <b>once</b> into Kafka: “order 42 created”. Each other service <b>reads</b> it from Kafka <b>when it is ready</b>.
-The Order service does not know who reads. New readers can join any time without anyone changing the Order service.</p>
+    <span class="step">The idea</span>
+    <p>A shop has an <b>Order service</b>. When an order is created, three other services must know: <b>Email</b> (send “thank you”), <b>Warehouse</b> (pack it), <b>Invoice</b> (make a PDF).</p>
+    <p>The simple way is <b>direct calls</b>: the Order service calls Email, then Warehouse, then Invoice over HTTP. It works on day one. Then the problems start:</p>
+    <ul>
+      <li>Email is down for 2 minutes → the order call fails, or the email is lost.</li>
+      <li>A fourth service (Analytics) wants orders too → you change the Order service again.</li>
+      <li>Invoice is slow → the customer waits for the invoice before they see “order placed”.</li>
+    </ul>
+    <p>The Order service knows too much. It must know <b>who</b> cares, <b>where</b> they live and <b>whether they are up</b>.</p>
+    <p>Kafka flips it. The Order service writes the news <b>once</b> into Kafka: “order 42 created”. Each other service <b>reads</b> it from Kafka <b>when it is ready</b>.
+      The Order service does not know who reads. New readers can join any time without anyone changing the Order service.</p>
 
-<figure class="fig">
-<svg viewBox="0 0 720 220" role="img" aria-label="Direct calls: Order service calls three services. With Kafka: Order service writes once to Kafka and three services read from it">
-  <defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0,0L10,5L0,10z"/></marker></defs>
-  <text class="tx" x="160" y="20" text-anchor="middle">Direct calls</text>
-  <rect class="bx" x="20" y="88" width="100" height="36" rx="8"/><text class="tx" x="70" y="111" text-anchor="middle">Order</text>
-  <rect class="bx" x="210" y="40" width="100" height="30" rx="8"/><text class="ts" x="260" y="60" text-anchor="middle">Email</text>
-  <rect class="bx" x="210" y="92" width="100" height="30" rx="8"/><text class="ts" x="260" y="112" text-anchor="middle">Warehouse</text>
-  <rect class="bx" x="210" y="144" width="100" height="30" rx="8"/><text class="ts" x="260" y="164" text-anchor="middle">Invoice</text>
-  <path class="ln" d="M120,100 L210,56" marker-end="url(#a1)"/><path class="ln" d="M120,106 L210,107" marker-end="url(#a1)"/><path class="ln" d="M120,112 L210,158" marker-end="url(#a1)"/>
-  <text class="ts" x="160" y="205" text-anchor="middle">Order must know everyone, and wait for everyone</text>
+    <figure class="fig">
+      <svg viewBox="0 0 720 220" role="img" aria-label="Direct calls: Order service calls three services. With Kafka: Order service writes once to Kafka and three services read from it">
+        <defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0,0L10,5L0,10z"/></marker></defs>
+        <text class="tx" x="160" y="20" text-anchor="middle">Direct calls</text>
+        <rect class="bx" x="20" y="88" width="100" height="36" rx="8"/><text class="tx" x="70" y="111" text-anchor="middle">Order</text>
+        <rect class="bx" x="210" y="40" width="100" height="30" rx="8"/><text class="ts" x="260" y="60" text-anchor="middle">Email</text>
+        <rect class="bx" x="210" y="92" width="100" height="30" rx="8"/><text class="ts" x="260" y="112" text-anchor="middle">Warehouse</text>
+        <rect class="bx" x="210" y="144" width="100" height="30" rx="8"/><text class="ts" x="260" y="164" text-anchor="middle">Invoice</text>
+        <path class="ln" d="M120,100 L210,56" marker-end="url(#a1)"/><path class="ln" d="M120,106 L210,107" marker-end="url(#a1)"/><path class="ln" d="M120,112 L210,158" marker-end="url(#a1)"/>
+        <text class="ts" x="160" y="205" text-anchor="middle">Order must know everyone, and wait for everyone</text>
 
-  <text class="tx" x="540" y="20" text-anchor="middle">With Kafka</text>
-  <rect class="bx" x="380" y="88" width="90" height="36" rx="8"/><text class="tx" x="425" y="111" text-anchor="middle">Order</text>
-  <rect class="bx-amber" x="500" y="76" width="90" height="60" rx="10"/><text class="tx" x="545" y="102" text-anchor="middle">Kafka</text><text class="ts" x="545" y="120" text-anchor="middle">topic orders</text>
-  <rect class="bx" x="615" y="40" width="95" height="30" rx="8"/><text class="ts" x="662" y="60" text-anchor="middle">Email</text>
-  <rect class="bx" x="615" y="92" width="95" height="30" rx="8"/><text class="ts" x="662" y="112" text-anchor="middle">Warehouse</text>
-  <rect class="bx" x="615" y="144" width="95" height="30" rx="8"/><text class="ts" x="662" y="164" text-anchor="middle">Invoice</text>
-  <path class="ln" d="M470,106 L500,106" marker-end="url(#a1)"/>
-  <path class="ln" d="M615,55 L590,92" marker-end="url(#a1)"/><path class="ln" d="M615,107 L590,107" marker-end="url(#a1)"/><path class="ln" d="M615,159 L590,122" marker-end="url(#a1)"/>
-  <text class="ts" x="545" y="205" text-anchor="middle">Order writes once; readers pull when ready</text>
-</svg>
-<figcaption>Arrows into Kafka on the right point from the readers: consumers <b>pull</b>, Kafka never pushes.</figcaption>
-</figure>
+        <text class="tx" x="540" y="20" text-anchor="middle">With Kafka</text>
+        <rect class="bx" x="380" y="88" width="90" height="36" rx="8"/><text class="tx" x="425" y="111" text-anchor="middle">Order</text>
+        <rect class="bx-amber" x="500" y="76" width="90" height="60" rx="10"/><text class="tx" x="545" y="102" text-anchor="middle">Kafka</text><text class="ts" x="545" y="120" text-anchor="middle">topic orders</text>
+        <rect class="bx" x="615" y="40" width="95" height="30" rx="8"/><text class="ts" x="662" y="60" text-anchor="middle">Email</text>
+        <rect class="bx" x="615" y="92" width="95" height="30" rx="8"/><text class="ts" x="662" y="112" text-anchor="middle">Warehouse</text>
+        <rect class="bx" x="615" y="144" width="95" height="30" rx="8"/><text class="ts" x="662" y="164" text-anchor="middle">Invoice</text>
+        <path class="ln" d="M470,106 L500,106" marker-end="url(#a1)"/>
+        <path class="ln" d="M615,55 L590,92" marker-end="url(#a1)"/><path class="ln" d="M615,107 L590,107" marker-end="url(#a1)"/><path class="ln" d="M615,159 L590,122" marker-end="url(#a1)"/>
+        <text class="ts" x="545" y="205" text-anchor="middle">Order writes once; readers pull when ready</text>
+      </svg>
+      <figcaption>Arrows into Kafka on the right point from the readers: consumers <b>pull</b>, Kafka never pushes.</figcaption>
+    </figure>
 
-<div class="analogy"><span class="box-t">Analogy</span>
-Direct calls are <b>phoning</b> every colleague to tell them the news. Kafka is a <b>notice board</b> in the office: you pin the note once,
-and everyone reads it when they pass by. If someone is on holiday, the note is still there when they come back.</div>
+    <figure class="fig">
+      <svg viewBox="0 0 720 180" role="img" aria-label="Producer publishes an event once; independent consumers read it at their own pace">
+        <defs><marker id="extraDecoupleArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker></defs>
+        <rect class="bx" x="20" y="62" width="135" height="55" rx="8"/><text class="tx" x="87" y="85" text-anchor="middle">Order</text><text class="ts" x="87" y="103" text-anchor="middle">producer</text>
+        <rect class="bx-amber" x="275" y="48" width="170" height="82" rx="10"/><text class="tx" x="360" y="80" text-anchor="middle">Kafka topic</text><text class="ts" x="360" y="102" text-anchor="middle">order events</text>
+        <rect class="bx" x="565" y="18" width="135" height="35" rx="7"/><text class="ts" x="632" y="40" text-anchor="middle">Email</text><rect class="bx" x="565" y="70" width="135" height="35" rx="7"/><text class="ts" x="632" y="92" text-anchor="middle">Warehouse</text><rect class="bx" x="565" y="122" width="135" height="35" rx="7"/><text class="ts" x="632" y="144" text-anchor="middle">Analytics</text>
+        <path class="ln" d="M155 89 L275 89" marker-end="url(#extraDecoupleArrow)"/><path class="ln" d="M565 35 L445 65" marker-end="url(#extraDecoupleArrow)"/><path class="ln" d="M565 87 L445 87" marker-end="url(#extraDecoupleArrow)"/><path class="ln" d="M565 139 L445 113" marker-end="url(#extraDecoupleArrow)"/>
+        <text class="ts" x="215" y="75" text-anchor="middle">write once</text><text class="ts" x="505" y="16" text-anchor="middle">read independently</text>
+      </svg>
+      <figcaption>Order publishes the event once. Each service has its own subscription and can process at its own pace.</figcaption>
+    </figure>
 
-<span class="step">How it works inside</span>
-<p>The word for this is <b>decoupling</b>. The writer and the readers are separated in three ways:</p>
-<ul>
-  <li><b>In space</b>: they don't know each other's address. Both only know Kafka's address.</li>
-  <li><b>In time</b>: the reader can be offline. It catches up later.</li>
-  <li><b>In speed</b>: a slow reader doesn't slow the writer. It just falls behind. Falling behind has a name: <b>lag</b>.</li>
-</ul>
+    <div class="analogy"><span class="box-t">Analogy</span>
+      Direct calls are <b>phoning</b> every colleague to tell them the news. Kafka is a <b>notice board</b> in the office: you pin the note once,
+      and everyone reads it when they pass by. If someone is on holiday, the note is still there when they come back.</div>
 
-<div class="design"><span class="box-t">System design</span>
-<ul>
-  <li><b>Use Kafka</b> when many services react to the same fact, when readers can be down, or when you want to replay history.</li>
-  <li><b>Use a direct call</b> (REST/gRPC) when the caller needs an <b>answer right now</b>: “is this card valid?”, “what is the price?”. Kafka does not give answers back.</li>
-  <li>The cost: one more system to run, and <b>eventual consistency</b>: for a short time, Warehouse may not know yet what Order already knows.</li>
-</ul></div>
+    <span class="step">How it works inside</span>
+    <p>The word for this is <b>decoupling</b>. The writer and the readers are separated in three ways:</p>
+    <ul>
+      <li><b>In space</b>: they don't know each other's address. Both only know Kafka's address.</li>
+      <li><b>In time</b>: the reader can be offline. It catches up later.</li>
+      <li><b>In speed</b>: a slow reader doesn't slow the writer. It just falls behind. Falling behind has a name: <b>lag</b>.</li>
+    </ul>
 
-<div class="remember"><span class="box-t">Memory sentence</span>
-<p class="mem">Write the news once; let each reader come and read it when ready.</p></div>
+    <div class="design"><span class="box-t">System design</span>
+      <ul>
+        <li><b>Use Kafka</b> when many services react to the same fact, when readers can be down, or when you want to replay history.</li>
+        <li><b>Use a direct call</b> (REST/gRPC) when the caller needs an <b>answer right now</b>: “is this card valid?”, “what is the price?”. Kafka does not give answers back.</li>
+        <li>The cost: one more system to run, and <b>eventual consistency</b>: for a short time, Warehouse may not know yet what Order already knows.</li>
+      </ul></div>
 
-<div class="quiz"><span class="box-t">Quiz</span>
-<details class="q"><summary>Q1. Name the three ways Kafka decouples writer and readers.</summary>
-<p class="a">Space (no addresses of each other), time (reader can be offline), speed (slow reader doesn't slow the writer; it just has lag).</p></details>
-<details class="q"><summary>Q2. The checkout page must show “card declined” before the user leaves. Kafka or a direct call?</summary>
-<p class="a">A direct call. The caller needs an answer now. Kafka is for telling others that something happened, not for asking questions.</p></details>
-<details class="q"><summary>Q3. Analytics wants all orders from next week on. What changes in the Order service?</summary>
-<p class="a">Nothing. Analytics just starts reading the <code>orders</code> topic. That is the whole point.</p></details>
-</div>
+    <div class="remember"><span class="box-t">Memory sentence</span>
+      <p class="mem">Write the news once; let each reader come and read it when ready.</p></div>
 
-<label class="got"><input type="checkbox" data-key="p01-t1"> I understood this topic</label>
-</section>
+    <div class="quiz"><span class="box-t">Quiz</span>
+      <details class="q"><summary>Q1. Name the three ways Kafka decouples writer and readers.</summary>
+        <p class="a">Space (no addresses of each other), time (reader can be offline), speed (slow reader doesn't slow the writer; it just has lag).</p></details>
+      <details class="q"><summary>Q2. The checkout page must show “card declined” before the user leaves. Kafka or a direct call?</summary>
+        <p class="a">A direct call. The caller needs an answer now. Kafka is for telling others that something happened, not for asking questions.</p></details>
+      <details class="q"><summary>Q3. Analytics wants all orders from next week on. What changes in the Order service?</summary>
+        <p class="a">Nothing. Analytics just starts reading the <code>orders</code> topic. That is the whole point.</p></details>
+    </div>
 
-<!-- ============================================================ -->
-<section class="topic" id="t2">
-<h2><span class="num">1.2</span>The log: append-only, numbered, never changed</h2>
+    <label class="got"><input type="checkbox" data-key="p01-t1"> I understood this topic</label>
+  </section>
 
-<span class="step">The idea</span>
-<p>Inside Kafka the core thing is a <b>log</b>. Not a log file for errors, but the old meaning: a <b>list of things that happened, in order</b>.</p>
-<ul>
-  <li><b>Append-only</b>: new records go only at the end.</li>
-  <li><b>Numbered</b>: each record gets the next number, its <span class="w-offset">offset</span> (0, 1, 2…).</li>
-  <li><b>Immutable</b>: a record is never edited. If order 42 changes, you append a <b>new</b> record “order 42 paid”. History stays.</li>
-</ul>
+  <!-- ============================================================ -->
+  <section class="topic" id="t2">
+    <h2><span class="num">1.2</span>The log: append-only, numbered, never changed</h2>
 
-<pre class="diagram">offset:   0                 1                 2                 3
+    <span class="step">The idea</span>
+    <p>Inside Kafka the core thing is a <b>log</b>. Not a log file for errors, but the old meaning: a <b>list of things that happened, in order</b>.</p>
+    <ul>
+      <li><b>Append-only</b>: new records go only at the end.</li>
+      <li><b>Numbered</b>: each record gets the next number, its <span class="w-offset">offset</span> (0, 1, 2…).</li>
+      <li><b>Immutable</b>: a record is never edited. If order 42 changes, you append a <b>new</b> record “order 42 paid”. History stays.</li>
+    </ul>
+
+    <pre class="diagram">offset:   0                 1                 2                 3
         ┌─────────────────┬─────────────────┬─────────────────┬─────────────
         │ order 1 created │ order 2 created │ order 1 paid    │ ← next write goes here
         └─────────────────┴─────────────────┴─────────────────┴─────────────
           oldest ─────────────────────────────────────────────→ newest</pre>
 
-<div class="analogy"><span class="box-t">Analogy</span>
-A bank <b>ledger written in pen</b>. You never erase a line. A mistake is fixed by a new line (“correction: …”). Line numbers never change, so anyone can say “I checked up to line 120”.</div>
+    <div class="analogy"><span class="box-t">Analogy</span>
+      A bank <b>ledger written in pen</b>. You never erase a line. A mistake is fixed by a new line (“correction: …”). Line numbers never change, so anyone can say “I checked up to line 120”.</div>
 
-<span class="step">How it works inside: what one record carries</span>
-<div class="tablewrap"><table>
-  <thead><tr><th>Part</th><th>What it is</th><th>Example</th></tr></thead>
-  <tbody>
-    <tr><td class="k">Key</td><td>Optional. Who the record is <b>about</b>. Decides the partition (lesson 2).</td><td><code>order-42</code> or <code>null</code></td></tr>
-    <tr><td class="k">Value</td><td>The news itself, as <b>bytes</b>. Kafka doesn't read it. JSON, Avro, text: Kafka doesn't care.</td><td><code>{"id":42,"status":"created"}</code></td></tr>
-    <tr><td class="k">Headers</td><td>Optional small labels, like HTTP headers.</td><td><code>traceId=ab12</code>, <code>type=OrderCreated</code></td></tr>
-    <tr><td class="k">Timestamp</td><td>When it was created (or when the broker wrote it).</td><td><code>CreateTime: 1797609038092</code></td></tr>
-    <tr><td class="k">Offset</td><td>Its position. Given by the broker, not by you.</td><td><code>0</code></td></tr>
-  </tbody>
-</table></div>
-<p>Kafka sees the value as <b>just bytes</b>. Turning your object into bytes is the client's job. That job is called <b>serialization</b> (lesson 9 adds schemas to it).</p>
+    <figure class="fig">
+      <svg viewBox="0 0 720 190" role="img" aria-label="Append-only log with records added at the end">
+        <defs><marker id="extraLogArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker></defs>
+        <text class="tx" x="24" y="25">Existing records</text>
+        <rect class="bx" x="24" y="48" width="145" height="58" rx="8"/><rect class="bx" x="174" y="48" width="145" height="58" rx="8"/><rect class="bx" x="324" y="48" width="145" height="58" rx="8"/>
+        <text class="ts" x="96" y="70" text-anchor="middle">offset 0</text><text class="tx" x="96" y="91" text-anchor="middle">OrderCreated</text>
+        <text class="ts" x="246" y="70" text-anchor="middle">offset 1</text><text class="tx" x="246" y="91" text-anchor="middle">PaymentStarted</text>
+        <text class="ts" x="396" y="70" text-anchor="middle">offset 2</text><text class="tx" x="396" y="91" text-anchor="middle">PaymentCaptured</text>
+        <path class="ln" d="M469 77 L520 77" marker-end="url(#extraLogArrow)"/>
+        <rect class="bx-amber" x="530" y="48" width="165" height="58" rx="8"/><text class="ts" x="612" y="70" text-anchor="middle">next offset: 3</text><text class="tx" x="612" y="91" text-anchor="middle">New record</text>
+        <text class="ts" x="360" y="145" text-anchor="middle">Append at the end — don't edit earlier records</text>
+        <path class="ln" d="M24 163 L695 163" marker-end="url(#extraLogArrow)"/><text class="ts" x="24" y="181">older</text><text class="ts" x="695" y="181" text-anchor="end">newer</text>
+      </svg>
+      <figcaption>A correction is another record, not an edit to history.</figcaption>
+    </figure>
 
-<div class="warn"><span class="box-t">What goes wrong</span>
-<ul>
-  <li>“Let's update the record in Kafka.” You can't. Kafka has no UPDATE. You append a new fact.</li>
-  <li>Putting a 20 MB file in a record. The default max record size is about <b>1 MB</b>. Store the file in S3 and put the <b>link</b> in the record (the <b>claim-check</b> pattern, lesson 13).</li>
-</ul></div>
+    <span class="step">How it works inside: what one record carries</span>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Part</th><th>What it is</th><th>Example</th></tr></thead>
+      <tbody>
+      <tr><td class="k">Key</td><td>Optional. Who the record is <b>about</b>. Decides the partition (lesson 2).</td><td><code>order-42</code> or <code>null</code></td></tr>
+      <tr><td class="k">Value</td><td>The news itself, as <b>bytes</b>. Kafka doesn't read it. JSON, Avro, text: Kafka doesn't care.</td><td><code>{"id":42,"status":"created"}</code></td></tr>
+      <tr><td class="k">Headers</td><td>Optional small labels, like HTTP headers.</td><td><code>traceId=ab12</code>, <code>type=OrderCreated</code></td></tr>
+      <tr><td class="k">Timestamp</td><td>When it was created (or when the broker wrote it).</td><td><code>CreateTime: 1797609038092</code></td></tr>
+      <tr><td class="k">Offset</td><td>Its position. Given by the broker, not by you.</td><td><code>0</code></td></tr>
+      </tbody>
+    </table></div>
+    <p>Kafka sees the value as <b>just bytes</b>. Turning your object into bytes is the client's job. That job is called <b>serialization</b> (lesson 9 adds schemas to it).</p>
 
-<div class="remember"><span class="box-t">Memory sentence</span>
-<p class="mem">A log only grows at the end; offsets are line numbers that never change.</p></div>
+    <figure class="fig">
+      <svg viewBox="0 0 720 175" role="img" aria-label="Serialization converts an application object to bytes before Kafka stores it">
+        <defs><marker id="extraBytesArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker></defs>
+        <rect class="bx" x="18" y="42" width="145" height="66" rx="9"/><text class="tx" x="90" y="66" text-anchor="middle">App object</text><text class="ts" x="90" y="87" text-anchor="middle">{id: 42, ...}</text>
+        <path class="ln" d="M163 75 L208 75" marker-end="url(#extraBytesArrow)"/>
+        <rect class="bx-amber" x="215" y="42" width="135" height="66" rx="9"/><text class="tx" x="282" y="66" text-anchor="middle">Serializer</text><text class="ts" x="282" y="87" text-anchor="middle">object → bytes</text>
+        <path class="ln" d="M350 75 L395 75" marker-end="url(#extraBytesArrow)"/>
+        <rect class="bx" x="402" y="42" width="130" height="66" rx="9"/><text class="tx" x="467" y="66" text-anchor="middle">Kafka</text><text class="ts" x="467" y="87" text-anchor="middle">stores bytes</text>
+        <path class="ln" d="M532 75 L577 75" marker-end="url(#extraBytesArrow)"/>
+        <rect class="bx" x="584" y="42" width="118" height="66" rx="9"/><text class="tx" x="643" y="66" text-anchor="middle">Consumer</text><text class="ts" x="643" y="87" text-anchor="middle">deserializes</text>
+        <text class="ts" x="360" y="143" text-anchor="middle">The consumer's deserializer turns bytes back into an object</text>
+      </svg>
+      <figcaption>Kafka stores the serialized representation. Producer and consumer must agree on encoding and decoding.</figcaption>
+    </figure>
 
-<div class="quiz"><span class="box-t">Quiz</span>
-<details class="q"><summary>Q1. Order 42 is cancelled. How do you show that in Kafka?</summary>
-<p class="a">Append a new record, e.g. key <code>order-42</code>, value <code>cancelled</code>. The old “created” record stays.</p></details>
-<details class="q"><summary>Q2. Who picks the offset, the producer or the broker?</summary>
-<p class="a">The broker. It gives each record the next number when it appends it.</p></details>
-<details class="q"><summary>Q3. Does Kafka check that your JSON is valid?</summary>
-<p class="a">No. The value is bytes to Kafka. Checking the shape is the job of serializers and Schema Registry (lesson 9).</p></details>
-</div>
+    <div class="warn"><span class="box-t">What goes wrong</span>
+      <ul>
+        <li>“Let's update the record in Kafka.” You can't. Kafka has no UPDATE. You append a new fact.</li>
+        <li>Putting a 20 MB file in a record. The default max record size is about <b>1 MB</b>. Store the file in S3 and put the <b>link</b> in the record (the <b>claim-check</b> pattern, lesson 13).</li>
+      </ul></div>
 
-<label class="got"><input type="checkbox" data-key="p01-t2"> I understood this topic</label>
-</section>
+    <div class="remember"><span class="box-t">Memory sentence</span>
+      <p class="mem">A log only grows at the end; offsets are line numbers that never change.</p></div>
 
-<!-- ============================================================ -->
-<section class="topic" id="t3">
-<h2><span class="num">1.3</span>The four parts, and what they look like in code</h2>
+    <div class="quiz"><span class="box-t">Quiz</span>
+      <details class="q"><summary>Q1. Order 42 is cancelled. How do you show that in Kafka?</summary>
+        <p class="a">Append a new record, e.g. key <code>order-42</code>, value <code>cancelled</code>. The old “created” record stays.</p></details>
+      <details class="q"><summary>Q2. Who picks the offset, the producer or the broker?</summary>
+        <p class="a">The broker. It gives each record the next number when it appends it.</p></details>
+      <details class="q"><summary>Q3. Does Kafka check that your JSON is valid?</summary>
+        <p class="a">No. The value is bytes to Kafka. Checking the shape is the job of serializers and Schema Registry (lesson 9).</p></details>
+    </div>
 
-<span class="step">The idea</span>
-<div class="tablewrap"><table>
-  <thead><tr><th>Part</th><th>Job</th><th>In your setup</th></tr></thead>
-  <tbody>
-    <tr><td class="k"><span class="w-broker">Broker</span></td><td>The Kafka <b>server</b>. Stores logs on disk, serves reads and writes. Several brokers = a <b>cluster</b>.</td><td>Docker container <code>kafka</code>, port 9092</td></tr>
-    <tr><td class="k"><span class="w-topic">Topic</span></td><td>A <b>named log</b> (really a set of logs called partitions, lesson 2).</td><td><code>orders</code>, <code>lesson1-news</code></td></tr>
-    <tr><td class="k"><span class="w-producer">Producer</span></td><td>Client code that <b>appends</b> records to a topic.</td><td>Order service</td></tr>
-    <tr><td class="k"><span class="w-consumer">Consumer</span></td><td>Client code that <b>reads</b> records, in order, and remembers its position.</td><td>Email service, group <code>email-service</code></td></tr>
-  </tbody>
-</table></div>
+    <label class="got"><input type="checkbox" data-key="p01-t2"> I understood this topic</label>
+  </section>
 
-<span class="step">How it works inside</span>
-<ul>
-  <li>Producer and consumer are <b>libraries inside your app</b>, not separate servers. Only the broker is a server.</li>
-  <li>The client is given <b>one or more broker addresses</b> (<code>bootstrap.servers</code>). It uses them only to <b>discover</b> the whole cluster, then talks to the right broker directly.</li>
-  <li>The consumer <b>pulls</b>: it asks “give me records after offset N”. The broker never pushes. That is why a slow consumer can't be flooded.</li>
-</ul>
+  <!-- ============================================================ -->
+  <section class="topic" id="t3">
+    <h2><span class="num">1.3</span>The four parts, and what they look like in code</h2>
 
-<span class="step">In code: the same four parts in four languages</span>
-<p class="note">Read, don't memorise. In every tab, find: the <b>broker address</b>, the <b>topic</b>, the <b>send</b>, the <b>group</b>, the <b>read loop</b>.</p>
-<div class="tabs">
-<div class="pane" data-lang="Java (Spring)">
+    <span class="step">The idea</span>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Part</th><th>Job</th><th>In your setup</th></tr></thead>
+      <tbody>
+      <tr><td class="k"><span class="w-broker">Broker</span></td><td>The Kafka <b>server</b>. Stores logs on disk, serves reads and writes. Several brokers = a <b>cluster</b>.</td><td>Docker container <code>kafka</code>, port 9092</td></tr>
+      <tr><td class="k"><span class="w-topic">Topic</span></td><td>A <b>named log</b> (really a set of logs called partitions, lesson 2).</td><td><code>orders</code>, <code>lesson1-news</code></td></tr>
+      <tr><td class="k"><span class="w-producer">Producer</span></td><td>Client code that <b>appends</b> records to a topic.</td><td>Order service</td></tr>
+      <tr><td class="k"><span class="w-consumer">Consumer</span></td><td>Client code that <b>reads</b> records, in order, and remembers its position.</td><td>Email service, group <code>email-service</code></td></tr>
+      </tbody>
+    </table></div>
+
+    <span class="step">How it works inside</span>
+    <ul>
+      <li>Producer and consumer are <b>libraries inside your app</b>, not separate servers. Only the broker is a server.</li>
+      <li>The client is given <b>one or more broker addresses</b> (<code>bootstrap.servers</code>). It uses them only to <b>discover</b> the whole cluster, then talks to the right broker directly.</li>
+      <li>The consumer <b>pulls</b>: it asks “give me records after offset N”. The broker never pushes. That is why a slow consumer can't be flooded.</li>
+    </ul>
+
+    <figure class="fig">
+      <svg viewBox="0 0 720 190" role="img" aria-label="Producer application sends records to a Kafka broker and consumer application fetches them">
+        <defs><marker id="extraPartsArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker></defs>
+        <rect class="bx" x="20" y="55" width="155" height="68" rx="9"/><text class="tx" x="97" y="81" text-anchor="middle">Order service</text><text class="ts" x="97" y="102" text-anchor="middle">Producer library</text>
+        <rect class="bx-amber" x="280" y="36" width="160" height="105" rx="12"/><text class="tx" x="360" y="65" text-anchor="middle">Kafka broker</text><rect class="bx" x="302" y="81" width="116" height="40" rx="7"/><text class="ts" x="360" y="98" text-anchor="middle">topic: orders</text><text class="ts" x="360" y="113" text-anchor="middle">stored log</text>
+        <rect class="bx" x="545" y="55" width="155" height="68" rx="9"/><text class="tx" x="622" y="81" text-anchor="middle">Email service</text><text class="ts" x="622" y="102" text-anchor="middle">Consumer library</text>
+        <path class="ln" d="M175 89 L280 89" marker-end="url(#extraPartsArrow)"/><path class="ln" d="M545 89 L440 89" marker-end="url(#extraPartsArrow)"/>
+        <text class="ts" x="225" y="74" text-anchor="middle">produce</text><text class="ts" x="492" y="74" text-anchor="middle">fetch / pull</text>
+        <text class="ts" x="360" y="174" text-anchor="middle">Producer and consumer are app-side clients; broker is the server</text>
+      </svg>
+      <figcaption>The application contains the client library. The broker stores and serves records.</figcaption>
+    </figure>
+
+    <span class="step">In code: the same four parts in four languages</span>
+    <p class="note">Read, don't memorise. In every tab, find: the <b>broker address</b>, the <b>topic</b>, the <b>send</b>, the <b>group</b>, the <b>read loop</b>.</p>
+    <div class="tabs">
+      <div class="pane" data-lang="Java (Spring)">
 <pre># application.properties
 spring.kafka.bootstrap-servers=localhost:9092   # broker address
 spring.kafka.consumer.group-id=email-service    # the consumer's group (its bookmark name)</pre>
-<pre>@Service
+        <pre>@Service
 class OrderEvents {
   private final KafkaTemplate&lt;String, String&gt; kafka;          // Spring's producer
   OrderEvents(KafkaTemplate&lt;String, String&gt; kafka) { this.kafka = kafka; }
@@ -201,9 +257,9 @@ class EmailListener {
   @KafkaListener(topics = "orders", groupId = "email-service") // Spring runs the read loop for you
   void on(String value) { /* send the thank-you email */ }
 }</pre>
-<p>Spring hides the loop: <code>@KafkaListener</code> starts a thread that polls and calls your method for each record.</p>
-</div>
-<div class="pane" data-lang="Python">
+        <p>Spring hides the loop: <code>@KafkaListener</code> starts a thread that polls and calls your method for each record.</p>
+      </div>
+      <div class="pane" data-lang="Python">
 <pre>from confluent_kafka import Producer, Consumer             # the recommended Python client
 
 p = Producer({"bootstrap.servers": "localhost:9092"})
@@ -219,8 +275,8 @@ while True:                                                   # the read loop is
     if msg is None or msg.error():
         continue
     print(msg.offset(), msg.value().decode())</pre>
-</div>
-<div class="pane" data-lang="Node">
+      </div>
+      <div class="pane" data-lang="Node">
 <pre>const { Kafka } = require('@confluentinc/kafka-javascript').KafkaJS; // NOT the old "kafkajs" package
 const kafka = new Kafka({ kafkaJS: { brokers: ['localhost:9092'] } });
 
@@ -235,8 +291,8 @@ await consumer.subscribe({ topics: ['orders'] });
 await consumer.run({                                                   // the library runs the loop
   eachMessage: async ({ message }) =>
     console.log(message.offset, message.value.toString()) });</pre>
-</div>
-<div class="pane" data-lang="Go">
+      </div>
+      <div class="pane" data-lang="Go">
 <pre>import "github.com/twmb/franz-go/pkg/kgo"                          // franz-go, pure Go
 
 cl, err := kgo.NewClient(
@@ -253,237 +309,263 @@ for {                                                                // the read
     fetches := cl.PollFetches(ctx)
     fetches.EachRecord(func(r *kgo.Record) { fmt.Println(r.Offset, string(r.Value)) })
 }</pre>
-</div>
-</div>
+      </div>
+    </div>
 
-<div class="agent"><span class="box-t">Directing the agent</span>
-When an agent writes Kafka client code, check these four lines first, in any language:
-<ul>
-  <li>☐ <b>Broker address</b> comes from config / env, not hard-coded <code>localhost</code> in code.</li>
-  <li>☐ The consumer has a <b>group id</b> with a meaningful name (one name per service).</li>
-  <li>☐ <code>auto.offset.reset</code> is set <b>on purpose</b> (default <code>latest</code> skips old records for a new group).</li>
-  <li>☐ The result of a <b>send</b> is checked (future / callback / <code>FirstErr()</code>). Fire-and-forget hides failures.</li>
-</ul></div>
+    <div class="agent"><span class="box-t">Directing the agent</span>
+      When an agent writes Kafka client code, check these four lines first, in any language:
+      <ul>
+        <li>☐ <b>Broker address</b> comes from config / env, not hard-coded <code>localhost</code> in code.</li>
+        <li>☐ The consumer has a <b>group id</b> with a meaningful name (one name per service).</li>
+        <li>☐ <code>auto.offset.reset</code> is set <b>on purpose</b> (default <code>latest</code> skips old records for a new group).</li>
+        <li>☐ The result of a <b>send</b> is checked (future / callback / <code>FirstErr()</code>). Fire-and-forget hides failures.</li>
+      </ul></div>
 
-<div class="remember"><span class="box-t">Memory sentence</span>
-<p class="mem">Only the broker is a server; producers and consumers are libraries in your app, and consumers pull.</p></div>
+    <div class="remember"><span class="box-t">Memory sentence</span>
+      <p class="mem">Only the broker is a server; producers and consumers are libraries in your app, and consumers pull.</p></div>
 
-<div class="quiz"><span class="box-t">Quiz</span>
-<details class="q"><summary>Q1. In the Spring tab, where is the read loop?</summary>
-<p class="a">Hidden inside Spring. <code>@KafkaListener</code> makes Spring create a listener container that polls and calls your method. In Python and Go you write the loop yourself.</p></details>
-<details class="q"><summary>Q2. You list only one broker in <code>bootstrap.servers</code>, but the cluster has three. Can the client still use all three?</summary>
-<p class="a">Yes. The bootstrap address is only for discovery. The client asks it for the cluster metadata, then talks to all brokers. (Listing 2–3 is still wise, in case the first one is down at startup.)</p></details>
-<details class="q"><summary>Q3. An agent gives you Node code with <code>require('kafkajs')</code>. What do you ask?</summary>
-<p class="a">“KafkaJS has had no release since 2023. Use <code>@confluentinc/kafka-javascript</code>, which has a KafkaJS-compatible API.” Old library = old answers from the agent's training data.</p></details>
-</div>
+    <div class="quiz"><span class="box-t">Quiz</span>
+      <details class="q"><summary>Q1. In the Spring tab, where is the read loop?</summary>
+        <p class="a">Hidden inside Spring. <code>@KafkaListener</code> makes Spring create a listener container that polls and calls your method. In Python and Go you write the loop yourself.</p></details>
+      <details class="q"><summary>Q2. You list only one broker in <code>bootstrap.servers</code>, but the cluster has three. Can the client still use all three?</summary>
+        <p class="a">Yes. The bootstrap address is only for discovery. The client asks it for the cluster metadata, then talks to all brokers. (Listing 2–3 is still wise, in case the first one is down at startup.)</p></details>
+      <details class="q"><summary>Q3. An agent gives you Node code with <code>require('kafkajs')</code>. What do you ask?</summary>
+        <p class="a">“KafkaJS has had no release since 2023. Use <code>@confluentinc/kafka-javascript</code>, which has a KafkaJS-compatible API.” Old library = old answers from the agent's training data.</p></details>
+    </div>
 
-<label class="got"><input type="checkbox" data-key="p01-t3"> I understood this topic</label>
-</section>
+    <label class="got"><input type="checkbox" data-key="p01-t3"> I understood this topic</label>
+  </section>
 
-<!-- ============================================================ -->
-<section class="topic" id="t4">
-<h2><span class="num">1.4</span>Reading doesn't delete: positions and retention</h2>
+  <!-- ============================================================ -->
+  <section class="topic" id="t4">
+    <h2><span class="num">1.4</span>Reading doesn't delete: positions and retention</h2>
 
-<span class="step">The idea</span>
-<p>In many queue tools, a message disappears once someone takes it. In Kafka, <b>reading changes nothing in the log</b>.
-Each consumer group keeps its <b>own bookmark</b> (the next offset it will read). Email can be at offset 900 while Analytics is at offset 12. Same log, different positions.</p>
+    <span class="step">The idea</span>
+    <p>In many queue tools, a message disappears once someone takes it. In Kafka, <b>reading changes nothing in the log</b>.
+      Each consumer group keeps its <b>own bookmark</b> (the next offset it will read). Email can be at offset 900 while Analytics is at offset 12. Same log, different positions.</p>
 
-<pre class="diagram">orders:   0   1   2   3   4   5   6   7   8   9
+    <pre class="diagram">orders:   0   1   2   3   4   5   6   7   8   9
                       ▲                       ▲
            analytics ─┘ (bookmark 3)   email ─┘ (bookmark 9)
                       lag = 7                 lag = 1</pre>
 
-<p>So if reading doesn't delete, what does? <b>Retention</b>: a rule per topic that deletes the <b>oldest</b> records by <b>age</b> (default 7 days) or by <b>size</b> (default: no limit).
-Nobody asks whether the records were read.</p>
+    <p>So if reading doesn't delete, what does? <b>Retention</b>: a rule per topic that deletes the <b>oldest</b> records by <b>age</b> (default 7 days) or by <b>size</b> (default: no limit).
+      Nobody asks whether the records were read.</p>
 
-<div class="analogy"><span class="box-t">Analogy</span>
-A <b>library</b>, not a mailbox. Borrowing a book from a mailbox removes it. In a library many people read the same book, each with their own bookmark.
-And the library throws out books older than 7 years, whether anyone read them or not.</div>
+    <figure class="fig">
+      <svg viewBox="0 0 720 190" role="img" aria-label="Two consumer groups have separate bookmarks on the same shared log">
+        <text class="tx" x="24" y="25">One shared log</text>
+        <rect class="bx" x="24" y="42" width="64" height="42" rx="6"/><rect class="bx" x="94" y="42" width="64" height="42" rx="6"/><rect class="bx" x="164" y="42" width="64" height="42" rx="6"/><rect class="bx" x="234" y="42" width="64" height="42" rx="6"/><rect class="bx" x="304" y="42" width="64" height="42" rx="6"/><rect class="bx" x="374" y="42" width="64" height="42" rx="6"/><rect class="bx" x="444" y="42" width="64" height="42" rx="6"/><rect class="bx" x="514" y="42" width="64" height="42" rx="6"/><rect class="bx" x="584" y="42" width="64" height="42" rx="6"/>
+        <text class="ts" x="56" y="68" text-anchor="middle">0</text><text class="ts" x="126" y="68" text-anchor="middle">1</text><text class="ts" x="196" y="68" text-anchor="middle">2</text><text class="ts" x="266" y="68" text-anchor="middle">3</text><text class="ts" x="336" y="68" text-anchor="middle">4</text><text class="ts" x="406" y="68" text-anchor="middle">5</text><text class="ts" x="476" y="68" text-anchor="middle">6</text><text class="ts" x="546" y="68" text-anchor="middle">7</text><text class="ts" x="616" y="68" text-anchor="middle">8</text>
+        <path class="ln" d="M234 90 L234 112 L24 112"/><path class="ln" d="M584 90 L584 153 L24 153"/>
+        <text class="tx" x="24" y="132">Analytics</text><text class="ts" x="130" y="132">next offset = 3 · behind</text>
+        <text class="tx" x="24" y="174">Email</text><text class="ts" x="95" y="174">next offset = 8 · nearly caught up</text>
+        <text class="ts" x="690" y="190" text-anchor="end">Reading does not delete the shared log</text>
+      </svg>
+      <figcaption>Each consumer group tracks its own progress. One group being caught up does not remove records another group needs.</figcaption>
+    </figure>
 
-<span class="step">How it works inside</span>
-<ul>
-  <li>The bookmark is stored in Kafka itself, in an internal topic named <code>__consumer_offsets</code>. Saving it is called a <b>commit</b> (lesson 4).</li>
-  <li>Because records stay, a consumer can <b>rewind</b> (replay) to an older offset: to rebuild a database, fix a bug and re-process, or add a new service that needs history.</li>
-  <li>Retention deletes whole files (segments), not single records, so it is cheap. Details in lesson 6.</li>
-</ul>
+    <div class="analogy"><span class="box-t">Analogy</span>
+      A <b>library</b>, not a mailbox. Borrowing a book from a mailbox removes it. In a library many people read the same book, each with their own bookmark.
+      And the library throws out books older than 7 years, whether anyone read them or not.</div>
 
-<div class="warn"><span class="box-t">What goes wrong</span>
-<ul>
-  <li>A consumer is down for 8 days with 7-day retention → the records it never read are <b>gone</b>. It silently skips to the oldest record that still exists.</li>
-  <li>“Kafka is my database, I keep everything forever.” Possible (<code>retention.ms=-1</code> or compaction, lesson 6), but then disk planning is your job.</li>
-</ul></div>
+    <span class="step">How it works inside</span>
+    <ul>
+      <li>The bookmark is stored in Kafka itself, in an internal topic named <code>__consumer_offsets</code>. Saving it is called a <b>commit</b> (lesson 4).</li>
+      <li>Because records stay, a consumer can <b>rewind</b> (replay) to an older offset: to rebuild a database, fix a bug and re-process, or add a new service that needs history.</li>
+      <li>Retention deletes whole files (segments), not single records, so it is cheap. Details in lesson 6.</li>
+    </ul>
 
-<div class="design"><span class="box-t">System design</span>
-Replay is Kafka's superpower. When you design, ask: “If this consumer has a bug for 3 days, can I fix it and re-process?” With Kafka, yes, <b>if retention is longer than your fix time</b>.</div>
+    <div class="warn"><span class="box-t">What goes wrong</span>
+      <ul>
+        <li>A consumer is down for 8 days with 7-day retention → the records it never read are <b>gone</b>. It silently skips to the oldest record that still exists.</li>
+        <li>“Kafka is my database, I keep everything forever.” Possible (<code>retention.ms=-1</code> or compaction, lesson 6), but then disk planning is your job.</li>
+      </ul></div>
 
-<div class="remember"><span class="box-t">Memory sentence</span>
-<p class="mem">Readers move bookmarks; only retention (age or size) deletes.</p></div>
+    <div class="design"><span class="box-t">System design</span>
+      Replay is Kafka's superpower. When you design, ask: “If this consumer has a bug for 3 days, can I fix it and re-process?” With Kafka, yes, <b>if retention is longer than your fix time</b>.</div>
 
-<div class="quiz"><span class="box-t">Quiz</span>
-<details class="q"><summary>Q1. Two groups read the same topic. Group A has read everything. Is anything deleted?</summary>
-<p class="a">No. Reading never deletes. Group B still sees every record. Only retention removes old records.</p></details>
-<details class="q"><summary>Q2. Where does Kafka store a group's bookmark?</summary>
-<p class="a">In the internal topic <code>__consumer_offsets</code>, on the broker. Not in the consumer app.</p></details>
-<details class="q"><summary>Q3. You find a bug that wrote wrong invoices for 2 days. Retention is 7 days. What can you do?</summary>
-<p class="a">Fix the code, then reset the invoice group's bookmark back 2 days (lesson 4 shows <code>--reset-offsets</code>) and re-process. The records are still there.</p></details>
-</div>
+    <div class="remember"><span class="box-t">Memory sentence</span>
+      <p class="mem">Readers move bookmarks; only retention (age or size) deletes.</p></div>
 
-<label class="got"><input type="checkbox" data-key="p01-t4"> I understood this topic</label>
-</section>
+    <div class="quiz"><span class="box-t">Quiz</span>
+      <details class="q"><summary>Q1. Two groups read the same topic. Group A has read everything. Is anything deleted?</summary>
+        <p class="a">No. Reading never deletes. Group B still sees every record. Only retention removes old records.</p></details>
+      <details class="q"><summary>Q2. Where does Kafka store a group's bookmark?</summary>
+        <p class="a">In the internal topic <code>__consumer_offsets</code>, on the broker. Not in the consumer app.</p></details>
+      <details class="q"><summary>Q3. You find a bug that wrote wrong invoices for 2 days. Retention is 7 days. What can you do?</summary>
+        <p class="a">Fix the code, then reset the invoice group's bookmark back 2 days (lesson 4 shows <code>--reset-offsets</code>) and re-process. The records are still there.</p></details>
+    </div>
 
-<!-- ============================================================ -->
-<section class="topic" id="t5">
-<h2><span class="num">1.5</span>Events vs commands, and what Kafka is not</h2>
+    <label class="got"><input type="checkbox" data-key="p01-t4"> I understood this topic</label>
+  </section>
 
-<span class="step">The idea</span>
-<p>Records in Kafka are usually <b>events</b>: a fact about the past, named in the past tense. Compare:</p>
-<div class="tablewrap"><table>
-  <thead><tr><th></th><th>Event</th><th>Command</th></tr></thead>
-  <tbody>
-    <tr><td class="k">Example</td><td><code>OrderCreated</code></td><td><code>SendEmail</code></td></tr>
-    <tr><td class="k">Meaning</td><td>“This happened.” Can't be refused.</td><td>“Please do this.” Can fail or be refused.</td></tr>
-    <tr><td class="k">Readers</td><td>Zero, one or many. The writer doesn't care.</td><td>Exactly one handler is expected.</td></tr>
-    <tr><td class="k">Coupling</td><td>Low: the writer doesn't know who reacts.</td><td>Higher: the writer decides what others do.</td></tr>
-  </tbody>
-</table></div>
-<p>Kafka can carry both, but it shines with events. When you see a topic named <code>send-email-commands</code>, ask whether an event (<code>order-created</code>) would be cleaner.</p>
+  <!-- ============================================================ -->
+  <section class="topic" id="t5">
+    <h2><span class="num">1.5</span>Events vs commands, and what Kafka is not</h2>
 
-<span class="step">What Kafka is NOT</span>
-<div class="tablewrap"><table>
-  <thead><tr><th>Not a…</th><th>Why</th><th>Use instead</th></tr></thead>
-  <tbody>
-    <tr><td class="k">Database for queries</td><td>You can't ask “give me order 42”. You can only read the log in order.</td><td>A DB filled <b>from</b> Kafka (lesson 13, CQRS)</td></tr>
-    <tr><td class="k">Request / response</td><td>No answer comes back to the writer.</td><td>REST / gRPC</td></tr>
-    <tr><td class="k">File store</td><td>Records ~1 MB max by default.</td><td>S3 + a link in the record</td></tr>
-    <tr><td class="k">Classic job queue (until recently)</td><td>Consumer groups split by partition, so per-message ack and “more workers than partitions” didn't exist.</td><td>Since Kafka 4.2: <b>share groups</b> (lesson 12). Or RabbitMQ / SQS.</td></tr>
-  </tbody>
-</table></div>
+    <span class="step">The idea</span>
+    <p>Records in Kafka are usually <b>events</b>: a fact about the past, named in the past tense. Compare:</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th></th><th>Event</th><th>Command</th></tr></thead>
+      <tbody>
+      <tr><td class="k">Example</td><td><code>OrderCreated</code></td><td><code>SendEmail</code></td></tr>
+      <tr><td class="k">Meaning</td><td>“This happened.” Can't be refused.</td><td>“Please do this.” Can fail or be refused.</td></tr>
+      <tr><td class="k">Readers</td><td>Zero, one or many. The writer doesn't care.</td><td>Exactly one handler is expected.</td></tr>
+      <tr><td class="k">Coupling</td><td>Low: the writer doesn't know who reacts.</td><td>Higher: the writer decides what others do.</td></tr>
+      </tbody>
+    </table></div>
+    <p>Kafka can carry both, but it shines with events. When you see a topic named <code>send-email-commands</code>, ask whether an event (<code>order-created</code>) would be cleaner.</p>
 
-<div class="agent"><span class="box-t">Directing the agent</span>
-Ask the agent: <i>“Is each topic here an event or a command? Name events in past tense.”</i>
-If the agent wants Kafka for something that needs an immediate answer, push back: that's a REST call.</div>
+    <figure class="fig">
+      <svg viewBox="0 0 720 190" role="img" aria-label="An event may be read by multiple services, while a command requests one handler to act">
+        <defs><marker id="extraEventArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker></defs>
+        <rect class="bx-amber" x="18" y="45" width="190" height="55" rx="9"/><text class="tx" x="113" y="68" text-anchor="middle">OrderCreated</text><text class="ts" x="113" y="86" text-anchor="middle">A fact: it happened</text>
+        <path class="ln" d="M208 72 L278 72" marker-end="url(#extraEventArrow)"/>
+        <rect class="bx" x="285" y="25" width="120" height="36" rx="7"/><text class="ts" x="345" y="48" text-anchor="middle">Email</text><rect class="bx" x="285" y="72" width="120" height="36" rx="7"/><text class="ts" x="345" y="95" text-anchor="middle">Warehouse</text><rect class="bx" x="285" y="119" width="120" height="36" rx="7"/><text class="ts" x="345" y="142" text-anchor="middle">Analytics</text>
+        <path class="ln" d="M278 72 L278 43 L285 43" marker-end="url(#extraEventArrow)"/><path class="ln" d="M278 72 L285 90" marker-end="url(#extraEventArrow)"/><path class="ln" d="M278 72 L278 137 L285 137" marker-end="url(#extraEventArrow)"/>
+        <rect class="bx" x="475" y="45" width="220" height="55" rx="9"/><text class="tx" x="585" y="68" text-anchor="middle">SendEmail</text><text class="ts" x="585" y="86" text-anchor="middle">A request: do this action</text>
+        <path class="ln" d="M585 100 L585 132" marker-end="url(#extraEventArrow)"/><rect class="bx" x="515" y="138" width="140" height="34" rx="7"/><text class="ts" x="585" y="160" text-anchor="middle">Email handler</text>
+      </svg>
+      <figcaption>An event can have many interested readers. A command normally targets a responsible handler.</figcaption>
+    </figure>
 
-<div class="remember"><span class="box-t">Memory sentence</span>
-<p class="mem">Kafka carries facts (past tense) to anyone who cares; it does not answer questions.</p></div>
+    <span class="step">What Kafka is NOT</span>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Not a…</th><th>Why</th><th>Use instead</th></tr></thead>
+      <tbody>
+      <tr><td class="k">Database for queries</td><td>You can't ask “give me order 42”. You can only read the log in order.</td><td>A DB filled <b>from</b> Kafka (lesson 13, CQRS)</td></tr>
+      <tr><td class="k">Request / response</td><td>No answer comes back to the writer.</td><td>REST / gRPC</td></tr>
+      <tr><td class="k">File store</td><td>Records ~1 MB max by default.</td><td>S3 + a link in the record</td></tr>
+      <tr><td class="k">Classic job queue (until recently)</td><td>Consumer groups split by partition, so per-message ack and “more workers than partitions” didn't exist.</td><td>Since Kafka 4.2: <b>share groups</b> (lesson 12). Or RabbitMQ / SQS.</td></tr>
+      </tbody>
+    </table></div>
 
-<div class="quiz"><span class="box-t">Quiz</span>
-<details class="q"><summary>Q1. Event or command: <code>PaymentCaptured</code>, <code>ChargeCard</code>, <code>UserSignedUp</code>?</summary>
-<p class="a">Event, command, event. Past tense = something already happened.</p></details>
-<details class="q"><summary>Q2. Support staff want to look up an order by id. Read Kafka directly?</summary>
-<p class="a">No. Build a small service that consumes the topic into a database, and query the database.</p></details>
-</div>
+    <div class="agent"><span class="box-t">Directing the agent</span>
+      Ask the agent: <i>“Is each topic here an event or a command? Name events in past tense.”</i>
+      If the agent wants Kafka for something that needs an immediate answer, push back: that's a REST call.</div>
 
-<label class="got"><input type="checkbox" data-key="p01-t5"> I understood this topic</label>
-</section>
+    <div class="remember"><span class="box-t">Memory sentence</span>
+      <p class="mem">Kafka carries facts (past tense) to anyone who cares; it does not answer questions.</p></div>
 
-<!-- ============================================================ -->
-<section class="topic" id="t6">
-<h2><span class="num">1.6</span>How you will work: see, read, direct</h2>
+    <div class="quiz"><span class="box-t">Quiz</span>
+      <details class="q"><summary>Q1. Event or command: <code>PaymentCaptured</code>, <code>ChargeCard</code>, <code>UserSignedUp</code>?</summary>
+        <p class="a">Event, command, event. Past tense = something already happened.</p></details>
+      <details class="q"><summary>Q2. Support staff want to look up an order by id. Read Kafka directly?</summary>
+        <p class="a">No. Build a small service that consumes the topic into a database, and query the database.</p></details>
+    </div>
 
-<span class="step">The idea</span>
-<p>You learn Kafka through three lenses. Each lesson uses all three.</p>
-<div class="tablewrap"><table>
-  <thead><tr><th>Lens</th><th>Tool</th><th>Why</th></tr></thead>
-  <tbody>
-    <tr><td class="k">See</td><td>The CLI on your Docker broker</td><td>Kafka's inside becomes visible: offsets, partitions, files on disk, groups, lag.</td></tr>
-    <tr><td class="k">Read</td><td>Code tabs in 4 languages</td><td>Same idea, different syntax. You learn to <b>recognize</b> the idea in any project.</td></tr>
-    <tr><td class="k">Direct</td><td>An AI agent + a checklist</td><td>The agent types; you decide the design and catch the traps.</td></tr>
-  </tbody>
-</table></div>
+    <label class="got"><input type="checkbox" data-key="p01-t5"> I understood this topic</label>
+  </section>
 
-<span class="step">The 2026 map (so you can spot old advice)</span>
-<div class="tablewrap"><table>
-  <thead><tr><th>Thing</th><th>Current (late 2026)</th><th>Old: be careful if an agent or tutorial uses it</th></tr></thead>
-  <tbody>
-    <tr><td class="k">Kafka</td><td><b>4.4</b> (your Docker: 4.3.1). <b>KRaft</b> only.</td><td>ZooKeeper (removed in 4.0, March 2025)</td></tr>
-    <tr><td class="k">Java</td><td><code>spring-kafka</code> 4.2 / <code>kafka-clients</code> 4.4</td><td>—</td></tr>
-    <tr><td class="k">Python</td><td><code>confluent-kafka</code> (also has asyncio)</td><td><code>kafka-python</code> was dead for years; revived in 3.0, still check</td></tr>
-    <tr><td class="k">Node</td><td><code>@confluentinc/kafka-javascript</code></td><td><code>kafkajs</code> (no release since 2023)</td></tr>
-    <tr><td class="k">Go</td><td><code>franz-go</code> or <code>confluent-kafka-go</code></td><td><code>sarama</code>, <code>segmentio/kafka-go</code>: common in older code</td></tr>
-    <tr><td class="k">Consumer groups</td><td>New protocol KIP-848 (<code>group.protocol=consumer</code>), default from 5.0</td><td>Classic protocol (still the default in 4.4)</td></tr>
-  </tbody>
-</table></div>
+  <!-- ============================================================ -->
+  <section class="topic" id="t6">
+    <h2><span class="num">1.6</span>How you will work: see, read, direct</h2>
 
-<div class="warn"><span class="box-t">What goes wrong</span>
-Agents learned from old internet text. Typical old answers: ZooKeeper settings, <code>kafkajs</code>, <code>--property</code> instead of <code>--reader-property</code>/<code>--formatter-property</code> in the CLI. When you see one, say: <i>“Use Kafka 4.x and the current client.”</i></div>
+    <span class="step">The idea</span>
+    <p>You learn Kafka through three lenses. Each lesson uses all three.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Lens</th><th>Tool</th><th>Why</th></tr></thead>
+      <tbody>
+      <tr><td class="k">See</td><td>The CLI on your Docker broker</td><td>Kafka's inside becomes visible: offsets, partitions, files on disk, groups, lag.</td></tr>
+      <tr><td class="k">Read</td><td>Code tabs in 4 languages</td><td>Same idea, different syntax. You learn to <b>recognize</b> the idea in any project.</td></tr>
+      <tr><td class="k">Direct</td><td>An AI agent + a checklist</td><td>The agent types; you decide the design and catch the traps.</td></tr>
+      </tbody>
+    </table></div>
 
-<div class="remember"><span class="box-t">Memory sentence</span>
-<p class="mem">See it in the CLI, recognize it in code, direct the agent with a checklist.</p></div>
+    <span class="step">The 2026 map (so you can spot old advice)</span>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Thing</th><th>Current (late 2026)</th><th>Old: be careful if an agent or tutorial uses it</th></tr></thead>
+      <tbody>
+      <tr><td class="k">Kafka</td><td><b>4.4</b> (your Docker: 4.3.1). <b>KRaft</b> only.</td><td>ZooKeeper (removed in 4.0, March 2025)</td></tr>
+      <tr><td class="k">Java</td><td><code>spring-kafka</code> 4.2 / <code>kafka-clients</code> 4.4</td><td>—</td></tr>
+      <tr><td class="k">Python</td><td><code>confluent-kafka</code> (also has asyncio)</td><td><code>kafka-python</code> was dead for years; revived in 3.0, still check</td></tr>
+      <tr><td class="k">Node</td><td><code>@confluentinc/kafka-javascript</code></td><td><code>kafkajs</code> (no release since 2023)</td></tr>
+      <tr><td class="k">Go</td><td><code>franz-go</code> or <code>confluent-kafka-go</code></td><td><code>sarama</code>, <code>segmentio/kafka-go</code>: common in older code</td></tr>
+      <tr><td class="k">Consumer groups</td><td>New protocol KIP-848 (<code>group.protocol=consumer</code>), default from 5.0</td><td>Classic protocol (still the default in 4.4)</td></tr>
+      </tbody>
+    </table></div>
 
-<div class="quiz"><span class="box-t">Quiz</span>
-<details class="q"><summary>Q1. A tutorial's docker-compose starts a <code>zookeeper</code> container. Use it?</summary>
-<p class="a">No. Kafka 4.x has no ZooKeeper. It is written for Kafka 3.x or older. Use KRaft (like your <code>tools/docker-compose.single.yml</code>).</p></details>
-<details class="q"><summary>Q2. Why learn to read code in 4 languages if you won't write it?</summary>
-<p class="a">Because the idea is the same everywhere (address, topic, send, group, loop). If you can find those five things, you can review any Kafka project, in any team.</p></details>
-</div>
+    <div class="warn"><span class="box-t">What goes wrong</span>
+      Agents learned from old internet text. Typical old answers: ZooKeeper settings, <code>kafkajs</code>, <code>--property</code> instead of <code>--reader-property</code>/<code>--formatter-property</code> in the CLI. When you see one, say: <i>“Use Kafka 4.x and the current client.”</i></div>
 
-<label class="got"><input type="checkbox" data-key="p01-t6"> I understood this topic</label>
-</section>
+    <div class="remember"><span class="box-t">Memory sentence</span>
+      <p class="mem">See it in the CLI, recognize it in code, direct the agent with a checklist.</p></div>
 
-<!-- ============================================================ -->
-<section class="topic" id="lab">
-<h2><span class="num">🧪</span>Lab 1: see the log with your own eyes</h2>
+    <div class="quiz"><span class="box-t">Quiz</span>
+      <details class="q"><summary>Q1. A tutorial's docker-compose starts a <code>zookeeper</code> container. Use it?</summary>
+        <p class="a">No. Kafka 4.x has no ZooKeeper. It is written for Kafka 3.x or older. Use KRaft (like your <code>tools/docker-compose.single.yml</code>).</p></details>
+      <details class="q"><summary>Q2. Why learn to read code in 4 languages if you won't write it?</summary>
+        <p class="a">Because the idea is the same everywhere (address, topic, send, group, loop). If you can find those five things, you can review any Kafka project, in any team.</p></details>
+    </div>
 
-<div class="lab"><span class="box-t">Goal</span>
-Part A: write 3 records, read them twice, and then look at the <b>actual file on disk</b> where Kafka keeps them. Part B: let an agent write the same thing as a Spring Boot app and check its work.
-Every command below was run on your broker (<code>apache/kafka:4.3.1</code>) and the output is real.</div>
+    <label class="got"><input type="checkbox" data-key="p01-t6"> I understood this topic</label>
+  </section>
 
-<h3>Part A, step 1: start the broker and create a topic with 1 partition</h3>
-<pre>cd Kafka &amp;&amp; docker compose -f tools/docker-compose.single.yml up -d
+  <!-- ============================================================ -->
+  <section class="topic" id="lab">
+    <h2><span class="num">🧪</span>Lab 1: see the log with your own eyes</h2>
+
+    <div class="lab"><span class="box-t">Goal</span>
+      Part A: write 3 records, read them twice, and then look at the <b>actual file on disk</b> where Kafka keeps them. Part B: let an agent write the same thing as a Spring Boot app and check its work.
+      Every command below was run on your broker (<code>apache/kafka:4.3.1</code>) and the output is real.</div>
+
+    <h3>Part A, step 1: start the broker and create a topic with 1 partition</h3>
+    <pre>cd Kafka &amp;&amp; docker compose -f tools/docker-compose.single.yml up -d
 docker exec -it kafka /opt/kafka/bin/kafka-topics.sh --version
 docker exec -it kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --create --topic lesson1-news --partitions 1</pre>
-<pre class="out">4.3.1
+    <pre class="out">4.3.1
 Created topic lesson1-news.</pre>
-<p class="note">One partition on purpose: one log, one line of offsets. Lesson 2 splits it.</p>
+    <p class="note">One partition on purpose: one log, one line of offsets. Lesson 2 splits it.</p>
 
-<h3>Step 2: write 3 records (piped, no typing)</h3>
-<pre>printf "order 1 created\norder 2 created\norder 3 created\n" | docker exec -i kafka /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server localhost:9092 --topic lesson1-news</pre>
-<p class="note"><code>-i</code> without <code>-t</code> because the input comes from a pipe, not your keyboard. Nothing is printed. That's normal.</p>
+    <h3>Step 2: write 3 records (piped, no typing)</h3>
+    <pre>printf "order 1 created\norder 2 created\norder 3 created\n" | docker exec -i kafka /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server localhost:9092 --topic lesson1-news</pre>
+    <p class="note"><code>-i</code> without <code>-t</code> because the input comes from a pipe, not your keyboard. Nothing is printed. That's normal.</p>
 
-<h3>Step 3: read them, then read them again</h3>
-<pre>docker exec -it kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic lesson1-news --from-beginning --formatter-property print.offset=true</pre>
-<pre class="out">The consumer rebalance protocol (KIP-848) is production-ready! Set group.protocol=consumer to try it out. ...
+    <h3>Step 3: read them, then read them again</h3>
+    <pre>docker exec -it kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic lesson1-news --from-beginning --formatter-property print.offset=true</pre>
+    <pre class="out">The consumer rebalance protocol (KIP-848) is production-ready! Set group.protocol=consumer to try it out. ...
 Offset:0	order 1 created
 Offset:1	order 2 created
 Offset:2	order 3 created</pre>
-<p class="note">Ctrl+C, run it again: the same 3 lines. The first line is the 4.3 tip about the new group protocol from topic 1.6.</p>
+    <p class="note">Ctrl+C, run it again: the same 3 lines. The first line is the 4.3 tip about the new group protocol from topic 1.6.</p>
 
-<h3>Step 4: ask the broker where the log starts and ends</h3>
-<pre>docker exec -it kafka /opt/kafka/bin/kafka-get-offsets.sh --bootstrap-server localhost:9092 --topic lesson1-news --time -1
+    <h3>Step 4: ask the broker where the log starts and ends</h3>
+    <pre>docker exec -it kafka /opt/kafka/bin/kafka-get-offsets.sh --bootstrap-server localhost:9092 --topic lesson1-news --time -1
 docker exec -it kafka /opt/kafka/bin/kafka-get-offsets.sh --bootstrap-server localhost:9092 --topic lesson1-news --time -2</pre>
-<pre class="out">lesson1-news:0:3
+    <pre class="out">lesson1-news:0:3
 lesson1-news:0:0</pre>
-<p class="note">Format <code>topic:partition:offset</code>. <code>--time -1</code> = the end (the <b>next</b> offset to be written: 3). <code>--time -2</code> = the oldest offset still kept (0). When retention deletes old data, the second number moves up.</p>
+    <p class="note">Format <code>topic:partition:offset</code>. <code>--time -1</code> = the end (the <b>next</b> offset to be written: 3). <code>--time -2</code> = the oldest offset still kept (0). When retention deletes old data, the second number moves up.</p>
 
-<h3>Step 5: look at the real file on disk</h3>
-<pre>docker exec -it kafka ls -l /var/lib/kafka/data/lesson1-news-0/</pre>
-<pre class="out">-rw-r--r-- 1 appuser appuser 10485760 Dec 18 15:50 00000000000000000000.index
+    <h3>Step 5: look at the real file on disk</h3>
+    <pre>docker exec -it kafka ls -l /var/lib/kafka/data/lesson1-news-0/</pre>
+    <pre class="out">-rw-r--r-- 1 appuser appuser 10485760 Dec 18 15:50 00000000000000000000.index
 -rw-r--r-- 1 appuser appuser      127 Dec 18 15:50 00000000000000000000.log
 -rw-r--r-- 1 appuser appuser 10485756 Dec 18 15:50 00000000000000000000.timeindex
 -rw-r--r-- 1 appuser appuser        8 Dec 18 15:50 leader-epoch-checkpoint
 -rw-r--r-- 1 appuser appuser       43 Dec 18 15:50 partition.metadata</pre>
-<p class="note">The folder is <code>&lt;topic&gt;-&lt;partition&gt;</code>. The <code>.log</code> file (127 bytes) <b>is</b> the log. The <code>.index</code> files help find an offset fast (lesson 6).
-Same folder on your host: <code>Kafka/data/lesson1-news-0/</code>.</p>
+    <p class="note">The folder is <code>&lt;topic&gt;-&lt;partition&gt;</code>. The <code>.log</code> file (127 bytes) <b>is</b> the log. The <code>.index</code> files help find an offset fast (lesson 6).
+      Same folder on your host: <code>Kafka/data/lesson1-news-0/</code>.</p>
 
-<h3>Step 6: open the log file</h3>
-<pre>docker exec -it kafka /opt/kafka/bin/kafka-dump-log.sh --files /var/lib/kafka/data/lesson1-news-0/00000000000000000000.log --print-data-log</pre>
-<pre class="out">baseOffset: 0 lastOffset: 2 count: 3 baseSequence: 0 lastSequence: 2 producerId: 0 ... compresscodec: none ...
+    <h3>Step 6: open the log file</h3>
+    <pre>docker exec -it kafka /opt/kafka/bin/kafka-dump-log.sh --files /var/lib/kafka/data/lesson1-news-0/00000000000000000000.log --print-data-log</pre>
+    <pre class="out">baseOffset: 0 lastOffset: 2 count: 3 baseSequence: 0 lastSequence: 2 producerId: 0 ... compresscodec: none ...
 | offset: 0 CreateTime: 1797609038092 keySize: -1 valueSize: 15 sequence: 0 headerKeys: [] payload: order 1 created
 | offset: 1 CreateTime: 1797609038111 keySize: -1 valueSize: 15 sequence: 1 headerKeys: [] payload: order 2 created
 | offset: 2 CreateTime: 1797609038111 keySize: -1 valueSize: 15 sequence: 2 headerKeys: [] payload: order 3 created</pre>
-<p class="note">Find everything from topic 1.2: offset, timestamp, key (<code>keySize: -1</code> = no key), headers (none), value. Two teasers for later:
-the 3 records were stored as <b>one batch</b> (lesson 3), and <code>producerId</code> + <code>sequence</code> are the <b>idempotent producer</b> at work (lesson 3).</p>
+    <p class="note">Find everything from topic 1.2: offset, timestamp, key (<code>keySize: -1</code> = no key), headers (none), value. Two teasers for later:
+      the 3 records were stored as <b>one batch</b> (lesson 3), and <code>producerId</code> + <code>sequence</code> are the <b>idempotent producer</b> at work (lesson 3).</p>
 
-<h3>Step 7: see the retention rule</h3>
-<pre>docker exec -it kafka /opt/kafka/bin/kafka-configs.sh --bootstrap-server localhost:9092 --describe --entity-type topics --entity-name lesson1-news --all | grep -E 'retention.(ms|bytes)|cleanup.policy'</pre>
-<pre class="out">  cleanup.policy=delete ...
+    <h3>Step 7: see the retention rule</h3>
+    <pre>docker exec -it kafka /opt/kafka/bin/kafka-configs.sh --bootstrap-server localhost:9092 --describe --entity-type topics --entity-name lesson1-news --all | grep -E 'retention.(ms|bytes)|cleanup.policy'</pre>
+    <pre class="out">  cleanup.policy=delete ...
   retention.bytes=-1 ...
   retention.ms=604800000 ...</pre>
-<p class="note"><code>604800000</code> ms = 7 days. <code>-1</code> bytes = no size limit. <code>cleanup.policy=delete</code> = old data is deleted (the other choice, <code>compact</code>, is lesson 6).
-(The grep also prints <code>delete.retention.ms</code> and <code>local.retention.*</code>; ignore them for now.)</p>
+    <p class="note"><code>604800000</code> ms = 7 days. <code>-1</code> bytes = no size limit. <code>cleanup.policy=delete</code> = old data is deleted (the other choice, <code>compact</code>, is lesson 6).
+      (The grep also prints <code>delete.retention.ms</code> and <code>local.retention.*</code>; ignore them for now.)</p>
 
-<h3>Part B: give this prompt to your agent</h3>
-<pre class="prompt">In the Kafka module (Kafka/, Gradle, Spring Boot 4.1.1, Java 17), enable the spring-kafka
+    <h3>Part B: give this prompt to your agent</h3>
+    <pre class="prompt">In the Kafka module (Kafka/, Gradle, Spring Boot 4.1.1, Java 17), enable the spring-kafka
 dependency that is commented out in build.gradle.
 Create package com.keroles.kafka.lesson01 with:
 1. a REST endpoint POST /lesson01/orders/{id} that sends "order {id} created" to topic lesson1-news
@@ -493,47 +575,47 @@ Put the broker address and group settings in application.properties, not in code
 Set auto-offset-reset explicitly and explain your choice in a comment.
 Do not change other modules. Explain each config line you add.</pre>
 
-<h3>Verify</h3>
-<ul>
-  <li>☐ <code>./gradlew bootRun</code> starts on port 8096 and the listener logs the 3 old records (only if it chose <code>earliest</code>; with <code>latest</code> it logs nothing. Which did it choose, and why?).</li>
-  <li>☐ <code>curl -X POST localhost:8096/lesson01/orders/4</code> → the app logs <b>offset 3</b>, and the listener logs it too.</li>
-  <li>☐ <code>spring.kafka.bootstrap-servers</code> and the group id are in <code>application.properties</code>.</li>
-  <li>☐ The send result (the future) is handled, not ignored.</li>
-  <li>☐ Run Part A step 3 again: you now see 4 records. Your app and the CLI read the <b>same log</b>.</li>
-  <li>☐ It used the <b>key</b>. Run step 6 again: the new record has <code>keySize: 1</code>.</li>
-</ul>
+    <h3>Verify</h3>
+    <ul>
+      <li>☐ <code>./gradlew bootRun</code> starts on port 8096 and the listener logs the 3 old records (only if it chose <code>earliest</code>; with <code>latest</code> it logs nothing. Which did it choose, and why?).</li>
+      <li>☐ <code>curl -X POST localhost:8096/lesson01/orders/4</code> → the app logs <b>offset 3</b>, and the listener logs it too.</li>
+      <li>☐ <code>spring.kafka.bootstrap-servers</code> and the group id are in <code>application.properties</code>.</li>
+      <li>☐ The send result (the future) is handled, not ignored.</li>
+      <li>☐ Run Part A step 3 again: you now see 4 records. Your app and the CLI read the <b>same log</b>.</li>
+      <li>☐ It used the <b>key</b>. Run step 6 again: the new record has <code>keySize: 1</code>.</li>
+    </ul>
 
-<label class="got"><input type="checkbox" data-key="p01-lab"> I did the lab</label>
-</section>
+    <label class="got"><input type="checkbox" data-key="p01-lab"> I did the lab</label>
+  </section>
 
-<!-- ============================================================ -->
-<section class="topic" id="recap">
-<h2><span class="num">✔</span>Lesson 1 recap</h2>
-<div class="tablewrap"><table>
-  <tbody>
-    <tr><td class="k">Why</td><td>Write the news once; readers come when ready. Decoupled in space, time and speed.</td></tr>
-    <tr><td class="k">The log</td><td>Append-only, numbered by offset, never edited. Change = a new record.</td></tr>
-    <tr><td class="k">Four parts</td><td>Broker = server. Topic = named log. Producer / consumer = libraries in your app. Consumers pull.</td></tr>
-    <tr><td class="k">Retention</td><td>Reading moves a bookmark; only age/size deletes. Replay is possible while data is kept.</td></tr>
-    <tr><td class="k">Use it for</td><td>Events (past tense) to many readers. Not for queries, answers, or big files.</td></tr>
-    <tr><td class="k">Your loop</td><td>See it in the CLI → recognize it in code → direct the agent with a checklist.</td></tr>
-  </tbody>
-</table></div>
-<p style="margin-top:14px"><b>Next lesson:</b> one log is not enough for a big shop. Lesson 2 splits a topic into <b>partitions</b>, and shows how <b>keys</b> keep order and how <b>consumer groups</b> share the work.
-When you're done here, tell the agent: <i>“I finished lesson 1. Read Kafka/learning/ROADMAP.md and build lesson 2.”</i></p>
-</section>
+  <!-- ============================================================ -->
+  <section class="topic" id="recap">
+    <h2><span class="num">✔</span>Lesson 1 recap</h2>
+    <div class="tablewrap"><table>
+      <tbody>
+      <tr><td class="k">Why</td><td>Write the news once; readers come when ready. Decoupled in space, time and speed.</td></tr>
+      <tr><td class="k">The log</td><td>Append-only, numbered by offset, never edited. Change = a new record.</td></tr>
+      <tr><td class="k">Four parts</td><td>Broker = server. Topic = named log. Producer / consumer = libraries in your app. Consumers pull.</td></tr>
+      <tr><td class="k">Retention</td><td>Reading moves a bookmark; only age/size deletes. Replay is possible while data is kept.</td></tr>
+      <tr><td class="k">Use it for</td><td>Events (past tense) to many readers. Not for queries, answers, or big files.</td></tr>
+      <tr><td class="k">Your loop</td><td>See it in the CLI → recognize it in code → direct the agent with a checklist.</td></tr>
+      </tbody>
+    </table></div>
+    <p style="margin-top:14px"><b>Next lesson:</b> one log is not enough for a big shop. Lesson 2 splits a topic into <b>partitions</b>, and shows how <b>keys</b> keep order and how <b>consumer groups</b> share the work.
+      When you're done here, tell the agent: <i>“I finished lesson 1. Read Kafka/learning/ROADMAP.md and build lesson 2.”</i></p>
+  </section>
 
-<section class="topic" id="sources">
-<h2><span class="num">📚</span>Sources</h2>
-<ul>
-  <li>Apache Kafka 4.0 release (ZooKeeper removed, KIP-848 GA): <a href="https://kafka.apache.org/blog/2025/03/18/apache-kafka-4.0.0-release-announcement/">kafka.apache.org blog</a></li>
-  <li>Apache Kafka 4.4 release: <a href="https://kafka.apache.org/blog/2026/10/22/apache-kafka-4.4.0-release-announcement/">kafka.apache.org blog</a></li>
-  <li>Consumer configs, defaults (<code>auto.offset.reset=latest</code>, <code>group.protocol</code>): <a href="https://kafka.apache.org/44/configuration/consumer-configs/">Kafka 4.4 consumer configs</a></li>
-  <li>Spring for Apache Kafka reference: <a href="https://docs.spring.io/spring-kafka/reference/">docs.spring.io/spring-kafka</a></li>
-  <li>Node client: <a href="https://docs.confluent.io/kafka-clients/javascript/current/overview.html">@confluentinc/kafka-javascript</a> · Python: <a href="https://pypi.org/project/confluent-kafka/">confluent-kafka</a> · Go: <a href="https://github.com/twmb/franz-go">franz-go</a></li>
-  <li>Full research with every link: <code>learning/research-2026.md</code></li>
-</ul>
-</section>
+  <section class="topic" id="sources">
+    <h2><span class="num">📚</span>Sources</h2>
+    <ul>
+      <li>Apache Kafka 4.0 release (ZooKeeper removed, KIP-848 GA): <a href="https://kafka.apache.org/blog/2025/03/18/apache-kafka-4.0.0-release-announcement/">kafka.apache.org blog</a></li>
+      <li>Apache Kafka 4.4 release: <a href="https://kafka.apache.org/blog/2026/10/22/apache-kafka-4.4.0-release-announcement/">kafka.apache.org blog</a></li>
+      <li>Consumer configs, defaults (<code>auto.offset.reset=latest</code>, <code>group.protocol</code>): <a href="https://kafka.apache.org/44/configuration/consumer-configs/">Kafka 4.4 consumer configs</a></li>
+      <li>Spring for Apache Kafka reference: <a href="https://docs.spring.io/spring-kafka/reference/">docs.spring.io/spring-kafka</a></li>
+      <li>Node client: <a href="https://docs.confluent.io/kafka-clients/javascript/current/overview.html">@confluentinc/kafka-javascript</a> · Python: <a href="https://pypi.org/project/confluent-kafka/">confluent-kafka</a> · Go: <a href="https://github.com/twmb/franz-go">franz-go</a></li>
+      <li>Full research with every link: <code>learning/research-2026.md</code></li>
+    </ul>
+  </section>
 
 </main>
 </body>

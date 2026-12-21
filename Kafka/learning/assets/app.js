@@ -1,9 +1,10 @@
+
 /* Kafka learning path — shared behaviour.
    PAGES is the single list of lessons. To publish a new page: create the file, set ready: true. */
 const PAGES = [
   { file: 'index.html',                n: '',   title: 'Start here',                   ready: true },
   { file: '01-why-kafka.html',         n: '1',  title: 'Why Kafka: the log',           ready: true },
-  { file: '02-partitions-groups.html', n: '2',  title: 'Partitions, keys & groups',    ready: false },
+  { file: '02-partitions-groups.html', n: '2',  title: 'Partitions, keys & groups',    ready: true },
   { file: '03-producer.html',          n: '3',  title: 'The producer',                 ready: false },
   { file: '04-consumer.html',          n: '4',  title: 'The consumer',                 ready: false },
   { file: '05-replication.html',       n: '5',  title: 'Replication & the cluster',    ready: false },
@@ -36,7 +37,7 @@ const idx = PAGES.findIndex(p => p.file === here);
 })();
 function toggleTheme() {
   const cur = document.documentElement.getAttribute('data-theme')
-    || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
   const next = cur === 'dark' ? 'light' : 'dark';
   document.documentElement.setAttribute('data-theme', next);
   store.set('theme', next);
@@ -49,6 +50,7 @@ function pageProgress(file) {
   try { return JSON.parse(raw); } catch (e) { return null; }
 }
 const pctText = pr => pr && pr.total ? Math.round(pr.done / pr.total * 100) + '%' : '';
+
 /* The one place that refreshes progress UI: top bar, this lesson's % in the sidebar, ✓ beside each topic. */
 function savePageProgress() {
   const boxes = document.querySelectorAll('label.got input[data-key]');
@@ -85,7 +87,10 @@ document.addEventListener('DOMContentLoaded', () => {
   let html = '<div class="t">Lessons</div>';
   PAGES.forEach((p, i) => {
     const label = `<span class="n">${p.n}</span><span>${p.title}</span><span class="pct">${pctText(pageProgress(p.file))}</span>`;
-    if (!p.ready) { html += `<span class="off" title="Not written yet">${label}</span>`; return; }
+    if (!p.ready) {
+      html += `<span class="off" title="Not written yet">${label}</span>`;
+      return;
+    }
     html += `<a href="${p.file}" data-file="${p.file}" class="${i === idx ? 'on' : ''}">${label}</a>`;
     if (i === idx) {
       const topics = document.querySelectorAll('section.topic[id], section.anchor[id]');
@@ -93,8 +98,17 @@ document.addEventListener('DOMContentLoaded', () => {
         html += '<div class="sub">';
         topics.forEach(t => {
           const h = t.querySelector('h2');
-          const num = h && h.querySelector('.num') ? h.querySelector('.num').textContent.trim() + ' ' : '';
-          const rest = h ? [...h.childNodes].filter(n => !(n.classList && n.classList.contains('num'))).map(n => n.textContent).join('').replace(/\s+/g, ' ').trim() : t.id;
+          const num = h && h.querySelector('.num')
+              ? h.querySelector('.num').textContent.trim() + ' '
+              : '';
+          const rest = h
+              ? [...h.childNodes]
+                  .filter(n => !(n.classList && n.classList.contains('num')))
+                  .map(n => n.textContent)
+                  .join('')
+                  .replace(/\s+/g, ' ')
+                  .trim()
+              : t.id;
           html += `<a href="#${t.id}" data-topic="${t.id}">${num}${rest}</a>`;
         });
         html += '</div>';
@@ -104,37 +118,56 @@ document.addEventListener('DOMContentLoaded', () => {
   side.innerHTML = html;
   document.body.appendChild(side);
 
-
-  /* code tabs: <div class="tabs"><div class="pane" data-lang="Java (Spring)">…</div>…</div>
-     The tab bar is built here; without JS every pane is simply shown one under another. */
+  /* code tabs */
   document.querySelectorAll('.tabs').forEach((box, bi) => {
     const panes = [...box.querySelectorAll(':scope > .pane')];
     if (!panes.length) return;
     const bar = document.createElement('div');
-    bar.className = 'tl'; bar.setAttribute('role', 'tablist');
+    bar.className = 'tl';
+    bar.setAttribute('role', 'tablist');
     const saved = store.get('lang');
     let start = Math.max(0, panes.findIndex(p => p.dataset.lang === saved));
     const btns = panes.map((p, i) => {
       const b = document.createElement('button');
-      b.type = 'button'; b.setAttribute('role', 'tab'); b.textContent = p.dataset.lang || ('Tab ' + (i + 1));
-      b.id = `tab-${bi}-${i}`; p.setAttribute('role', 'tabpanel'); p.setAttribute('aria-labelledby', b.id);
-      b.addEventListener('click', () => { show(i); store.set('lang', p.dataset.lang); syncAll(p.dataset.lang); });
+      b.type = 'button';
+      b.setAttribute('role', 'tab');
+      b.textContent = p.dataset.lang || ('Tab ' + (i + 1));
+      b.id = `tab-${bi}-${i}`;
+      p.setAttribute('role', 'tabpanel');
+      p.setAttribute('aria-labelledby', b.id);
+      b.addEventListener('click', () => {
+        show(i);
+        store.set('lang', p.dataset.lang);
+        syncAll(p.dataset.lang);
+      });
       b.addEventListener('keydown', e => {
         if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
         const j = (i + (e.key === 'ArrowRight' ? 1 : panes.length - 1)) % panes.length;
-        btns[j].focus(); btns[j].click();
+        btns[j].focus();
+        btns[j].click();
       });
-      bar.appendChild(b); return b;
+      bar.appendChild(b);
+      return b;
     });
     function show(i) {
-      panes.forEach((p, k) => { p.hidden = k !== i; btns[k].setAttribute('aria-selected', k === i ? 'true' : 'false'); btns[k].tabIndex = k === i ? 0 : -1; });
+      panes.forEach((p, k) => {
+        p.hidden = k !== i;
+        btns[k].setAttribute('aria-selected', k === i ? 'true' : 'false');
+        btns[k].tabIndex = k === i ? 0 : -1;
+      });
     }
-    box._show = lang => { const k = panes.findIndex(p => p.dataset.lang === lang); if (k >= 0) show(k); };
-    box.prepend(bar); show(start);
+    box._show = lang => {
+      const k = panes.findIndex(p => p.dataset.lang === lang);
+      if (k >= 0) show(k);
+    };
+    box.prepend(bar);
+    show(start);
   });
-  function syncAll(lang) { document.querySelectorAll('.tabs').forEach(b => b._show && b._show(lang)); }
+  function syncAll(lang) {
+    document.querySelectorAll('.tabs').forEach(b => b._show && b._show(lang));
+  }
 
-  /* "I understood this topic" checkboxes: restore saved ticks, then ONE delegated listener for every box */
+  /* "I understood this topic" checkboxes */
   document.querySelectorAll('label.got input[data-key]').forEach(cb => {
     cb.checked = store.get('got:' + cb.dataset.key) === '1';
     cb.closest('label').classList.toggle('yes', cb.checked);
@@ -153,8 +186,9 @@ document.addEventListener('DOMContentLoaded', () => {
   if (main && idx >= 0 && !document.querySelector('.pager')) {
     const prev = PAGES[idx - 1], next = PAGES[idx + 1];
     const link = (p, cls, word) => !p ? '<span></span>'
-      : p.ready ? `<a class="${cls}" href="${p.file}"><small>${word}</small>${p.n ? p.n + ' · ' : ''}${p.title}</a>`
-                : `<span class="${cls}"><small>${word} (not written yet)</small>${p.n ? p.n + ' · ' : ''}${p.title}</span>`;
+        : p.ready
+            ? `<a class="${cls}" href="${p.file}"><small>${word}</small>${p.n ? p.n + ' · ' : ''}${p.title}</a>`
+            : `<span class="${cls}"><small>${word} (not written yet)</small>${p.n ? p.n + ' · ' : ''}${p.title}</span>`;
     const pager = document.createElement('div');
     pager.className = 'pager';
     pager.innerHTML = link(prev, 'pv', '← Previous') + link(next, 'nx', 'Next →');
@@ -167,10 +201,20 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!p) return;
     const s = card.querySelector('.s');
     const pr = pageProgress(p.file);
-    if (!p.ready) { card.classList.add('off'); card.removeAttribute('href'); if (s) { s.textContent = 'Planned'; s.className = 's s-plan'; } return; }
+    if (!p.ready) {
+      card.classList.add('off');
+      card.removeAttribute('href');
+      if (s) {
+        s.textContent = 'Planned';
+        s.className = 's s-plan';
+      }
+      return;
+    }
     if (s) {
       s.className = 's s-ready';
-      s.textContent = pr && pr.total ? `Ready · ${pr.done}/${pr.total} topics understood` : 'Ready · not started';
+      s.textContent = pr && pr.total
+          ? `Ready · ${pr.done}/${pr.total} topics understood`
+          : 'Ready · not started';
     }
   });
 });
