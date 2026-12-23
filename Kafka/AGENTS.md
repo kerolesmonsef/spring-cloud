@@ -59,3 +59,15 @@ Go from Kafka beginner to master: how Kafka works inside (topics, partitions, lo
 - Summarize what was done after each task.
 - `kafka-notes.html`: every CLI tool has its own **params table** (`Param | Description`, Required/Optional/Action marked) in its section. When a lesson uses a **new param** (or a new tool), add it to that tool's table (or create the table) in the same turn. List only params already taught — never pre-fill untaught ones.
 - Test every command on the live broker before teaching it; show the real output.
+
+## Phone / offline copy (short instruction)
+
+When Keroles says "all in one", "download", "offline" or "عايزه على الموبايل", do this without asking:
+
+1. From the repo root: `python3 scripts/build_offline.py Kafka/learning <scratchpad>/kafka-learning.html`. It packs every `ready: true` lesson, CSS and JS into **one** HTML file.
+2. Check it in a phone-size browser with the network off: lessons open, **☰ Lessons** works, no console errors.
+3. Send that file in the chat (never commit it). `kafka-notes.html` is already a single file: send it too if Keroles wants the notes.
+4. Say how to open it: download → **Files** app → **Open with Chrome** (not HTML Viewer, which turns JavaScript off).
+
+Do not send a zip of the folder for the phone. Android gives Chrome access to one file only (`content://…`), so `assets/` does not load.
+If the script stops with "app.js changed", fix the script; do not edit the output by hand.

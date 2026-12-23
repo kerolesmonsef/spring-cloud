@@ -193,7 +193,7 @@ Do not add per-page click handlers for this; `savePageProgress()` is the one pla
    - quizzes open, dark mode (◐ Theme) looks right, prev / next links work
    - quick headless check: `google-chrome --headless=new --dump-dom file://$PWD/NN-name.html | grep -c '<x-'` → `0`
 7. Do not commit unless Keroles asks. Never add a Claude co-author trailer.
-8. Local files only: never publish these pages as an Artifact or online (company names).
+8. Phone / offline copy and the Claude artifact: see §8.
 
 ## 7. Writing style (short version of ROADMAP §2)
 
@@ -202,3 +202,18 @@ Do not add per-page click handlers for this; `savePageProgress()` is the one pla
 - What, not how (§0). XML is left out by default; if truly needed, recognize-only in `<x-snip>`.
 - Legacy and new expressions were introduced in lesson 3. Do not repeat them unless the topic needs it.
 - Version-specific claims need a source. Click-paths from the docs `main` branch are 4.7.x: say "per current docs".
+
+## 8. Phone / offline copy (short instruction)
+
+When Keroles says "all in one", "download", "offline" or "عايزه على الموبايل", do this without asking:
+
+1. From the repo root: `python3 scripts/build_offline.py QuiskStartWso2/learning <scratchpad>/wso2-learning.html`. It packs every `ready: true` lesson, CSS and JS into **one** HTML file.
+2. Check it in a phone-size browser with the network off: lessons open, **☰ Lessons** works, no console errors.
+3. Send that file in the chat (never commit it). `wso2-notes.html` and `foo-wso2-notes.html` are already single files: send them too if Keroles wants the notes.
+4. Say how to open it: download → **Files** app → **Open with Chrome** (not HTML Viewer, which turns JavaScript off).
+
+Do not send a zip of the folder for the phone. Android gives Chrome access to one file only (`content://…`), so `assets/` does not load.
+If the script stops with "app.js changed", fix the script; do not edit the output by hand.
+
+**Claude artifact:** the same file is a **private** artifact (slug in ROADMAP Q17). Refresh it only when Keroles asks, to the same slug.
+Never share it or put it on any other site (company names).
