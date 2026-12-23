@@ -12,27 +12,24 @@
 
 <p class="eyebrow">Lesson 2 of 15 · Core</p>
 <h1>Partitions, keys &amp; consumer groups</h1>
-<p class="lede">Lesson 1 showed you one ordered log. Real systems need more than one lane. A Kafka topic is split into <b>partitions</b>: independent logs that let producers spread data and consumers process it in parallel. The <b>key</b> decides which lane a record normally enters; the <b>consumer group</b> decides which worker reads each lane.</p>
+<p class="lede">This lesson has <b>one main idea</b>: Kafka goes faster by splitting work into lanes, and <b>you</b> decide what must stay together in one lane.
+The lanes are <b>partitions</b>, the <b>key</b> chooses the lane, and a <b>consumer group</b> is the team that works on the lanes.</p>
 
 <div class="goals">
   <span class="box-t" style="color:var(--blue)">By the end of this lesson you can</span>
   <ul>
-    <li>Explain why a topic has multiple partitions, and why each partition is its own ordered log.</li>
-    <li>Choose a useful record key and explain how the producer maps it to a partition.</li>
-    <li>Explain exactly what ordering Kafka guarantees — and what it does not.</li>
-    <li>Predict how partitions are assigned when consumers join or leave a group.</li>
-    <li>Calculate the useful consumer parallelism and recognize idle consumers and hot partitions.</li>
-    <li>Use CLI commands to inspect partitions, keys, and consumer-group assignments.</li>
+    <li>Say what a partition, a key and a consumer group do, and when you need each one.</li>
+    <li>Choose a good key for a real case, and say what stays in order and what does not.</li>
+    <li>Predict what happens when you add consumers, lose one, or add a new service.</li>
+    <li>Write a prompt that gives an agent these decisions, and check its result.</li>
   </ul>
-  <div class="meta"><span>⏱ about 65 minutes</span><span>🧩 6 topics + 1 lab</span><span>🧠 core mental model</span></div>
+  <div class="meta"><span>⏱ about 40 minutes</span><span>🧩 5 topics + 1 lab the agent runs</span><span>🧠 nothing to memorise: no commands, no code</span></div>
 </div>
 
 <section class="topic" id="t1">
-<h2><span class="num">2.1</span>Why one topic has many partitions</h2>
-<span class="step">The idea</span>
-<p>Imagine an orders topic that receives 20,000 orders every second. If the topic had only one partition, all records would enter one log, and a consumer group could assign that log to only <b>one consumer at a time</b>. That one lane limits how much work can happen in parallel.</p>
-<p>Kafka splits the topic into several partitions. Each partition is still a normal append-only log with its own offsets. Producers can write to different partitions, and different consumers can read those partitions at the same time.</p>
-
+<h2><span class="num">2.1</span>Partitions: more lanes, more work at the same time</h2>
+<span class="step">What it is</span>
+<p>In lesson 1 a topic was one log. A big shop cannot push everything through one log, so Kafka splits a topic into <b>partitions</b>. Each partition is its own small log, with its own order and its own <b>offsets</b> (the position number of each record).</p>
 <figure class="fig">
 <svg viewBox="0 0 760 300" role="img" aria-label="One topic contains three independent partition logs, each with its own offsets">
   <defs><marker id="p2a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -64,33 +61,27 @@
 </svg>
 <figcaption>A topic is a logical name for multiple partition logs. The offset is meaningful only together with its partition.</figcaption>
 </figure>
-
 <div class="analogy"><span class="box-t">Analogy</span>
-Think of a supermarket with three checkout lanes. The supermarket is the <b>topic</b>; each checkout lane is a <b>partition</b>. Each lane serves its own queue in order. Opening more lanes lets more customers be served at once — but it does not create one global queue across all lanes.</div>
-
-<span class="step">How it works inside</span>
+A supermarket with three checkout lanes. The supermarket is the <b>topic</b>, each lane is a <b>partition</b>. Each lane serves its people in order. But nobody can say who is “next” in the whole supermarket.</div>
+<span class="step">What it does for you</span>
 <ul>
-  <li>A partition is an ordered, append-only log. Its records have offsets starting from that partition's own offset range.</li>
-  <li>Partitions are the unit Kafka uses for parallel writes, reads, and replication.</li>
-  <li>A partition has a leader broker. Producers and consumers talk to the broker that leads the partition; replication is covered in lesson 5.</li>
-  <li>A topic with 3 partitions can be spread across brokers, but partition count and broker count are different things.</li>
+  <li><b>Speed:</b> several consumers can work at the same time, each on its own lanes.</li>
+  <li><b>Order, but only inside one lane.</b> Between two lanes there is no order at all.</li>
 </ul>
-<div class="warn"><span class="box-t">Important correction</span>
-Offset <code>12</code> in partition 0 is not “before” or “after” offset <code>7</code> in partition 1. They belong to different logs. Kafka does not give you a total order across a multi-partition topic.</div>
-<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">A topic is a collection of independent ordered logs; every partition has its own offsets.</p></div>
+<span class="step">When you need more than one</span>
+<p>When one consumer cannot keep up, or you expect growth. For a small topic, or when <b>everything</b> must be in one single order, one partition is fine. The price is that only one consumer in a team can work on it.</p>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">Partitions give you speed. Order exists only inside one partition.</p></div>
 <div class="quiz"><span class="box-t">Quiz</span>
-<details class="q"><summary>Q1. A topic has 4 partitions. How many independent offset sequences exist?</summary><p class="a">Four. Each partition has its own offsets.</p></details>
-<details class="q"><summary>Q2. Is offset 8 in partition 0 newer than offset 3 in partition 2?</summary><p class="a">You cannot tell by comparing the numbers. They are positions in different logs.</p></details>
+<details class="q"><summary>Q1. A record has offset 8 in partition 0, another has offset 3 in partition 2. Which one is newer?</summary><p class="a">You cannot know from the numbers. They are positions in two different logs.</p></details>
+<details class="q"><summary>Q2. Someone says: “Kafka keeps all messages in order.” What is missing?</summary><p class="a">“…inside one partition.” Across the whole topic there is no order.</p></details>
 </div>
 <label class="got"><input type="checkbox" data-key="p02-t1"> I understood this topic</label>
 </section>
 
 <section class="topic" id="t2">
-<h2><span class="num">2.2</span>The key: keep related records in the same lane</h2>
-<span class="step">The idea</span>
-<p>Suppose order <code>42</code> is created, paid, and shipped. Those events should normally be processed in that order. If Kafka sent them to different partitions, different consumers could process them independently and finish out of order.</p>
-<p>Give all records for the same order the same <b>key</b>, for example <code>order-42</code>. With the default keyed partitioning, the producer hashes the key and maps it to a partition. The same key maps to the same partition as long as the partitioning setup and partition count stay the same.</p>
-
+<h2><span class="num">2.2</span>The key: what must stay together?</h2>
+<span class="step">What it is</span>
+<p>A <b>key</b> is a small label the producer puts on a record, like <code>order-42</code>. Kafka sends records with the <b>same key to the same partition</b>. So they stay in order.</p>
 <figure class="fig">
 <svg viewBox="0 0 760 330" role="img" aria-label="Records with the same key order-42 are routed to partition 1; order-77 records go to partition 2">
   <defs><marker id="p2a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -99,107 +90,46 @@ Offset <code>12</code> in partition 0 is not “before” or “after” offset 
   <rect class="bx" x="20" y="105" width="190" height="48" rx="8"/><text class="tx" x="115" y="125" text-anchor="middle">key: order-42</text><text class="ts" x="115" y="142" text-anchor="middle">PaymentCaptured</text>
   <rect class="bx" x="20" y="167" width="190" height="48" rx="8"/><text class="tx" x="115" y="187" text-anchor="middle">key: order-42</text><text class="ts" x="115" y="204" text-anchor="middle">OrderShipped</text>
   <rect class="bx" x="20" y="245" width="190" height="48" rx="8"/><text class="tx" x="115" y="265" text-anchor="middle">key: order-77</text><text class="ts" x="115" y="282" text-anchor="middle">OrderCreated</text>
-  <rect class="bx-amber" x="275" y="100" width="170" height="125" rx="12"/><text class="tx" x="360" y="139" text-anchor="middle">Partitioner</text><text class="ts" x="360" y="161" text-anchor="middle">hash(key)</text><text class="ts" x="360" y="181" text-anchor="middle">→ partition id</text>
+  <rect class="bx-amber" x="275" y="100" width="170" height="125" rx="12"/><text class="tx" x="360" y="139" text-anchor="middle">Partitioner</text><text class="ts" x="360" y="161" text-anchor="middle">same key →</text><text class="ts" x="360" y="181" text-anchor="middle">same partition</text>
   <path class="ln" d="M210 67L275 126M210 129L275 145M210 191L275 164M210 269L275 198" marker-end="url(#p2a2)"/>
   <path class="ln" d="M445 150H515V83H555M515 150V177H555M515 177V270H555" marker-end="url(#p2a2)"/>
   <rect class="bx-blue" x="555" y="48" width="185" height="70" rx="9"/><text class="tx" x="647" y="73" text-anchor="middle">Partition 0</text><text class="ts" x="647" y="94" text-anchor="middle">other keys</text>
   <rect class="bx-green" x="555" y="143" width="185" height="70" rx="9"/><text class="tx" x="647" y="168" text-anchor="middle">Partition 1</text><text class="ts" x="647" y="190" text-anchor="middle">all order-42 records</text>
   <rect class="bx-blue" x="555" y="238" width="185" height="70" rx="9"/><text class="tx" x="647" y="263" text-anchor="middle">Partition 2</text><text class="ts" x="647" y="285" text-anchor="middle">order-77 in this example</text>
 </svg>
-<figcaption>Illustrative mapping only: the exact partition number depends on the key hash and current partition count.</figcaption>
+<figcaption>Illustrative mapping only: Kafka picks the partition number, you only pick the key.</figcaption>
 </figure>
-
-<span class="step">How it works inside</span>
-<ul>
-  <li>The key is optional. It is separate from the value: the key identifies the entity or grouping; the value carries the event data.</li>
-  <li>With the default partitioner, a non-null key is hashed to choose a partition. You do not normally calculate or hard-code the partition yourself.</li>
-  <li>With a null key, the modern default producer uses a sticky partitioning strategy for batching; do not assume every record rotates neatly to the next partition.</li>
-  <li>You can explicitly choose a partition, but that makes your application responsible for the mapping and is usually unnecessary.</li>
-</ul>
 <div class="analogy"><span class="box-t">Analogy</span>
-The key is the customer or order number written on a folder. Every paper for the same folder goes to the same shelf. Different folders can go to different shelves and be handled in parallel.</div>
+The key is the name written on a folder. All papers for the same folder go to the same shelf. Different folders can sit on different shelves, so several people can work at once.</div>
+<span class="step">When to use it</span>
+<div class="tablewrap"><table>
+<thead><tr><th>Your case</th><th>Key</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td class="k">Order 42: created → paid → shipped</td><td>Order id</td><td>These three must be handled in order. Other orders do not matter to it.</td></tr>
+<tr><td class="k">Changes to a customer profile</td><td>Customer id</td><td>The last change must win, so changes of one customer stay in order.</td></tr>
+<tr><td class="k">Independent work: “make this invoice PDF”</td><td>No key</td><td>No order needed. Let Kafka spread the work.</td></tr>
+</tbody>
+</table></div>
 <div class="warn"><span class="box-t">What goes wrong</span>
 <ul>
-  <li><b>No key when order matters:</b> related events may land in different partitions, so there is no partition-level ordering between them.</li>
-  <li><b>Bad key choice:</b> if every record uses <code>country=EG</code> but Egypt generates most traffic, one partition may receive most of the load.</li>
-  <li><b>Assuming a key guarantees business correctness:</b> it preserves partition placement, not database transaction order, nor successful completion of your business logic.</li>
+  <li><b>No key, but order matters.</b> Symptom: sometimes “shipped” is handled before “paid”. It happens only under load, so tests often miss it.</li>
+  <li><b>Key too wide</b> (country, status). Symptom: one lane is full while the others are empty.</li>
+  <li><b>Order in Kafka is not order in your app.</b> If the consumer hands records to background threads, they can still finish in the wrong order.</li>
 </ul></div>
-<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">Choose a key that represents the thing whose events must stay together.</p></div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Never say only “send it to Kafka”. Say: <i>“Events of the same <b>order</b> must be handled in order. Use the order id as the key.”</i><br>Then check: is the order id really the record <b>key</b>, or did the agent put it only inside the message body? Kafka does not look inside the body.</div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">Ask “what must stay in order?” The answer is your key.</p></div>
 <div class="quiz"><span class="box-t">Quiz</span>
-<details class="q"><summary>Q1. Which key is more suitable for keeping payment events for one order together: payment status or order id?</summary><p class="a">Order id. All events for the same order use the same key.</p></details>
-<details class="q"><summary>Q2. Does the key itself contain the event payload?</summary><p class="a">No. Key and value are separate fields in a record.</p></details>
+<details class="q"><summary>Q1. Payment events of one order must stay in order. Key = payment status or order id?</summary><p class="a">Order id. With status as the key, “pending” and “paid” of the same order could go to different lanes.</p></details>
+<details class="q"><summary>Q2. Why not use one partition for everything, to be safe?</summary><p class="a">You get total order, but only one consumer in a team can work. You pay with speed for an order that you probably do not need.</p></details>
 </div>
 <label class="got"><input type="checkbox" data-key="p02-t2"> I understood this topic</label>
 </section>
 
 <section class="topic" id="t3">
-<h2><span class="num">2.3</span>Ordering: what Kafka guarantees — and what it cannot</h2>
-<span class="step">The idea</span>
-<p>Kafka guarantees order <b>inside one partition</b>. If records are appended to partition 1 at offsets 10, 11, and 12, a consumer reading that partition sees them in that log order.</p>
-<p>But partition 0 and partition 1 are independent. There is no global “next record” across the whole topic. If your business rule needs ordering for one order, route that order's records to the same partition with the same key.</p>
-
-<figure class="fig">
-<svg viewBox="0 0 760 260" role="img" aria-label="Records within each partition are ordered, but no global order exists between partitions">
-  <text class="tx" x="380" y="24" text-anchor="middle">Order is local to each partition</text>
-  <text class="ts" x="35" y="80">P0</text>
-  <rect class="bx-green" x="80" y="49" width="150" height="48" rx="7"/><text class="tx" x="155" y="69" text-anchor="middle">offset 0</text><text class="ts" x="155" y="86" text-anchor="middle">A: created</text>
-  <path class="ln" d="M230 73H260"/>
-  <rect class="bx-green" x="260" y="49" width="150" height="48" rx="7"/><text class="tx" x="335" y="69" text-anchor="middle">offset 1</text><text class="ts" x="335" y="86" text-anchor="middle">A: paid</text>
-  <path class="ln" d="M410 73H440"/>
-  <rect class="bx-green" x="440" y="49" width="150" height="48" rx="7"/><text class="tx" x="515" y="69" text-anchor="middle">offset 2</text><text class="ts" x="515" y="86" text-anchor="middle">A: shipped</text>
-  <text class="ts" x="35" y="160">P1</text>
-  <rect class="bx-blue" x="80" y="129" width="150" height="48" rx="7"/><text class="tx" x="155" y="149" text-anchor="middle">offset 0</text><text class="ts" x="155" y="166" text-anchor="middle">B: created</text>
-  <path class="ln" d="M230 153H260"/>
-  <rect class="bx-blue" x="260" y="129" width="150" height="48" rx="7"/><text class="tx" x="335" y="149" text-anchor="middle">offset 1</text><text class="ts" x="335" y="166" text-anchor="middle">B: cancelled</text>
-  <rect class="bx-amber" x="80" y="205" width="510" height="38" rx="8"/><text class="tx" x="335" y="229" text-anchor="middle">No guaranteed ordering relationship between P0 and P1</text>
-</svg>
-<figcaption>Each row is ordered. The two rows do not form one combined timeline.</figcaption>
-</figure>
-
-<span class="step">How it works inside</span>
-<ul>
-  <li>Ordering is per partition, not per topic and not per consumer group.</li>
-  <li>Records with the same key normally share a partition, so that key's records share one ordered log.</li>
-  <li>Parallel processing can still finish business work out of order if your application dispatches records asynchronously or acknowledges them incorrectly. Kafka's log order is not a promise about completion order in your database.</li>
-  <li>If you truly need one total order for the entire topic, one partition provides it — but it also limits that topic's consumer-group parallelism to one active consumer.</li>
-</ul>
-<div class="design"><span class="box-t">System design</span>
-For an order-processing pipeline, ask: “What must be ordered?” If the answer is “events for the same order,” use <code>orderId</code> as key. Do not use one partition for the entire system just because global ordering sounds safer.</div>
-<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">Kafka orders records within a partition, not across partitions.</p></div>
-<div class="quiz"><span class="box-t">Quiz</span>
-<details class="q"><summary>Q1. Can offset 20 in P0 be compared chronologically with offset 7 in P1?</summary><p class="a">No. Offsets are local to their partitions.</p></details>
-<details class="q"><summary>Q2. You need order per customer, not across all customers. What key do you choose?</summary><p class="a">A stable customer id, so all records for one customer go to one partition.</p></details>
-</div>
-<label class="got"><input type="checkbox" data-key="p02-t3"> I understood this topic</label>
-</section>
-
-<section class="topic" id="t4">
-<h2><span class="num">2.4</span>Consumer groups: split the work, not the data</h2>
-<span class="step">The idea</span>
-<p>This section describes the classic <b>consumer group</b> model. A consumer group is a set of consumer instances that share the same <code>group.id</code>. Kafka assigns the topic's partitions among the active members. Inside one classic group, a partition is assigned to <b>at most one consumer at a time</b>.</p>
-<p class="note">Kafka also has <b>share groups</b> in newer releases. They allow more flexible record sharing, including multiple consumers working from the same partition, with different ordering trade-offs. We cover that separately in lesson 12; do not mix the two models.</p>
-<p>That is how a group scales out: add consumers, and Kafka can distribute partitions among them. But adding consumers does not split a single partition into smaller pieces.</p>
-
-<figure class="fig">
-<svg viewBox="0 0 760 340" role="img" aria-label="Four partitions distributed across two consumers in one group, with one partition per consumer">
-  <text class="tx" x="380" y="24" text-anchor="middle">One consumer group: workers share partitions</text>
-  <rect class="bx" x="35" y="48" width="690" height="46" rx="9"/><text class="tx" x="380" y="76" text-anchor="middle">Topic: orders · 4 partitions</text>
-  <g>
-    <rect class="bx-blue" x="55" y="116" width="145" height="44" rx="7"/><text class="tx" x="127" y="143" text-anchor="middle">P0</text>
-    <rect class="bx-blue" x="225" y="116" width="145" height="44" rx="7"/><text class="tx" x="297" y="143" text-anchor="middle">P1</text>
-    <rect class="bx-green" x="395" y="116" width="145" height="44" rx="7"/><text class="tx" x="467" y="143" text-anchor="middle">P2</text>
-    <rect class="bx-green" x="565" y="116" width="145" height="44" rx="7"/><text class="tx" x="637" y="143" text-anchor="middle">P3</text>
-  </g>
-  <path class="ln" d="M127 160V195H212V215M297 160V195H212M467 160V195H552V215M637 160V195H552"/>
-  <rect class="bx-amber" x="105" y="215" width="215" height="56" rx="10"/><text class="tx" x="212" y="239" text-anchor="middle">Consumer A</text><text class="ts" x="212" y="257" text-anchor="middle">owns P0 + P1</text>
-  <rect class="bx-amber" x="445" y="215" width="215" height="56" rx="10"/><text class="tx" x="552" y="239" text-anchor="middle">Consumer B</text><text class="ts" x="552" y="257" text-anchor="middle">owns P2 + P3</text>
-  <text class="ts" x="380" y="310" text-anchor="middle">Example assignment only — the assignor decides the exact distribution.</text>
-  <text class="tx" x="380" y="332" text-anchor="middle">Each partition has one active owner in this group.</text>
-</svg>
-<figcaption>Two consumers in the same group divide four partitions. A different group gets its own independent view of all four.</figcaption>
-</figure>
-
-<span class="step">The crucial distinction: same group vs different group</span>
+<h2><span class="num">2.3</span>Consumer groups: one team shares, every team gets everything</h2>
+<span class="step">What it is</span>
+<p>A <b>consumer group</b> is a team name. Consumers with the same name <b>share</b> the partitions. Consumers with different names do not affect each other: <b>each group gets every record</b>.</p>
 <figure class="fig">
 <svg viewBox="0 0 760 300" role="img" aria-label="Two consumers in one group share work, while a separate analytics group independently reads every partition">
   <rect class="bx-amber" x="285" y="12" width="190" height="42" rx="8"/><text class="tx" x="380" y="38" text-anchor="middle">Topic: orders</text>
@@ -212,35 +142,40 @@ For an order-processing pipeline, ask: “What must be ordered?” If the answer
   <rect class="bx-amber" x="435" y="191" width="270" height="43" rx="8"/><text class="tx" x="570" y="217" text-anchor="middle">Group: analytics</text>
   <text class="ts" x="190" y="254" text-anchor="middle">partitions split between its members</text>
   <text class="ts" x="570" y="254" text-anchor="middle">reads every record independently</text>
-  <text class="tx" x="380" y="286" text-anchor="middle">Different group.id = independent subscription</text>
+  <text class="tx" x="380" y="286" text-anchor="middle">Different group name = its own full copy</text>
 </svg>
 <figcaption>Within a group: share the work. Across groups: each group receives the full stream independently.</figcaption>
 </figure>
-
-<span class="step">How it works inside</span>
-<ul>
-  <li>Two consumers with the same <code>group.id</code> are members of one group; they do not each receive every record from every partition.</li>
-  <li>Two different group IDs are two independent subscribers. For example, <code>email-service</code> and <code>analytics</code> each process the full topic.</li>
-  <li>Kafka coordinates membership and partition assignment. When membership or subscribed partitions change, a <b>rebalance</b> can happen.</li>
-  <li>Offsets are tracked per group and partition. Email's position does not move Analytics' position.</li>
-</ul>
 <div class="analogy"><span class="box-t">Analogy</span>
-Imagine a warehouse with four aisles. Two workers on the same team split the aisles between them. A separate audit team walks all four aisles too. The audit team does not steal aisles from the warehouse team because it is a different group.</div>
-<div class="warn"><span class="box-t">Common misunderstanding</span>
-A consumer group is not a single consumer, and a topic is not “consumed once globally.” Kafka keeps independent progress for each group.</div>
-<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">Same group shares partitions; different groups each get the whole stream.</p></div>
+A newspaper is delivered to two offices. Each office gets its own copy (two groups). Inside one office, the staff divide the pages between them (one group, many consumers).</div>
+<span class="step">When to use it</span>
+<div class="tablewrap"><table>
+<thead><tr><th>You want</th><th>Do this</th></tr></thead>
+<tbody>
+<tr><td class="k">One service to work <b>faster</b></td><td>Run more copies of it with the <b>same</b> group name</td></tr>
+<tr><td class="k">A <b>new service</b> that also needs the events</td><td>Give it its <b>own</b> group name</td></tr>
+</tbody>
+</table></div>
+<p>Kafka remembers a separate position (<b>offset</b>) for each group in each partition. So if Email is slow or stopped, Analytics continues. When Email comes back, it continues from its own place.</p>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<ul>
+  <li><b>Two different services use the same group name.</b> Symptom: each service “loses” part of the events. Nothing is lost. The other service got them.</li>
+  <li><b>Every copy of one service gets its own group name.</b> Symptom: the same email is sent three times.</li>
+</ul></div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Tell it who the teams are: <i>“Email and Analytics are two services. Both need every order event. Email will run 3 copies.”</i> From this, a good agent makes <b>two</b> groups. Check the group names in its result.</div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">Same group = share the work. Different group = get your own full copy.</p></div>
 <div class="quiz"><span class="box-t">Quiz</span>
-<details class="q"><summary>Q1. Two consumers use group id <code>billing</code>. Do both receive every record?</summary><p class="a">No. They share the partitions assigned to the group.</p></details>
-<details class="q"><summary>Q2. Email uses <code>email</code> and Analytics uses <code>analytics</code>. Does one group affect the other's offsets?</summary><p class="a">No. Each group tracks its own offsets and independently reads the stream.</p></details>
+<details class="q"><summary>Q1. Two copies of Billing use the group <code>billing</code>. Does each copy see every record?</summary><p class="a">No. They share the partitions, so each record goes to one copy.</p></details>
+<details class="q"><summary>Q2. You add a Fraud service. It must see every order. What do you ask for?</summary><p class="a">A new group name for Fraud. The other services do not change.</p></details>
 </div>
-<label class="got"><input type="checkbox" data-key="p02-t4"> I understood this topic</label>
+<label class="got"><input type="checkbox" data-key="p02-t3"> I understood this topic</label>
 </section>
 
-<section class="topic" id="t5">
-<h2><span class="num">2.5</span>How many consumers can actually work?</h2>
-<span class="step">The idea</span>
-<p>For a classic consumer group, the number of active consumers doing useful work for one topic cannot exceed the number of partitions assigned to that topic. If a topic has 3 partitions and you start 5 consumers in the same group, at least 2 consumers will be idle for that topic.</p>
-
+<section class="topic" id="t4">
+<h2><span class="num">2.4</span>How many consumers can really work?</h2>
+<span class="step">The rule</span>
+<p>Inside a group, one partition belongs to <b>one consumer at a time</b>. So the number of partitions is the <b>maximum</b> number of consumers that can work. Extra consumers wait and do nothing.</p>
 <figure class="fig">
 <svg viewBox="0 0 760 350" role="img" aria-label="Three partitions and five consumers: three consumers active and two idle">
   <text class="tx" x="380" y="24" text-anchor="middle">3 partitions · 5 consumers · same group</text>
@@ -257,48 +192,36 @@ A consumer group is not a single consumer, and a topic is not “consumed once g
   <rect class="bx" x="415" y="237" width="175" height="52" rx="8"/><text class="tx" x="502" y="258" text-anchor="middle">Consumer 5</text><text class="ts" x="502" y="276" text-anchor="middle">idle for this topic</text>
   <text class="tx" x="380" y="326" text-anchor="middle">Maximum active consumers here = 3</text>
 </svg>
-<figcaption>Exact assignment may differ, but three partitions cannot be actively owned by five classic group members at once.</figcaption>
+<figcaption>Three partitions give work to three consumers. The other two wait.</figcaption>
 </figure>
-
-<span class="step">The simple capacity rule</span>
-<p><b>Maximum active consumers for one topic in one classic group = number of partitions.</b></p>
-<div class="tablewrap"><table>
-<thead><tr><th>Partitions</th><th>Consumers in group</th><th>What happens</th></tr></thead>
-<tbody>
-<tr><td>3</td><td>1</td><td>One consumer owns all 3 partitions.</td></tr>
-<tr><td>3</td><td>2</td><td>Both can work; one gets 2 partitions and the other gets 1.</td></tr>
-<tr><td>3</td><td>3</td><td>All 3 can work, typically one partition each.</td></tr>
-<tr><td>3</td><td>5</td><td>Only 3 can own partitions; 2 are idle for this topic.</td></tr>
-</tbody>
-</table></div>
-
-<span class="step">How it works inside</span>
-<ul>
-  <li>Kafka assigns whole partitions, not individual records, to classic group members.</li>
-  <li>When a consumer joins, leaves, or fails, Kafka may rebalance the assignment among the remaining members.</li>
-  <li>More partitions can allow more parallel consumers, but partitions also cost files, metadata, open handles, replication work, and operational overhead.</li>
-  <li>Do not choose a partition count only from the number of application instances you have today. Think about expected throughput, ordering keys, broker capacity, and future growth.</li>
-</ul>
-<div class="design"><span class="box-t">System design</span>
-Partitions are a parallelism budget, not a free performance switch. Measure throughput and processing time, then choose a count that gives headroom without creating unnecessary operational cost.</div>
-<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">In a classic group, one partition can have only one active consumer owner at a time.</p></div>
+<p>An idle consumer is not always a waste. It is a spare: if another one dies, it takes over.</p>
+<span class="step">Rebalance: Kafka deals the lanes again</span>
+<p>When a consumer joins, leaves or crashes, Kafka divides the partitions again between the members. This is a <b>rebalance</b>. You do not start it. Kafka does it. You only need to know that it exists, for two reasons: work can pause for a short time, and a few records can be handled <b>twice</b>. Lesson 4 explains what to do about that.</p>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>“We added consumers, but it is not faster.”</b> First question: how many partitions does the topic have? If it has 3, consumer number 4 cannot help.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+If an agent says “add more consumers”, ask: <i>“How many partitions does this topic have, and how many consumers are idle now?”</i></div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">Partitions are the limit. More consumers than partitions means idle consumers.</p></div>
 <div class="quiz"><span class="box-t">Quiz</span>
-<details class="q"><summary>Q1. Topic has 6 partitions and 4 consumers in one group. Can all four work?</summary><p class="a">Yes. The partitions can be split among all four consumers.</p></details>
-<details class="q"><summary>Q2. Topic has 2 partitions and 8 consumers in one group. Does that give 8-way parallelism?</summary><p class="a">No. At most 2 consumers can own those partitions; the others are idle for this topic.</p></details>
+<details class="q"><summary>Q1. 6 partitions, 4 consumers in one group. Do all four work?</summary><p class="a">Yes. Some consumers simply own two partitions.</p></details>
+<details class="q"><summary>Q2. 2 partitions, 8 consumers in one group. How many work?</summary><p class="a">Two. The other six wait as spares.</p></details>
+<details class="q"><summary>Q3. One of 3 working consumers crashes. Who handles its partitions?</summary><p class="a">Kafka rebalances and gives them to the other members of the group. You do nothing.</p></details>
 </div>
-<label class="got"><input type="checkbox" data-key="p02-t5"> I understood this topic</label>
+<p class="note">This rule is for normal consumer groups. Kafka also has <b>share groups</b>, where many consumers can work on one partition, without the order guarantee. That is lesson 12.</p>
+<label class="got"><input type="checkbox" data-key="p02-t4"> I understood this topic</label>
 </section>
 
-<section class="topic" id="t6">
-<h2><span class="num">2.6</span>Partition count, hot keys, and design trade-offs</h2>
-<span class="step">The idea</span>
-<p>More partitions can increase parallelism, but they do not guarantee balanced work. The producer's key distribution matters. If one key is responsible for half your traffic, all those records normally go to one partition — even if the topic has 100 partitions.</p>
+<section class="topic" id="t5">
+<h2><span class="num">2.5</span>The two decisions you own: key and partition count</h2>
+<p>The agent can write everything else. These two choices need <b>your</b> knowledge of the business, and they are hard to change later.</p>
+<span class="step">Decision 1: the key</span>
+<p>Pick it from the order you need (topic 2.2). Then ask: <b>is one key much busier than the others?</b> A very busy key is a <b>hot key</b>. All its records go to one lane, and more partitions do not help.</p>
 <figure class="fig">
 <svg viewBox="0 0 760 300" role="img" aria-label="Hot key sends most records to one partition, creating uneven load">
   <text class="tx" x="380" y="24" text-anchor="middle">A hot key can overload one partition</text>
   <rect class="bx" x="25" y="52" width="205" height="52" rx="8"/><text class="tx" x="127" y="74" text-anchor="middle">Key = global-tenant</text><text class="ts" x="127" y="91" text-anchor="middle">very high traffic</text>
   <path class="ln" d="M230 78H300"/>
-  <rect class="bx-amber" x="300" y="52" width="145" height="52" rx="8"/><text class="tx" x="372" y="74" text-anchor="middle">hash(key)</text><text class="ts" x="372" y="91" text-anchor="middle">same key</text>
+  <rect class="bx-amber" x="300" y="52" width="145" height="52" rx="8"/><text class="tx" x="372" y="74" text-anchor="middle">Partitioner</text><text class="ts" x="372" y="91" text-anchor="middle">same key</text>
   <path class="ln" d="M445 78H490V78H520"/>
   <rect class="bx-rose" x="520" y="44" width="205" height="70" rx="8"/><text class="tx" x="622" y="69" text-anchor="middle">Partition 2</text><text class="ts" x="622" y="91" text-anchor="middle">🔥 overloaded</text>
   <g>
@@ -310,297 +233,156 @@ Partitions are a parallelism budget, not a free performance switch. Measure thro
 </svg>
 <figcaption>Illustrative example: one very busy key creates a hot partition while other partitions stay underused.</figcaption>
 </figure>
-
-<span class="step">The important trade-offs</span>
+<span class="step">Decision 2: how many partitions</span>
 <ul>
-  <li><b>More partitions:</b> more potential consumer parallelism and more distribution options across brokers.</li>
-  <li><b>Too many partitions:</b> more metadata, files, open resources, leader elections, replication work, and operational complexity.</li>
-  <li><b>Hot key:</b> a single key cannot be spread across multiple partitions by the normal key-based partitioner without changing the design.</li>
-  <li><b>Adding partitions later:</b> Kafka can increase a topic's partition count, but it cannot decrease it. Existing records are not redistributed. The key-to-partition mapping for future records may change because the partition count changed.</li>
+  <li><b>Too few:</b> you cannot add consumers when traffic grows.</li>
+  <li><b>Too many:</b> more load on the brokers, and nobody uses the extra lanes.</li>
+  <li>Start from the number of consumers you will need at your <b>busiest</b> time, then add some room to grow.</li>
 </ul>
-<div class="warn"><span class="box-t">A subtle but important trap</span>
-Suppose <code>hash(key) % 3</code> sends <code>order-42</code> to partition 1. Later you increase the topic to 4 partitions. The same key may now map to another partition. Old records remain in the old partition; new records may go to the new one. If you depend on long-term per-key ordering, increasing partitions needs careful planning.</div>
+<div class="warn"><span class="box-t">The trap: changing the count later</span>
+You can add partitions, but you <b>cannot remove</b> them. And after you add, <b>the same key can go to a different partition</b>. Old records stay in the old lane and new ones go to another lane, so the order for that key can break. We tested it: we went from 3 to 4 partitions with 9 orders, and <b>6 of the 9 orders moved</b>.</div>
+<span class="step">Which setup do I pick?</span>
+<div class="tablewrap"><table>
+<thead><tr><th>Question</th><th>Setup</th></tr></thead>
+<tbody>
+<tr><td class="k">Same-thing events must be in order?</td><td>Key = the id of that thing</td></tr>
+<tr><td class="k">No order needed, but each record is slow?</td><td>No key, more partitions, more consumers in one group</td></tr>
+<tr><td class="k">Order needed <b>and</b> slow?</td><td>Key = the id, many partitions, many consumers in one group</td></tr>
+<tr><td class="k">Several services need every record?</td><td>One group for each service</td></tr>
+</tbody>
+</table></div>
 <div class="design"><span class="box-t">System design</span>
-Pick the key from the ordering boundary first. Then estimate the partition count from throughput and desired consumer parallelism. Finally check the distribution: a good partition count cannot rescue a badly skewed key distribution.</div>
-<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">Partitions create parallel lanes; key distribution decides whether traffic uses those lanes evenly.</p></div>
+In a design interview, or in a review, say it in this order: <b>what must be ordered</b> → key; <b>how much work at peak</b> → partitions; <b>who needs the data</b> → groups.</div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">Key first, then partition count. Choose both early, because changing them later is painful.</p></div>
 <div class="quiz"><span class="box-t">Quiz</span>
-<details class="q"><summary>Q1. You have 50 partitions, but 70% of records share one key. What is the likely issue?</summary><p class="a">One partition may receive most of that traffic, creating a hot partition and limiting useful parallelism.</p></details>
-<details class="q"><summary>Q2. Can Kafka reduce a topic from 12 partitions to 6 with the topic CLI?</summary><p class="a">No. Kafka supports increasing partition count, not reducing it. A migration to a new topic may be needed.</p></details>
-<details class="q"><summary>Q3. Does increasing partitions move old records to new partitions?</summary><p class="a">No. Existing records stay where they are. Only future records are routed using the new partition count.</p></details>
+<details class="q"><summary>Q1. You have 50 partitions, but 70% of the records have the same key. Will 100 partitions help?</summary><p class="a">No. One key always goes to one lane. You need a different key, or a different design for that busy customer.</p></details>
+<details class="q"><summary>Q2. An agent suggests adding partitions to a live topic. What do you ask first?</summary><p class="a">“Do we depend on order per key?” If yes, the change needs a plan, because keys can move to another partition.</p></details>
 </div>
-<label class="got"><input type="checkbox" data-key="p02-t6"> I understood this topic</label>
+<label class="got"><input type="checkbox" data-key="p02-t5"> I understood this topic</label>
 </section>
 
-<section class="topic" id="code">
-<h2><span class="num">⌘</span>Same idea in four languages</h2>
-<p class="note">Read the key, topic, and group id. The libraries differ; the Kafka model does not. These snippets focus on the concepts rather than a complete application.</p>
-<div class="tabs">
-<div class="pane" data-lang="Java (Spring)">
-<pre># application.properties
-spring.kafka.bootstrap-servers=localhost:9092
-spring.kafka.consumer.group-id=orders-worker
-spring.kafka.consumer.auto-offset-reset=earliest</pre>
-<pre>@Service
-class OrderEvents {
-  private final KafkaTemplate&lt;String, String&gt; kafka;
-
-  OrderEvents(KafkaTemplate&lt;String, String&gt; kafka) {
-    this.kafka = kafka;
-  }
-
-  void publish(String orderId, String event) {
-    // orderId is the key: events for this order share a partition
-    kafka.send("orders-v2", orderId, event);
-  }
-}
-
-@Component
-class OrderListener {
-  @KafkaListener(topics = "orders-v2", groupId = "orders-worker")
-  void on(ConsumerRecord&lt;String, String&gt; record) {
-    System.out.printf("partition=%d offset=%d key=%s value=%s%n",
-      record.partition(), record.offset(), record.key(), record.value());
-  }
-}</pre>
-<p>Spring manages the consumer loop. Two running instances with the same group id share the topic's partitions.</p>
-</div>
-<div class="pane" data-lang="Python">
-<pre>from confluent_kafka import Producer, Consumer
-
-producer = Producer({"bootstrap.servers": "localhost:9092"})
-producer.produce(
-    "orders-v2",
-    key="order-42",                 # same order -> same partition
-    value="OrderCreated"
-)
-producer.flush()
-
-consumer = Consumer({
-    "bootstrap.servers": "localhost:9092",
-    "group.id": "orders-worker",    # shared group name
-    "auto.offset.reset": "earliest"
-})
-consumer.subscribe(["orders-v2"])
-
-while True:
-    msg = consumer.poll(1.0)
-    if msg is None:
-        continue
-    if msg.error():
-        print(msg.error())
-        continue
-    print(msg.partition(), msg.offset(), msg.key(), msg.value())</pre>
-<p>Start this consumer twice with the same group id to see partition sharing.</p>
-</div>
-<div class="pane" data-lang="Node">
-<pre>// @confluentinc/kafka-javascript (KafkaJS-compatible API)
-const { Kafka } = require('@confluentinc/kafka-javascript').KafkaJS;
-
-const kafka = new Kafka({
-  kafkaJS: { brokers: ['localhost:9092'] }
-});
-
-const producer = kafka.producer();
-await producer.connect();
-await producer.send({
-  topic: 'orders-v2',
-  messages: [
-    { key: 'order-42', value: 'OrderCreated' }
-  ]
-});
-await producer.disconnect();
-
-const consumer = kafka.consumer({ groupId: 'orders-worker' });
-await consumer.connect();
-await consumer.subscribe({ topic: 'orders-v2', fromBeginning: true });
-await consumer.run({
-  eachMessage: async ({ topic, partition, message }) => {
-    console.log(topic, partition, message.offset,
-      message.key?.toString(), message.value?.toString());
-  }
-});</pre>
-<p>Two processes using <code>orders-worker</code> join the same group. A different group id gets its own full subscription.</p>
-</div>
-<div class="pane" data-lang="Go">
-<pre>// github.com/twmb/franz-go/pkg/kgo
-client, err := kgo.NewClient(
-  kgo.SeedBrokers("localhost:9092"),
-  kgo.ConsumerGroup("orders-worker"),
-  kgo.ConsumeTopics("orders-v2"),
-)
-if err != nil { panic(err) }
-defer client.Close()
-
-record := &amp;kgo.Record{
-  Topic: "orders-v2",
-  Key:   []byte("order-42"),
-  Value: []byte("OrderCreated"),
-}
-if err := client.ProduceSync(ctx, record).FirstErr(); err != nil {
-  panic(err)
-}
-
-for {
-  fetches := client.PollFetches(ctx)
-  fetches.EachRecord(func(r *kgo.Record) {
-    fmt.Printf("partition=%d offset=%d key=%s value=%s\n",
-      r.Partition, r.Offset, r.Key, r.Value)
-  })
-}</pre>
-<p>The record key is bytes in the Go client, just like the value. The group id is configured on the consumer client.</p>
-</div>
-</div>
-<div class="tip"><span class="box-t">What to recognize in any codebase</span>
-Find these three values: <code>topic</code> (where), <code>key</code> (which partitioning/order boundary), and <code>group.id</code> (which workers share the work). Then inspect how the application handles processing and commits — that comes in lesson 4.</div>
-<label class="got"><input type="checkbox" data-key="p02-code"> I understood the code examples</label>
+<section class="topic" id="know">
+<h2><span class="num">🧰</span>Know it exists, then ask for it</h2>
+<p>Do not memorise this table. Read it once, so that you know what you can <b>ask</b> an agent for.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Kafka can…</th><th>Ask for it when</th></tr></thead>
+<tbody>
+<tr><td class="k">Show who owns which partition in a group</td><td>Consumers look idle, or the work is not shared well</td></tr>
+<tr><td class="k">Show how far behind a group is (<b>lag</b>)</td><td>Records are handled late. Lag = records waiting for this group</td></tr>
+<tr><td class="k">Show how records are spread over partitions</td><td>You think you have a hot key</td></tr>
+<tr><td class="k">Add partitions to a topic</td><td>You reached the consumer limit, <b>and</b> you checked the order problem</td></tr>
+<tr><td class="k">Move a group back to an old position (replay)</td><td>You fixed a bug and want to process old records again</td></tr>
+<tr><td class="k">Use a custom rule to choose the partition</td><td>Rare. A good key is almost always enough, so ask the agent “why?”</td></tr>
+</tbody>
+</table></div>
 </section>
 
 <section class="topic" id="lab">
-<h2><span class="num">🧪</span>Lab 2: watch keys and consumer groups</h2>
+<h2><span class="num">🧪</span>Lab 2: you predict, the agent runs it</h2>
 <div class="lab"><span class="box-t">Goal</span>
-Create a topic with 3 partitions, publish records with keys, inspect which partition received each record, then run two consumers in the same group. You will see that a key chooses a lane and a group shares lanes.</div>
+See every idea of this lesson happen on a real broker. You type no Kafka commands. Your job is to <b>predict</b> and to <b>judge</b> the result.</div>
+<h3>Step 1: write down your predictions</h3>
+<ol>
+  <li>Will the 3 events of one order be in one partition or in many?</li>
+  <li>3 partitions, 4 workers: how many workers will be idle? How many records will “analytics” read?</li>
+  <li>When a worker stops, who gets its partition?</li>
+  <li>90 of 100 new events are for one order. Will the three partitions be balanced?</li>
+  <li>After we add a partition, will every order stay in its old partition?</li>
+</ol>
+<h3>Step 2: give this prompt to your agent</h3>
+<pre class="prompt">Use the Kafka broker from Kafka/tools/docker-compose.single.yml (start it if it is not running).
+Run a small experiment for me with the Kafka command-line tools. Do not write application code
+and do not change any file in the repo. If the topic lesson2-orders already exists, use a new name.
 
-<h3>Step 1: create a topic with 3 partitions</h3>
-<pre>docker exec -it kafka /opt/kafka/bin/kafka-topics.sh \
-  --bootstrap-server localhost:9092 \
-  --create --if-not-exists \
-  --topic lesson2-orders --partitions 3 --replication-factor 1
+Setup: a topic lesson2-orders with 3 partitions.
 
-docker exec -it kafka /opt/kafka/bin/kafka-topics.sh \
-  --bootstrap-server localhost:9092 --describe --topic lesson2-orders</pre>
-<p class="note">The single-broker lab uses replication factor 1. Production replication is a separate topic in lesson 5.</p>
+1. KEYS: send 3 events (created, paid, shipped) for each of 9 orders. Key = order id.
+   Show me a table: order, partition, order of its events.
+2. GROUPS: start 4 consumers in the group "workers" and 1 consumer in the group "analytics".
+   Show me who owns which partition, and how many records each group read in total.
+3. FAILURE: stop one "workers" consumer that owns a partition. Show me the owners again.
+4. HOT KEY: send 100 more events, 90 of them for order-1.
+   Show me how many of the new events each partition got.
+5. ADD A PARTITION: change the topic to 4 partitions and send 1 more event for each order.
+   Which orders went to a different partition than before?
 
-<h3>Step 2: publish records with keys</h3>
-<pre>printf "order-42:OrderCreated\norder-77:OrderCreated\norder-42:PaymentCaptured\norder-99:OrderCreated\norder-42:OrderShipped\norder-77:PaymentCaptured\n" \
-| docker exec -i kafka /opt/kafka/bin/kafka-console-producer.sh \
-  --bootstrap-server localhost:9092 \
-  --topic lesson2-orders \
-  --property parse.key=true \
-  --property key.separator=:</pre>
-<p class="note">The console producer splits each line at the first <code>:</code>. Text before it is the key; text after it is the value.</p>
-
-<h3>Step 3: inspect the records and their partition numbers</h3>
-<pre>docker exec -it kafka /opt/kafka/bin/kafka-console-consumer.sh \
-  --bootstrap-server localhost:9092 \
-  --topic lesson2-orders \
-  --from-beginning \
-  --property print.key=true \
-  --property print.partition=true \
-  --property print.offset=true</pre>
-<p>Find all the <code>order-42</code> rows. They should all show the same partition. Their offsets in that partition should increase in the order they were appended.</p>
-<div class="warn"><span class="box-t">Do not expect these exact partition numbers</span>
-The exact partition chosen for each key depends on the producer's partitioner and the topic's partition count. The invariant to observe is that repeated sends with the same key map to the same partition under the same setup.</div>
-
-<h3>Step 4: start consumer number 1</h3>
-<p>Open terminal A and run:</p>
-<pre>docker exec -it kafka /opt/kafka/bin/kafka-console-consumer.sh \
-  --bootstrap-server localhost:9092 \
-  --topic lesson2-orders \
-  --group lesson2-workers \
-  --from-beginning \
-  --property print.key=true \
-  --property print.partition=true \
-  --property print.offset=true</pre>
-<p>Let it start, then open terminal B and run the exact same command with the same group id. Kafka assigns partitions between the two group members. Depending on timing, the first consumer may initially receive all partitions, then a rebalance occurs when the second joins.</p>
-
-<h3>Step 5: publish more records while both consumers are running</h3>
-<pre>printf "order-42:AddressUpdated\norder-88:OrderCreated\norder-77:OrderShipped\n" \
-| docker exec -i kafka /opt/kafka/bin/kafka-console-producer.sh \
-  --bootstrap-server localhost:9092 \
-  --topic lesson2-orders \
-  --property parse.key=true \
-  --property key.separator=:</pre>
-<p>Observe the output across terminal A and B. The two consumers in one group divide partitions; they do not each receive every new record.</p>
-
-<h3>Step 6: create an independent group</h3>
-<p>Stop the two consumers with Ctrl+C. Now run:</p>
-<pre>docker exec -it kafka /opt/kafka/bin/kafka-console-consumer.sh \
-  --bootstrap-server localhost:9092 \
-  --topic lesson2-orders \
-  --group lesson2-analytics \
-  --from-beginning \
-  --property print.key=true \
-  --property print.partition=true \
-  --property print.offset=true</pre>
-<p>This new group can read the full retained history independently, even though <code>lesson2-workers</code> already read it.</p>
-
-<h3>Step 7: inspect group assignments and lag</h3>
-<pre>docker exec -it kafka /opt/kafka/bin/kafka-consumer-groups.sh \
-  --bootstrap-server localhost:9092 \
-  --describe --group lesson2-workers
-
-docker exec -it kafka /opt/kafka/bin/kafka-consumer-groups.sh \
-  --bootstrap-server localhost:9092 \
-  --describe --group lesson2-analytics</pre>
-<p class="note">Look at <code>PARTITION</code>, <code>CONSUMER-ID</code>, <code>CURRENT-OFFSET</code>, <code>LOG-END-OFFSET</code>, and <code>LAG</code>. A group has a separate position for each partition.</p>
-
-<h3>What you should be able to explain</h3>
-<ul>
-  <li>☐ Why every <code>order-42</code> record went to the same partition.</li>
-  <li>☐ Why each partition has its own offset sequence.</li>
-  <li>☐ Why the two <code>lesson2-workers</code> consumers shared partitions instead of duplicating all records.</li>
-  <li>☐ Why <code>lesson2-analytics</code> could read the full stream independently.</li>
-  <li>☐ Why a fourth consumer in the workers group cannot add useful parallelism to a topic with only three partitions.</li>
-</ul>
-<label class="got"><input type="checkbox" data-key="p02-lab"> I did the lab</label>
+After each step, show the real output in a short table and explain it in one simple sentence.
+Do not explain the commands. At the end, stop the consumers that you started.</pre>
+<h3>Step 3: compare</h3>
+<details class="q"><summary>Open after you have the agent's result</summary><div class="a">
+<p>This is what we got on Kafka 4.3.1. Your idle worker can be a different one.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Step</th><th>Result</th><th>What it proves</th></tr></thead>
+<tbody>
+<tr><td class="k">1. Keys</td><td>Each order was in exactly one partition: created, paid, shipped</td><td>Same key → same lane → in order</td></tr>
+<tr><td class="k">2. Groups</td><td>3 workers owned 1 partition each, worker 4 was idle. Workers together read 27 records, and analytics also read all 27</td><td>A group shares. Another group gets its own full copy</td></tr>
+<tr><td class="k">3. Failure</td><td>Worker 4 was idle before, and now it owned a partition</td><td>Rebalance: Kafka fixed it alone</td></tr>
+<tr><td class="k">4. Hot key</td><td>The new events went 5 / 92 / 3 to the partitions</td><td>One busy key fills one lane</td></tr>
+<tr><td class="k">5. Add a partition</td><td>6 of 9 orders moved to a different partition</td><td>Adding partitions can break the order per key</td></tr>
+</tbody>
+</table></div>
+</div></details>
+<label class="got"><input type="checkbox" data-key="p02-lab"> I predicted, ran it and compared</label>
 </section>
 
 <section class="topic" id="agent">
-<h2><span class="num">🤖</span>Directing the agent: build a partition experiment</h2>
-<p>Give your coding agent this prompt after you finish the CLI lab:</p>
-<pre class="prompt">In the Kafka module (Kafka/, Spring Boot, Java 17), create a small lesson02 experiment.
-Do not change other modules.
+<h2><span class="num">🤖</span>Practice: write the prompt yourself</h2>
+<p>This is the skill that matters most. Read the case, then write your own prompt <b>before</b> you open the example.</p>
+<div class="design"><span class="box-t">The case</span>
+A food delivery app. Each delivery sends events: accepted, picked up, delivered. The <b>Tracking</b> service shows them to the customer and must never show them in the wrong order. The <b>Payments</b> service also needs every event. At dinner time, Tracking needs about 6 copies to keep up.</div>
+<p>Your prompt should answer four questions: <b>What must stay in order? Who needs the data? How much work at the busiest time? What must the agent show me at the end?</b></p>
+<details class="q"><summary>See an example prompt</summary>
+<pre class="prompt">Design the Kafka topic for delivery events (accepted, picked up, delivered).
 
-1. Create topic lesson2-orders with 3 partitions using the existing Docker Kafka broker.
-2. Add a POST /lesson02/orders/{orderId}/events endpoint that accepts an event string.
-3. Publish to lesson2-orders with orderId as the Kafka record key. Do not hard-code a partition number.
-4. Log the send result's topic, partition, and offset.
-5. Add a @KafkaListener in group lesson02-workers. Log topic, partition, offset, key, and value.
-6. Put broker and group configuration in application.properties.
-7. Add a short README section explaining:
-   - why the same orderId should map to the same partition;
-   - why ordering is only per partition;
-   - why two app instances with the same group id share partitions;
-   - what happens if there are more instances than partitions.
+- Events of the same delivery must be handled in order. Different deliveries are independent.
+- Two services need every event: Tracking and Payments. One must not affect the other.
+- Tracking runs up to 6 copies at dinner time. Traffic may double next year.
 
-Use the Spring Kafka API already present in this repository. Inspect the existing Gradle dependencies and project conventions first. Do not invent versions or modify unrelated build files.</pre>
-<div class="tip"><span class="box-t">Review the agent's work</span>
+Before you write code, tell me the key, the number of partitions and the group names,
+with one reason for each. Tell me the biggest risk in your design.
+After I approve, build it, and show me that events of one delivery arrive in order
+while 2 copies of Tracking are running.</pre>
+<p>Notice: it says <b>what</b> is needed and asks for <b>proof</b>. It does not say which class or setting to use.</p>
+</details>
+<div class="agent"><span class="box-t">Check the agent's answer</span>
 <ul>
-  <li>Does it set <code>orderId</code> as the record key, rather than putting it only inside the JSON value?</li>
-  <li>Does it let Kafka choose the partition instead of hard-coding one?</li>
-  <li>Does it log the actual partition and offset returned by the broker?</li>
-  <li>Do all listener instances that should share work use the same group id?</li>
-  <li>Does the explanation avoid claiming global ordering across partitions?</li>
+  <li>☐ The key is the delivery id. Not the event type, not the city.</li>
+  <li>☐ There are at least 6 partitions, with room to grow (12 is a reasonable answer).</li>
+  <li>☐ There are two group names. All copies of Tracking use the same one.</li>
+  <li>☐ It does not promise order for the whole topic.</li>
+  <li>☐ It <b>showed</b> you the order working. It did not only say so.</li>
 </ul></div>
-<label class="got"><input type="checkbox" data-key="p02-agent"> I reviewed the agent's work</label>
+<label class="got"><input type="checkbox" data-key="p02-agent"> I wrote my own prompt</label>
 </section>
 
 <section class="topic" id="recap">
 <h2><span class="num">✔</span>Lesson 2 recap</h2>
-<div class="tablewrap"><table><tbody>
-<tr><td class="k">Topic</td><td>A named collection of partition logs.</td></tr>
-<tr><td class="k">Partition</td><td>An independent ordered log with its own offsets; the unit of parallelism and assignment.</td></tr>
-<tr><td class="k">Key</td><td>Normally hashed by the producer to choose a partition; use a stable entity id when its events must stay together.</td></tr>
-<tr><td class="k">Ordering</td><td>Guaranteed within one partition, not across the topic's partitions.</td></tr>
-<tr><td class="k">Same group</td><td>Consumers share partition assignments; one partition has at most one active owner in the group.</td></tr>
-<tr><td class="k">Different groups</td><td>Independent subscribers; each group can read the full stream and tracks its own offsets.</td></tr>
-<tr><td class="k">Parallelism</td><td>For a classic group consuming one topic, useful active consumers are bounded by that topic's partition count.</td></tr>
-<tr><td class="k">Hot key</td><td>One very busy key can overload one partition; more partitions do not automatically split it.</td></tr>
-</tbody></table></div>
-<div class="remember"><span class="box-t">The whole lesson in one sentence</span><p class="mem">Partitions create parallel lanes, keys keep related records in the same lane, and consumer groups share those lanes.</p></div>
-<p style="margin-top:14px"><b>Next lesson:</b> now that you understand where records go, Lesson 3 follows the producer itself: batching, acknowledgements, retries, idempotence, compression, and what happens when a send succeeds or fails.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Term</th><th>Its role</th><th>When you think about it</th></tr></thead>
+<tbody>
+<tr><td class="k">Partition</td><td>A lane: its own ordered log inside a topic</td><td>You need more speed</td></tr>
+<tr><td class="k">Offset</td><td>The position of a record in one partition. Each group keeps its own</td><td>You ask “where did this group stop?”</td></tr>
+<tr><td class="k">Key</td><td>Keeps related records in the same partition</td><td>Something must stay in order</td></tr>
+<tr><td class="k">Producer</td><td>Puts the key on the record</td><td>You review code that sends events</td></tr>
+<tr><td class="k">Consumer</td><td>Reads the partitions it owns</td><td>You need more workers</td></tr>
+<tr><td class="k">Consumer group</td><td>A team that shares the partitions</td><td>You add copies of a service, or a new service</td></tr>
+<tr><td class="k">Rebalance</td><td>Kafka divides the partitions again</td><td>A consumer joins, leaves or crashes</td></tr>
+<tr><td class="k">Hot key</td><td>One busy key that fills one partition</td><td>One lane is slow and the others are empty</td></tr>
+</tbody>
+</table></div>
+<div class="remember"><span class="box-t">The whole lesson in one sentence</span><p class="mem">Partitions are the lanes, the key keeps related records in one lane, and a group is the team that shares the lanes.</p></div>
+<p style="margin-top:14px"><b>Next lesson:</b> the producer. How sure can you be that a record you sent is really saved, and what do you choose between speed and safety?
+When you are done here, tell the agent: <i>“I finished lesson 2. Read Kafka/learning/ROADMAP.md and build lesson 3.”</i></p>
 </section>
 
 <section class="topic" id="sources">
 <h2><span class="num">📚</span>Sources</h2>
+<p class="note">Only if you want to check a fact. You do not need to read them.</p>
 <ul>
-<li>Apache Kafka 4.4 Protocol — partitioning, keys, and partition logs: <a href="https://kafka.apache.org/44/design/protocol/">kafka.apache.org/44/design/protocol</a></li>
-<li>Apache Kafka 4.4 Producer Configs — default keyed and null-key partitioning: <a href="https://kafka.apache.org/44/configuration/producer-configs/">Producer configs</a></li>
-<li>Apache Kafka Consumer API — group membership, partition assignment, rebalances: <a href="https://kafka.apache.org/44/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html">KafkaConsumer Javadoc</a></li>
-<li>Apache Kafka 4.4 Consumer Configs — partition assignment strategies: <a href="https://kafka.apache.org/44/configuration/consumer-configs/">Consumer configs</a></li>
-<li>Apache Kafka 4.4 Basic Operations — increasing partition count and operational notes: <a href="https://kafka.apache.org/44/operations/basic-kafka-operations/">Basic operations</a></li>
-<li>Spring for Apache Kafka reference: <a href="https://docs.spring.io/spring-kafka/reference/">docs.spring.io/spring-kafka</a></li>
-<li>Confluent Python client: <a href="https://docs.confluent.io/kafka-clients/python/current/overview.html">Python client</a> · JavaScript client: <a href="https://docs.confluent.io/kafka-clients/javascript/current/overview.html">JavaScript client</a> · franz-go: <a href="https://github.com/twmb/franz-go">Go client</a></li>
+<li>Topics, partitions and keys: <a href="https://kafka.apache.org/44/getting-started/introduction/">Kafka introduction</a></li>
+<li>Groups, positions and rebalances: <a href="https://kafka.apache.org/44/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html">KafkaConsumer documentation</a></li>
+<li>Adding partitions, and why it can move keys: <a href="https://kafka.apache.org/44/operations/basic-kafka-operations/">Basic Kafka operations</a></li>
+<li>Your old notes with the CLI commands, if you ever need one: <a href="../kafka-notes.html#group">kafka-notes.html</a></li>
 </ul>
 </section>
 
