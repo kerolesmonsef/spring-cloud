@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3 · The producer</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js"></script>
+</head>
+<body>
+<main>
+
+<p class="eyebrow">Lesson 3 of 15 · Core</p>
+<h1>The producer: is my record really saved?</h1>
+<p class="lede">This lesson has <b>one main idea</b>: “I sent it” does not mean “it is saved”. The <b>producer</b> is the part of your app that sends records.
+<b>You</b> decide how sure it must be, and what you pay for that in speed.</p>
+
+<div class="goals">
+  <span class="box-t" style="color:var(--blue)">By the end of this lesson you can</span>
+  <ul>
+    <li>Follow a record from your app to Kafka, and say at which moment it is safe.</li>
+    <li>Choose how much proof you need: none, one broker, or the copies too.</li>
+    <li>Say what Kafka repairs alone, and what your app must handle.</li>
+    <li>Find the dangerous choices when an agent writes a producer.</li>
+  </ul>
+  <div class="meta"><span>⏱ about 40 minutes</span><span>🧩 5 topics + 1 lab the agent runs</span><span>🧠 nothing to memorise: no commands, no code</span></div>
+</div>
+
+<section class="topic" id="t1">
+<h2><span class="num">3.1</span>The journey of one record</h2>
+<span class="step">What happens</span>
+<p>When your app says “send”, the record does <b>not</b> go to Kafka at that moment. The producer first puts it in a <b>waiting room</b> in memory. A moment later it travels with other records. Then the broker answers. This answer is called an <b>ack</b> (acknowledgement): “I have it”.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 300" role="img" aria-label="The app hands a record to the producer, the producer collects records into a batch, sends it to the broker, and the broker answers with an ack">
+<defs><marker id="l31" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="l31amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-amber" d="M0 0L10 5L0 10z"/></marker><marker id="l31blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-blue" d="M0 0L10 5L0 10z"/></marker><marker id="l31green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx" x="15" y="95" width="125" height="70" rx="8"/><text class="tx" x="77.5" y="127" text-anchor="middle">Your app</text><text class="ts" x="77.5" y="144" text-anchor="middle">Order service</text>
+<rect class="bx" x="190" y="45" width="260" height="170" rx="8"/>
+<text class="tx" x="320" y="67" text-anchor="middle">Producer (inside your app)</text>
+<text class="ts" x="320" y="87" text-anchor="middle">the waiting room</text>
+<rect class="bx-green" x="210" y="102" width="65" height="34" rx="8"/><text class="tx" x="242.5" y="123.5" text-anchor="middle">42</text>
+<rect class="bx-green" x="287" y="102" width="65" height="34" rx="8"/><text class="tx" x="319.5" y="123.5" text-anchor="middle">42</text>
+<rect class="bx-green" x="364" y="102" width="65" height="34" rx="8"/><text class="tx" x="396.5" y="123.5" text-anchor="middle">42</text>
+<rect class="bx-amber" x="210" y="152" width="65" height="34" rx="8"/><text class="tx" x="242.5" y="173.5" text-anchor="middle">77</text>
+<rect class="bx-amber" x="287" y="152" width="65" height="34" rx="8"/><text class="tx" x="319.5" y="173.5" text-anchor="middle">13</text>
+<rect class="bx" x="560" y="45" width="185" height="170" rx="8"/>
+<text class="tx" x="652" y="67" text-anchor="middle">Kafka broker</text>
+<rect class="bx-blue" x="580" y="95" width="145" height="38" rx="8"/><text class="tx" x="652.5" y="118.5" text-anchor="middle">Partition 1</text>
+<rect class="bx-blue" x="580" y="145" width="145" height="38" rx="8"/><text class="tx" x="652.5" y="168.5" text-anchor="middle">Partition 2</text>
+<path class="ln" d="M140 130H188" marker-end="url(#l31)"/>
+<path class="ln ln-green" d="M450 118H578" marker-end="url(#l31green)"/>
+<path class="ln ln-amber" d="M450 168H578" marker-end="url(#l31amber)"/>
+<path class="ln ln-blue dash" d="M652 215V235H320V217" marker-end="url(#l31blue)"/>
+<path class="ln ln-blue dash" d="M190 200H78V167" marker-end="url(#l31blue)"/>
+<circle class="dot" cx="164" cy="112" r="11"/><text class="dn" x="164" y="116.5" text-anchor="middle">1</text>
+<circle class="dot" cx="320" cy="205" r="11"/><text class="dn" x="320" y="209.5" text-anchor="middle">2</text>
+<circle class="dot" cx="505" cy="100" r="11"/><text class="dn" x="505" y="104.5" text-anchor="middle">3</text>
+<circle class="dot" cx="440" cy="235" r="11"/><text class="dn" x="440" y="239.5" text-anchor="middle">4</text>
+<circle class="dot" cx="130" cy="200" r="11"/><text class="dn" x="130" y="204.5" text-anchor="middle">5</text>
+<text class="ts" x="380" y="268" text-anchor="middle">1 your app says “send” · 2 the record waits a moment with others · 3 they travel together</text>
+<text class="ts" x="380" y="288" text-anchor="middle">4 the broker answers “saved” (the ack) · 5 your app learns the result</text>
+</svg>
+<figcaption>Solid line = the record travels. Dashed line = the answer comes back.</figcaption>
+</figure>
+<div class="analogy"><span class="box-t">Analogy</span>
+You drop a letter in the office mail box. It is not at its destination yet. The driver collects many letters and takes them in one trip. You are sure only when the <b>delivery receipt</b> comes back.</div>
+<span class="step">Why you must know this</span>
+<p>Between step 1 and step 4 the record is not safe yet. If your app crashes while the record is still in the waiting room, the record is gone.</p>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>The code sends and never looks at the result.</b> Symptom: the log says “event sent”, but the event is not in Kafka, and there is no error anywhere.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Say: <i>“Write ‘sent’ in the log only after Kafka confirms. If the send fails, I want to see it.”</i><br>Then check: what does the code do with the <b>result</b> of the send? And when the app stops normally, does it first send what is still waiting?</div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">Send is a request. The ack is the proof.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. The app called “send”, and one moment later it crashed. Is the record in Kafka?</summary><p class="a">Maybe not. It could still be in the waiting room, in the memory of the app.</p></details>
+<details class="q"><summary>Q2. A log line says “event sent”. What do you ask?</summary><p class="a">“Was this line written after the ack, or just after the send call?”</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p03-t1"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t2">
+<h2><span class="num">3.2</span>Acks: how much proof do you want?</h2>
+<span class="step">What it is</span>
+<p>Kafka keeps <b>copies</b> of a partition on other brokers. One broker is the <b>leader</b>: it receives the records, and the others copy from it (lesson 5). The <b>acks</b> choice says <b>when</b> the broker must answer you.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 400" role="img" aria-label="Three levels. Zero: no answer is awaited. One: the leader answers after saving. All: the answer comes after the in-sync copies have it too">
+<defs><marker id="l32" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="l32amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-amber" d="M0 0L10 5L0 10z"/></marker><marker id="l32green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker></defs>
+<text class="tx" x="15" y="52" text-anchor="start">Level 0</text>
+<text class="ts" x="15" y="70" text-anchor="start">“Do not answer me”</text>
+<rect class="bx" x="200" y="30" width="110" height="50" rx="8"/><text class="tx" x="255" y="59.5" text-anchor="middle">Producer</text>
+<rect class="bx-blue" x="420" y="30" width="120" height="50" rx="8"/><text class="tx" x="480" y="52" text-anchor="middle">Leader</text><text class="ts" x="480" y="69" text-anchor="middle">maybe saved?</text>
+<rect class="bx" x="630" y="10" width="115" height="40" rx="8"/><text class="tx" x="687.5" y="27" text-anchor="middle">Copy</text><text class="ts" x="687.5" y="44" text-anchor="middle">later</text>
+<rect class="bx" x="630" y="62" width="115" height="40" rx="8"/><text class="tx" x="687.5" y="79" text-anchor="middle">Copy</text><text class="ts" x="687.5" y="96" text-anchor="middle">later</text>
+<text class="tx" x="15" y="187" text-anchor="start">Level 1</text>
+<text class="ts" x="15" y="205" text-anchor="start">“Tell me when you have it”</text>
+<rect class="bx" x="200" y="165" width="110" height="50" rx="8"/><text class="tx" x="255" y="194.5" text-anchor="middle">Producer</text>
+<rect class="bx-blue" x="420" y="165" width="120" height="50" rx="8"/><text class="tx" x="480" y="187" text-anchor="middle">Leader</text><text class="ts" x="480" y="204" text-anchor="middle">saved ✓</text>
+<rect class="bx" x="630" y="145" width="115" height="40" rx="8"/><text class="tx" x="687.5" y="162" text-anchor="middle">Copy</text><text class="ts" x="687.5" y="179" text-anchor="middle">later</text>
+<rect class="bx" x="630" y="197" width="115" height="40" rx="8"/><text class="tx" x="687.5" y="214" text-anchor="middle">Copy</text><text class="ts" x="687.5" y="231" text-anchor="middle">later</text>
+<text class="tx" x="15" y="322" text-anchor="start">Level all</text>
+<text class="ts" x="15" y="340" text-anchor="start">“…and the copies have it”</text>
+<rect class="bx" x="200" y="300" width="110" height="50" rx="8"/><text class="tx" x="255" y="329.5" text-anchor="middle">Producer</text>
+<rect class="bx-blue" x="420" y="300" width="120" height="50" rx="8"/><text class="tx" x="480" y="322" text-anchor="middle">Leader</text><text class="ts" x="480" y="339" text-anchor="middle">saved ✓</text>
+<rect class="bx-green" x="630" y="280" width="115" height="40" rx="8"/><text class="tx" x="687.5" y="297" text-anchor="middle">Copy</text><text class="ts" x="687.5" y="314" text-anchor="middle">saved ✓</text>
+<rect class="bx-green" x="630" y="332" width="115" height="40" rx="8"/><text class="tx" x="687.5" y="349" text-anchor="middle">Copy</text><text class="ts" x="687.5" y="366" text-anchor="middle">saved ✓</text>
+<path class="ln" d="M310 55H418" marker-end="url(#l32)"/>
+<path class="ln" d="M310 180H418" marker-end="url(#l32)"/>
+<path class="ln ln-amber dash" d="M418 200H312" marker-end="url(#l32amber)"/>
+<text class="ts" x="365" y="220" text-anchor="middle">ack</text>
+<path class="ln" d="M310 315H418" marker-end="url(#l32)"/>
+<path class="ln ln-green dash" d="M418 335H312" marker-end="url(#l32green)"/>
+<text class="ts" x="365" y="355" text-anchor="middle">ack, at the end</text>
+<path class="ln dash" d="M540 48L628 22" marker-end="url(#l32)"/>
+<path class="ln dash" d="M540 62L628 80" marker-end="url(#l32)"/>
+<path class="ln dash" d="M540 183L628 157" marker-end="url(#l32)"/>
+<path class="ln dash" d="M540 197L628 215" marker-end="url(#l32)"/>
+<path class="ln ln-green" d="M540 318L628 292" marker-end="url(#l32green)"/>
+<path class="ln ln-green" d="M540 332L628 350" marker-end="url(#l32green)"/>
+<path class="ln" d="M0 124H760"/>
+<path class="ln" d="M0 260H760"/>
+</svg>
+<figcaption>The longer you wait for the answer, the surer you are.</figcaption>
+</figure>
+<div class="analogy"><span class="box-t">Analogy</span>
+You give a document to an office. <b>Level 0:</b> you leave it on the desk and go. <b>Level 1:</b> the clerk says “I have it”. <b>Level all:</b> the clerk says “I have it, and the copies are in the archive”.</div>
+<span class="step">When to use it</span>
+<div class="tablewrap"><table>
+<thead><tr><th>Level</th><th>You can lose a record when</th><th>Use it for</th></tr></thead>
+<tbody>
+<tr><td class="k">all (the default today)</td><td>All the up-to-date copies are lost</td><td>Orders, payments, and almost everything</td></tr>
+<tr><td class="k">1</td><td>The leader dies before the others copy the record</td><td>Rarely worth it. Ask “why not all?”</td></tr>
+<tr><td class="k">0</td><td>Any small network problem. And <b>nobody tells you</b></td><td>Data that you can lose, like a sensor reading every second</td></tr>
+</tbody>
+</table></div>
+<p class="note">“All” means all the copies that are up to date now. If the topic has only one copy, “all” means one broker. How many copies you need is in lesson 5.</p>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>Someone lowers acks “for performance”.</b> Symptom: everything looks fine for months. Then one broker restarts, and some orders are missing, without any error.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Say: <i>“Losing an order is not acceptable.”</i> Then check that the agent did <b>not</b> set acks to 0 or 1. Old tutorials do it often. If you see it, ask for the reason.</div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">Acks = how much proof you wait for. For business data: all.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. A game sends the player position 20 times each second. Do you need the strongest level?</summary><p class="a">No. If one position is lost, the next one comes very soon. Speed can matter more here.</p></details>
+<details class="q"><summary>Q2. With level 0 a record is lost. What error does your app see?</summary><p class="a">None. That is the real danger: the producer never asked.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p03-t2"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t3">
+<h2><span class="num">3.3</span>Retries: try again, without duplicates</h2>
+<span class="step">What it is</span>
+<p>Small problems are normal: a broker restarts, or the network stops for a second. The producer <b>tries again alone</b>. You do not write this.</p><p>But there is a trap. What if the record <b>was</b> saved, and only the <b>answer</b> was lost? Then “try again” can save it twice. The <b>idempotent producer</b> solves this: each record has a number, so the broker sees “I have number 7 already” and keeps only one. “Idempotent” means: doing it twice gives the same result as doing it once.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 370" role="img" aria-label="The first send is saved but the answer is lost, so the producer sends again. Without protection it is saved twice. With protection the broker sees the same number and keeps one">
+<defs><marker id="l33" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="l33green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker><marker id="l33rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<text class="tx" x="100" y="22" text-anchor="middle">Producer</text>
+<text class="tx" x="330" y="22" text-anchor="middle">Broker</text>
+<path class="ln" d="M100 32V215"/>
+<path class="ln" d="M330 32V215"/>
+<path class="ln ln-green" d="M100 55H328" marker-end="url(#l33green)"/>
+<text class="ts" x="215" y="48" text-anchor="middle">“order 42 paid”, number 7</text>
+<text class="ts" x="340" y="60" text-anchor="start">saved ✓</text>
+<path class="ln ln-rose dash" d="M330 95H200" marker-end="url(#l33rose)"/>
+<text class="tx" x="180" y="100" text-anchor="middle">✕</text>
+<text class="ts" x="270" y="88" text-anchor="middle">the answer is lost</text>
+<text class="ts" x="90" y="140" text-anchor="end">no answer…</text>
+<path class="ln ln-green" d="M100 165H328" marker-end="url(#l33green)"/>
+<text class="ts" x="215" y="158" text-anchor="middle">sends again, number 7</text>
+<text class="ts" x="340" y="170" text-anchor="start">seen before? →</text>
+<rect class="bx" x="460" y="45" width="290" height="70" rx="8"/>
+<text class="tx" x="605" y="64" text-anchor="middle">Protection OFF: saved twice</text>
+<rect class="bx-rose" x="490" y="74" width="110" height="32" rx="8"/><text class="tx" x="545" y="94.5" text-anchor="middle">paid</text>
+<rect class="bx-rose" x="610" y="74" width="110" height="32" rx="8"/><text class="tx" x="665" y="94.5" text-anchor="middle">paid</text>
+<rect class="bx" x="460" y="150" width="290" height="70" rx="8"/>
+<text class="tx" x="605" y="169" text-anchor="middle">Protection ON: saved once</text>
+<rect class="bx-green" x="550" y="179" width="110" height="32" rx="8"/><text class="tx" x="605" y="199.5" text-anchor="middle">paid</text>
+<rect class="bx-amber" x="60" y="250" width="640" height="95" rx="8"/>
+<text class="tx" x="380" y="274" text-anchor="middle">It does not help here</text>
+<text class="ts" x="380" y="297" text-anchor="middle">Your app calls “send” two times (a double click, or a restart).</text>
+<text class="ts" x="380" y="317" text-anchor="middle">For Kafka these are two different records, with two numbers. Both are saved.</text>
+</svg>
+<figcaption>The dangerous case is a lost answer, not a lost record.</figcaption>
+</figure>
+<span class="step">When you need it</span>
+<p>Always. It is <b>on by default</b> in modern Kafka. It also keeps the records in order during retries. Your job is only to make sure that nobody turned it off.</p>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<ul>
+  <li><b>It was turned off by accident.</b> If someone sets acks to 0 or 1, this protection is also turned off, and nobody is told.</li>
+  <li><b>Your app sends the same event twice.</b> Symptom: the customer clicks “Pay” two times and Kafka has two events. The protection covers only the retries of the producer.</li>
+</ul></div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+If an agent writes its <b>own</b> retry loop around the send, ask: <i>“The producer already retries. Why do we need this? Can it create duplicates?”</i> And ask for a <b>unique event id</b> in each event, so the reader can recognise a duplicate (lesson 7).</div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">The producer retries for you and removes its own duplicates, not the duplicates of your app.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. The record was saved but the ack was lost. The producer sends again. How many copies does Kafka keep?</summary><p class="a">One, because the idempotent producer is on by default.</p></details>
+<details class="q"><summary>Q2. A user clicks “Buy” twice and your app sends two events. Does Kafka remove one?</summary><p class="a">No. For Kafka these are two different records. Your app must handle this.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p03-t3"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t4">
+<h2><span class="num">3.4</span>When it still fails: your app must decide</h2>
+<span class="step">What happens</span>
+<p>The producer does not try forever. After a time limit (<b>2 minutes</b> by default) it stops and gives your app an <b>error</b>. From here Kafka does nothing more. The record is not saved, and the decision is yours.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 370" role="img" aria-label="Decision flow: send, if an ack arrives it is done. If not, retry automatically until the time limit. After that your app gets an error and must choose what to do">
+<defs><marker id="l34" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="l34green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker><marker id="l34rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx" x="20" y="60" width="120" height="50" rx="8"/><text class="tx" x="80" y="89.5" text-anchor="middle">Send</text>
+<rect class="bx-amber" x="210" y="60" width="150" height="50" rx="8"/><text class="tx" x="285" y="89.5" text-anchor="middle">Answer came?</text>
+<rect class="bx-green" x="470" y="60" width="140" height="50" rx="8"/><text class="tx" x="540" y="82" text-anchor="middle">Done</text><text class="ts" x="540" y="99" text-anchor="middle">saved</text>
+<path class="ln" d="M140 85H208" marker-end="url(#l34)"/>
+<path class="ln ln-green" d="M360 85H468" marker-end="url(#l34green)"/>
+<text class="ts" x="414" y="77" text-anchor="middle">yes</text>
+<rect class="bx-amber" x="210" y="170" width="150" height="50" rx="8"/><text class="tx" x="285" y="192" text-anchor="middle">Time is over?</text><text class="ts" x="285" y="209" text-anchor="middle">about 2 minutes</text>
+<path class="ln" d="M285 110V168" marker-end="url(#l34)"/>
+<text class="ts" x="300" y="143" text-anchor="start">no</text>
+<path class="ln dash" d="M210 195H80V112" marker-end="url(#l34)"/>
+<text class="ts" x="130" y="215" text-anchor="middle">no: try again,</text>
+<text class="ts" x="130" y="231" text-anchor="middle">automatic</text>
+<rect class="bx-rose" x="470" y="170" width="270" height="50" rx="8"/><text class="tx" x="605" y="192" text-anchor="middle">Error goes to your app</text><text class="ts" x="605" y="209" text-anchor="middle">the record is NOT saved</text>
+<path class="ln ln-rose" d="M360 195H468" marker-end="url(#l34rose)"/>
+<text class="ts" x="414" y="187" text-anchor="middle">yes</text>
+<rect class="bx-blue" x="20" y="295" width="225" height="56" rx="8"/><text class="tx" x="132.5" y="320" text-anchor="middle">Tell the user</text><text class="ts" x="132.5" y="337" text-anchor="middle">“please try again”</text>
+<rect class="bx-blue" x="267" y="295" width="225" height="56" rx="8"/><text class="tx" x="379.5" y="320" text-anchor="middle">Keep it and send later</text><text class="ts" x="379.5" y="337" text-anchor="middle">for example in the database</text>
+<rect class="bx-blue" x="515" y="295" width="225" height="56" rx="8"/><text class="tx" x="627.5" y="320" text-anchor="middle">Log it and continue</text><text class="ts" x="627.5" y="337" text-anchor="middle">only if losing it is OK</text>
+<path class="ln" d="M627 220V293" marker-end="url(#l34)"/>
+<path class="ln" d="M627 255H132V293" marker-end="url(#l34)"/>
+<path class="ln" d="M380 255V293" marker-end="url(#l34)"/>
+<text class="ts" x="330" y="248" text-anchor="middle">you choose one</text>
+</svg>
+<figcaption>Kafka handles the short problems. Your app must handle the last step.</figcaption>
+</figure>
+<span class="step">Which one to choose?</span>
+<div class="tablewrap"><table>
+<thead><tr><th>Choice</th><th>When</th></tr></thead>
+<tbody>
+<tr><td class="k">Tell the user</td><td>A person is waiting, and can try again</td></tr>
+<tr><td class="k">Keep it and send it later</td><td>The event must not be lost. Example: the order is already in your database</td></tr>
+<tr><td class="k">Log it and continue</td><td>Losing one event is not a problem, like a page view</td></tr>
+</tbody>
+</table></div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<ul>
+  <li><b>Kafka is down for a long time.</b> Records fill the waiting room. When it is full, “send” starts to <b>block</b>. Symptom: the whole app becomes slow, and it looks like the app is the problem.</li>
+  <li><b>The order is saved in the database, but its event failed.</b> Symptom: the order exists, and no other service knows about it. The strong solution is the <b>outbox</b> pattern (lesson 8). For now, know its name.</li>
+</ul></div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Ask: <i>“Kafka is down for 10 minutes. What happens to a new order in this code? Tell me step by step.”</i> If the answer is not clear, the code is not ready.</div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">Kafka repairs short problems. For long problems you need a plan.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. The broker restarts and comes back after 20 seconds. Must your app do something?</summary><p class="a">Normally no. The producer waits and tries again, because 20 seconds is less than the time limit.</p></details>
+<details class="q"><summary>Q2. The app gets the final error for a payment event. Is “log it and continue” OK?</summary><p class="a">No. A payment event must not be lost. Keep it and send it later, and tell someone about the problem.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p03-t4"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t5">
+<h2><span class="num">3.5</span>Speed: send in boxes, not one by one</h2>
+<span class="step">What it is</span>
+<p>One trip for each record is slow. So the producer puts records that go to the same partition in one box, a <b>batch</b>, and sends the box. It can also <b>compress</b> the box, so it is smaller on the network and on the disk.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 260" role="img" aria-label="Top: five records travel in five separate trips. Bottom: five records wait a moment and travel in one trip">
+<defs><marker id="l35green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker><marker id="l35rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<text class="tx" x="15" y="30" text-anchor="start">One by one: 5 trips</text>
+<rect class="bx-rose" x="40" y="42" width="52" height="13" rx="8"/>
+<path class="ln ln-rose" d="M95 48.5H598" marker-end="url(#l35rose)"/>
+<rect class="bx-rose" x="40" y="59" width="52" height="13" rx="8"/>
+<path class="ln ln-rose" d="M95 65.5H598" marker-end="url(#l35rose)"/>
+<rect class="bx-rose" x="40" y="76" width="52" height="13" rx="8"/>
+<path class="ln ln-rose" d="M95 82.5H598" marker-end="url(#l35rose)"/>
+<rect class="bx-rose" x="40" y="93" width="52" height="13" rx="8"/>
+<path class="ln ln-rose" d="M95 99.5H598" marker-end="url(#l35rose)"/>
+<rect class="bx-rose" x="40" y="110" width="52" height="13" rx="8"/>
+<path class="ln ln-rose" d="M95 116.5H598" marker-end="url(#l35rose)"/>
+<rect class="bx-blue" x="600" y="42" width="140" height="82" rx="8"/><text class="tx" x="670" y="87.5" text-anchor="middle">Broker</text>
+<text class="tx" x="15" y="165" text-anchor="start">In a batch: wait a little, then 1 trip</text>
+<rect class="bx" x="35" y="180" width="300" height="54" rx="8"/>
+<rect class="bx-green" x="45" y="193" width="50" height="28" rx="8"/><text class="tx" x="70" y="211.5" text-anchor="middle">1</text>
+<rect class="bx-green" x="102" y="193" width="50" height="28" rx="8"/><text class="tx" x="127" y="211.5" text-anchor="middle">2</text>
+<rect class="bx-green" x="159" y="193" width="50" height="28" rx="8"/><text class="tx" x="184" y="211.5" text-anchor="middle">3</text>
+<rect class="bx-green" x="216" y="193" width="50" height="28" rx="8"/><text class="tx" x="241" y="211.5" text-anchor="middle">4</text>
+<rect class="bx-green" x="273" y="193" width="50" height="28" rx="8"/><text class="tx" x="298" y="211.5" text-anchor="middle">5</text>
+<path class="ln ln-green" d="M335 207H598" marker-end="url(#l35green)"/>
+<rect class="bx-blue" x="600" y="176" width="140" height="62" rx="8"/><text class="tx" x="670" y="211.5" text-anchor="middle">Broker</text>
+</svg>
+<figcaption>Same records, fewer trips.</figcaption>
+</figure>
+<div class="analogy"><span class="box-t">Analogy</span>
+A delivery van does not leave with one parcel. It waits a few minutes, fills up, and makes one trip.</div>
+<span class="step">The trade-off</span>
+<p>If the van waits longer, it carries more, but the first parcel arrives later. In Kafka the wait is only some <b>milliseconds</b>. We measured it on one small machine, with records of 200 bytes:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>How we sent</th><th>Records per second</th></tr></thead>
+<tbody>
+<tr><td class="k">One by one</td><td>about 10,000</td></tr>
+<tr><td class="k">Normal settings</td><td>about 334,000</td></tr>
+<tr><td class="k">Bigger boxes + a longer wait + compression</td><td>about 415,000</td></tr>
+</tbody>
+</table></div>
+<p>Your numbers will be different. The lesson is the <b>size</b> of the difference: boxes help a lot, and the normal settings already use them. So change something only when you <b>measured</b> a problem.</p>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>The code waits for the ack after every single record, in a loop.</b> Symptom: the producer is very slow, although Kafka is almost idle. Each box has only one record in it.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Do not say “make it faster”. Say: <i>“We send 50,000 events per second and 50 ms of extra delay is OK. Measure first, then try bigger batches and compression. <b>Do not touch the safety settings.</b>”</i></div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">Get speed from batches and compression, not from less safety.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. An agent suggests acks = 1 to make the producer faster. What do you ask for first?</summary><p class="a">Bigger batches and compression, with measurements. They give speed without risking data.</p></details>
+<details class="q"><summary>Q2. When is a longer wait a bad idea?</summary><p class="a">When every millisecond matters, and there are few records. Then the wait gives you nothing.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p03-t5"> I understood this topic</label>
+</section>
+
+<section class="topic" id="choose">
+<h2><span class="num">🎯</span>Which setup do I pick?</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Your data</th><th>Proof</th><th>When it fails</th><th>Speed</th></tr></thead>
+<tbody>
+<tr><td class="k">Orders, payments</td><td>All + duplicate protection (the defaults)</td><td>Keep it and send later, alert someone</td><td>Defaults are fine</td></tr>
+<tr><td class="k">Clicks, page views: very many</td><td>Keep the defaults</td><td>Log it and continue</td><td>Bigger batches + compression</td></tr>
+<tr><td class="k">Sensor values that you can lose</td><td>0 is possible, but only as a clear decision</td><td>Ignore</td><td>Bigger batches + compression</td></tr>
+</tbody>
+</table></div>
+<div class="design"><span class="box-t">System design</span>
+In an interview or a review, say it in this order: <b>can we lose it?</b> → acks. <b>What if the send fails?</b> → a plan in the app. <b>How many per second?</b> → batches and compression.</div>
+</section>
+
+<section class="topic" id="know">
+<h2><span class="num">🧰</span>Know it exists, then ask for it</h2>
+<p>Do not memorise this table. Read it once, so that you know what you can <b>ask</b> an agent for.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>The producer can…</th><th>Ask for it when</th></tr></thead>
+<tbody>
+<tr><td class="k">Choose how much proof it waits for (<b>acks</b>)</td><td>You review any producer. Check that it is still “all”</td></tr>
+<tr><td class="k">Remove the duplicates of its own retries (<b>idempotence</b>)</td><td>It is on by default. Ask only: “is it still on?”</td></tr>
+<tr><td class="k">Change how long it tries before it gives up (<b>delivery timeout</b>)</td><td>A user is waiting and 2 minutes is too long</td></tr>
+<tr><td class="k">Wait a little to fill bigger boxes (<b>batch</b>, <b>linger</b>)</td><td>You send very many records and a small delay is OK</td></tr>
+<tr><td class="k"><b>Compress</b> the boxes</td><td>Large volume, text or JSON data, network or disk cost</td></tr>
+<tr><td class="k">Show its numbers: errors, retries, waiting time</td><td>“Is the producer the slow part?”</td></tr>
+<tr><td class="k">Save several records together, all or nothing (<b>transactions</b>)</td><td>Lesson 8. For now, know that it exists</td></tr>
+</tbody>
+</table></div>
+</section>
+
+<section class="topic" id="lab">
+<h2><span class="num">🧪</span>Lab 3: crash the broker, count the records</h2>
+<div class="lab"><span class="box-t">Goal</span>
+See the difference between “sent” and “saved”. You type no Kafka commands. You <b>predict</b>, and then you <b>judge</b> the result.</div>
+<h3>Step 1: write down your predictions</h3>
+<ol>
+  <li>How much faster are the normal settings than one by one: 2 times, or more than 10 times?</li>
+  <li>The broker is killed in the middle. How many records will producer A (all) lose? How many duplicates?</li>
+  <li>And producer B (level 0)? Will it report an error?</li>
+  <li>With a time limit of 5 seconds, will the app know which records failed?</li>
+</ol>
+<h3>Step 2: give this prompt to your agent</h3>
+<pre class="prompt">Run a small Kafka experiment for me. Use the broker from Kafka/tools/docker-compose.single.yml
+(start it if it is not running). Do not change any file in the repo: put temporary files
+outside it. Use new topics with 3 partitions whose names start with lesson3-.
+Use the Kafka command-line tools or a small throw-away script.
+
+Important: we will crash the broker, so run the producers OUTSIDE the broker container.
+
+1. SPEED: send many small records in 3 ways: one by one, with the normal settings,
+   and with bigger batches + compression. Show me records per second for each.
+2. CRASH: start two producers at the same time, each sending 60,000 numbered records
+   at 3,000 per second. Producer A uses acks=all. Producer B uses acks=0.
+   While both are sending, kill the broker (a hard kill, not a clean stop).
+   Start it again after a few seconds, and let both producers finish.
+   For A and B show me: sent, errors the producer reported, records really in the topic,
+   missing records, duplicates.
+3. GIVE UP: a producer with acks=all and a time limit of 5 seconds sends records slowly.
+   Kill the broker for at least 15 seconds, then start it again.
+   Show me how many errors the producer got. Were those records saved?
+
+Show the real numbers in a short table after each step, and explain each step in one
+simple sentence. Do not explain the commands. At the end, leave the broker running
+and stop everything else that you started.</pre>
+<h3>Step 3: compare</h3>
+<details class="q"><summary>Open after you have the agent's result</summary><div class="a">
+<p>This is what we got on Kafka 4.3.1, on one machine. Your numbers will be different. Look at the pattern.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Step</th><th>Result</th><th>What it proves</th></tr></thead>
+<tbody>
+<tr><td class="k">1. Speed</td><td>About 10,000 → 334,000 → 415,000 records per second</td><td>Batches are the big win</td></tr>
+<tr><td class="k">2. Crash, A (all)</td><td>60,000 sent, <b>60,000 saved</b>, 0 missing, 0 duplicates</td><td>Retries + duplicate protection work alone</td></tr>
+<tr><td class="k">2. Crash, B (0)</td><td>60,000 “sent”, 59,940 saved: <b>60 missing, and 0 errors</b></td><td>“Sent” is not “saved”</td></tr>
+<tr><td class="k">3. Give up</td><td>2,500 sent: 4 errors, and 2,496 saved</td><td>The records that failed are not in Kafka, but the app <b>was told</b></td></tr>
+</tbody>
+</table></div>
+<p>If B lost nothing in your run, the crash did not catch a record on the way. Ask the agent to run step 2 again.</p>
+</div></details>
+<label class="got"><input type="checkbox" data-key="p03-lab"> I predicted, ran it and compared</label>
+</section>
+
+<section class="topic" id="agent">
+<h2><span class="num">🤖</span>Practice: write the prompt yourself</h2>
+<p>Read the case, then write your own prompt <b>before</b> you open the example.</p>
+<div class="design"><span class="box-t">The case</span>
+An online shop. After a customer pays, the <b>Checkout</b> service sends a “payment done” event. The event must never be lost, and the customer must not wait more than 3 seconds. The same service also sends page views, thousands per second, only for statistics.</div>
+<p>Your prompt should answer: <b>What can I lose, and what not? What happens when Kafka is down? How fast? How will the agent prove it?</b></p>
+<details class="q"><summary>See an example prompt</summary>
+<pre class="prompt">Checkout sends two kinds of events to Kafka. Design the producer side for both.
+
+1. "Payment done": must never be lost. The customer must not wait more than 3 seconds,
+   also when Kafka is down. Events of one order must stay in order.
+2. "Page view": thousands per second. Losing a few is OK. They must never slow down payments.
+
+Before you write code, tell me for each kind: how much proof we wait for, what happens
+when Kafka is down for 10 minutes, and how we find a duplicate. Tell me the biggest risk.
+After I approve, build it. Then stop the broker during a test, and show me
+that no payment event is missing at the end.</pre>
+<p>Notice: it says <b>what must be true</b> and asks for <b>proof with a broken broker</b>, not only a happy test.</p>
+</details>
+<div class="agent"><span class="box-t">Check the agent's answer</span>
+<ul>
+  <li>☐ Payments: acks is “all”, and the duplicate protection is on.</li>
+  <li>☐ The payment event is <b>kept somewhere safe</b> (for example the database) while Kafka is down. It is not only in memory.</li>
+  <li>☐ The result of the send is checked, not ignored.</li>
+  <li>☐ The key is the order id (lesson 2), and each event has a unique id.</li>
+  <li>☐ Page views cannot block payments. For example, they have a separate producer.</li>
+  <li>☐ It <b>showed</b> you a test with the broker down.</li>
+</ul></div>
+<label class="got"><input type="checkbox" data-key="p03-agent"> I wrote my own prompt</label>
+</section>
+
+<section class="topic" id="recap">
+<h2><span class="num">✔</span>Lesson 3 recap</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Term</th><th>Its role</th><th>When you think about it</th></tr></thead>
+<tbody>
+<tr><td class="k">Producer</td><td>The part of your app that sends records</td><td>You review code that sends events</td></tr>
+<tr><td class="k">Ack</td><td>The answer of the broker: “saved”</td><td>You ask “how do we know it is saved?”</td></tr>
+<tr><td class="k">Acks level</td><td>How much proof you wait for: 0, 1, all</td><td>Can we lose this data?</td></tr>
+<tr><td class="k">Retry</td><td>The producer tries again alone</td><td>Short network or broker problems</td></tr>
+<tr><td class="k">Idempotent producer</td><td>A retry does not create a duplicate</td><td>Check that nobody turned it off</td></tr>
+<tr><td class="k">Time limit</td><td>When the producer gives up and tells your app</td><td>You need a plan for failure</td></tr>
+<tr><td class="k">Batch</td><td>Many records in one trip</td><td>You need more speed</td></tr>
+<tr><td class="k">Compression</td><td>Makes the batch smaller</td><td>Large volume</td></tr>
+</tbody>
+</table></div>
+<div class="remember"><span class="box-t">The whole lesson in one sentence</span><p class="mem">Sent is not saved: wait for the ack, let the producer retry, have a plan for failure, and get speed from batches.</p></div>
+<p style="margin-top:14px"><b>Next lesson:</b> the other side, the consumer. It read a record, and then it crashed. Will it read this record again, or skip it?
+When you are done here, tell the agent: <i>“I finished lesson 3. Read Kafka/learning/ROADMAP.md and build lesson 4.”</i></p>
+</section>
+
+<section class="topic" id="sources">
+<h2><span class="num">📚</span>Sources</h2>
+<p class="note">Only if you want to check a fact. You do not need to read them.</p>
+<ul>
+<li>Acks, retries, idempotence, time limit, batches: <a href="https://kafka.apache.org/44/configuration/producer-configs/">Kafka producer settings</a></li>
+<li>The waiting room, and why “send” returns before the record is saved: <a href="https://kafka.apache.org/44/javadoc/org/apache/kafka/clients/producer/KafkaProducer.html">KafkaProducer documentation</a></li>
+</ul>
+</section>
+
+</main>
+</body>
+</html>

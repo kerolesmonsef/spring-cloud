@@ -21,7 +21,7 @@ Go from Kafka beginner to master: how Kafka works inside (topics, partitions, lo
 ## Where things live
 | Path | What |
 |---|---|
-| `learning.md` | **Permanent learning guidelines** (7 rules + finish checklist). |
+| `learning.md` | **Permanent learning guidelines** (8 rules + finish checklist). |
 | `learning/` | **The course** (open `learning/index.html`). `learning/ROADMAP.md` = source of truth (decisions, page plan + status, verified facts, rules) — read it before building a lesson. `learning/research-2026.md` = sourced research. |
 | `TODO.md` | **The progress tracker**: one line per lesson + master test + results log. |
 | `workflows/` | Old 12-week material (superseded by `learning/ROADMAP.md`, kept for reference). |

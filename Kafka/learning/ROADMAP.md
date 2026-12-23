@@ -36,7 +36,7 @@ Beyond Kafka: get good at **system design** as fast as possible.
 
 - Top: eyebrow (`Lesson N of 15 · <part>`), h1, lede, `.goals` box "By the end of this lesson you can…" + meta (time, topics).
 - **One main idea per lesson**, said in the lede. Topics (about 5) all serve it. Each is `<section class="topic" id="tN">`, h2 `<span class="num">N.M</span>Title`, made of these steps (`<span class="step">`):
-  1. **What it is**: plain words + `.analogy` box + one simple diagram when it helps.
+  1. **What it is**: plain words + `.analogy` box + an SVG diagram for every flow (rule 8 in `../learning.md`). Classes: `.bx-*`, `.ln-green/blue/amber/rose`, `.dash`, `.dot`.
   2. **When to use it** (and when not): often a small table.
   3. **What goes wrong** `.warn` box: described by its **symptom**.
   4. **Directing the agent** `.agent` box: what to say, what to check in the result.
@@ -63,8 +63,8 @@ Legend: ✅ built · ⏳ next · ⬜ planned
 | Hub | `index.html` | how the course works, lesson cards, other notes | ✅ |
 | 1 | `01-why-kafka.html` | the problem (point-to-point vs a shared log) · the log: append-only, records, offsets · broker, topic, producer, consumer · reading doesn't delete + retention · event vs command vs message; what Kafka is and is NOT · how you work: CLI + agent + reading code | ✅ |
 | 2 | `02-partitions-groups.html` | partitions = speed, order inside one partition · the key: what must stay together · consumer groups · how many consumers can work + rebalance idea · the two decisions: key (hot keys) and partition count (+ cases A–D) | ✅ |
-| 3 | `03-producer.html` | producer pipeline (serializer → partitioner → accumulator → sender) · batching `linger.ms`/`batch.size`/compression · `acks` 0/1/all · retries + `delivery.timeout.ms` · idempotent producer (default on) · send callback / `KafkaTemplate` future | ⏳ |
-| 4 | `04-consumer.html` | poll loop · commits (auto vs manual, sync/async) · at-most / at-least once · `auto.offset.reset` · `max.poll.interval.ms` & lag · KIP-848 vs classic, static membership, cooperative rebalance | ⬜ |
+| 3 | `03-producer.html` | sent is not saved: the journey of a record + ack · acks 0/1/all · retries + idempotent producer · when it still fails (time limit, app decides) · speed: batches + compression | ✅ |
+| 4 | `04-consumer.html` | poll loop · commits (auto vs manual, sync/async) · at-most / at-least once · `auto.offset.reset` · `max.poll.interval.ms` & lag · KIP-848 vs classic, static membership, cooperative rebalance | ⏳ |
 | 5 | `05-replication.html` | leader / follower / RF · ISR + `min.insync.replicas` · high watermark · ELR + unclean election · KRaft controller quorum · data-loss scenario + safe settings (3-node lab) | ⬜ |
 | 6 | `06-storage.html` | partition dir · segments · `.index`/`.timeindex` sparse index lookup · retention by time/size · log compaction + tombstones · why fast (page cache, zero-copy, sequential I/O) · tiered storage | ⬜ |
 | 7 | `07-errors.html` | Kafka has no consumer retries · blocking retry vs retry topics (ordering!) · DLT/DLQ · poison pills + `ErrorHandlingDeserializer` · Spring traps (`DefaultErrorHandler` default skips, `@RetryableTopic` limits) · idempotent consumer · **Review A (1–7)** | ⬜ |
@@ -96,6 +96,8 @@ Legend: ✅ built · ⏳ next · ⬜ planned
 - CLI facts from the live broker (2026-11-14, `../AGENTS.md`): tools at `/opt/kafka/bin/`, 4.x console tools use `--reader-property` / `--formatter-property`.
 
 - Lesson 2 lab, run on Kafka 4.3.1 (2026-12-23, archive tarball, console tools): 9 keys `order-1..9` spread 3/3/3 over 3 partitions; 4 consumers in one group → 1 idle, which got a partition after another stopped; 100 events with 90 on `order-1` → 5/92/3; 3 → 4 partitions moved 6 of 9 keys.
+- Lesson 3 lab, run on Kafka 4.3.1 (2026-12-23, `kafka-producer-perf-test.sh`, single broker): 200-byte records/s = 9.9k one by one, 334k defaults, 415k with 128 KB batches + 20 ms linger + lz4. Hard kill mid-send, 60,000 records each: `acks=all` → 60,000 stored, 0 duplicates; `acks=0` → 59,940 stored, 0 errors reported. `delivery.timeout.ms=5000` with a longer outage: 2,500 sent = 2,496 stored + 4 errors.
+- Setting `acks` to 0 or 1 silently disables idempotence, unless it is enabled explicitly, which then throws a `ConfigException` (producer configs, 4.4).
 
 ## 6. Unverified — do NOT state as fact without checking
 
