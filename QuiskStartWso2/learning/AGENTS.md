@@ -193,7 +193,8 @@ Do not add per-page click handlers for this; `savePageProgress()` is the one pla
    - quizzes open, dark mode (◐ Theme) looks right, prev / next links work
    - quick headless check: `google-chrome --headless=new --dump-dom file://$PWD/NN-name.html | grep -c '<x-'` → `0`
 7. Do not commit unless Keroles asks. Never add a Claude co-author trailer.
-8. Local files only: never publish these pages as an Artifact or online (company names).
+8. Offline / Claude copy: `python3 build_offline.py OUT.html` packs all ready lessons into one file (phone, offline).
+   Keroles asked for a **private** Claude artifact of it (ROADMAP Q17). Refresh it only when Keroles asks. Never share it or put it on any other site (company names).
 
 ## 7. Writing style (short version of ROADMAP §2)
 
