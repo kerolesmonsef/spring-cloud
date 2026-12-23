@@ -141,6 +141,7 @@ svg .bx { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
 svg .bx-blue { fill: var(--atwork-bg); stroke: var(--blue); stroke-width: 1.5; }
 svg .bx-green { fill: var(--lab-bg); stroke: var(--green); stroke-width: 1.5; }
 svg .bx-amber { fill: var(--remember-bg); stroke: var(--amber); stroke-width: 1.5; }
+svg .bx-rose { fill: var(--card); stroke: var(--rose); stroke-width: 1.5; }
 svg .tx { fill: var(--ink); font: 600 13px 'Segoe UI', system-ui, sans-serif; }
 svg .ts { fill: var(--muted); font: 12px 'Segoe UI', system-ui, sans-serif; }
 svg .ln { stroke: var(--muted); stroke-width: 1.6; fill: none; }

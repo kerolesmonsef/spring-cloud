@@ -3,6 +3,9 @@
 > Module-level guide. The repo-wide rules in `../AGENTS.md` still apply
 > (learner-first explanations, no commits, properties not YAML, Used Ports table).
 
+## Read first: `learning.md`
+`learning.md` holds the **permanent learning guidelines** for every lesson ("What to know", not "How to implement"). Read it before you write, review or change a lesson. It wins over any other file here.
+
 ## Goal
 Go from Kafka beginner to master: how Kafka works inside (topics, partitions, log segments, indexes, replication), how to build with it (Java), advanced features (transactions, Streams, Connect), and how to run it in production.
 
@@ -10,14 +13,15 @@ Go from Kafka beginner to master: how Kafka works inside (topics, partitions, lo
 | Item | Answer |
 |---|---|
 | Kafka level | Started as a total beginner (2026-11); finished Week 1 by CLI. **Since 2026-12-18: fast, concept-first course** in `learning/` — 5–6 topics per lesson in plain words + analogy (the old "one new word per step" pace is retired) |
-| Language | **Java** (17, Spring Boot background). Code is **recognize-only**: Spring first + Python / Node / Go tabs. The learner directs AI agents to write code and reviews it |
-| Pace | As fast as possible, **one lesson per session** (15 lessons). Hands-on = CLI on the live broker + agent labs |
+| Language | **Java** (17, Spring Boot background). No code in lessons since 2026-12-23 (`learning.md`). The learner directs AI agents to write code and reviews it |
+| Pace | As fast as possible, **one lesson per session** (15 lessons). Hands-on = labs the agent runs + prompt writing |
 | Focus areas | Internals + reliability · Streams/Connect/Schema · Patterns + **system design** · Ops & production. Modern Kafka 4.x |
 | Teaching language | English in files; Egyptian Arabic is fine in chat |
 
 ## Where things live
 | Path | What |
 |---|---|
+| `learning.md` | **Permanent learning guidelines** (7 rules + finish checklist). |
 | `learning/` | **The course** (open `learning/index.html`). `learning/ROADMAP.md` = source of truth (decisions, page plan + status, verified facts, rules) — read it before building a lesson. `learning/research-2026.md` = sourced research. |
 | `TODO.md` | **The progress tracker**: one line per lesson + master test + results log. |
 | `workflows/` | Old 12-week material (superseded by `learning/ROADMAP.md`, kept for reference). |
@@ -49,7 +53,7 @@ Go from Kafka beginner to master: how Kafka works inside (topics, partitions, lo
 - Kafka changes between versions (4.x is KRaft-only, no ZooKeeper). Check the official docs for the pinned version before stating version-specific facts.
 
 ## Rules
-- Teach with experiments: every concept gets a lab where the learner can see it (e.g. `kafka-dump-log.sh` on a segment file).
+- Teach with experiments that the **agent** runs: the learner predicts, then judges the result (see `learning.md`).
 - Do not move to the next week until the checkpoint is passed.
 - New host ports needed later (Schema Registry, Connect, ksqlDB, Prometheus, Grafana, Postgres…) must be checked against and added to the Used Ports table in `../AGENTS.md`.
 - Summarize what was done after each task.

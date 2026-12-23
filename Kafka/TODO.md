@@ -7,6 +7,7 @@ and review its result. Plus: get good at **system design**. Understand, don't me
 How to use this file:
 - The course lives in **`learning/`** (open `learning/index.html` in a browser). One lesson per session.
 - This file is the **progress tracker**: tick a lesson when you finished its topics, quizzes and lab.
+- `learning.md` holds the permanent learning guidelines. Every lesson follows them.
 - `learning/ROADMAP.md` is the source of truth for the course (decisions, page plan, verified facts). Agents read it first.
 - Next lesson: tell the agent *"I finished lesson N. Read Kafka/learning/ROADMAP.md and build lesson N+1."*
 - Broker for labs: `docker compose -f tools/docker-compose.single.yml up -d` (3 brokers for lesson 5: `tools/docker-compose.cluster.yml`).
@@ -37,7 +38,7 @@ docker exec -it kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhos
 
 ### Part 1 · Core
 - [ ] **Lesson 1 — Why Kafka: the log** (`01-why-kafka.html`) — problem · append-only log · four parts in 4 languages · retention · events vs commands · see/read/direct · Lab: dump the `.log` file + Spring agent lab
-- [ ] **Lesson 2 — Partitions, keys & groups** — partitioner · groups & assignment · partition count · hot partitions · rebalance basics · cases A–D
+- [ ] **Lesson 2 — Partitions, keys & groups** (`02-partitions-groups.html`) — partitions · the key · groups · how many consumers can work · choosing key + partition count · Lab: predict, the agent runs it · Practice: write the prompt
 - [ ] **Lesson 3 — The producer** — pipeline · batching · acks · retries · idempotence · send result
 - [ ] **Lesson 4 — The consumer** — poll loop · commits · at-least-once · `auto.offset.reset` · lag · KIP-848 · static membership
 - [ ] **Lesson 5 — Replication & the cluster** — leader / ISR · `min.insync.replicas` · high watermark · ELR · KRaft · data-loss scenario (3-broker lab)
