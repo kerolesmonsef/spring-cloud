@@ -31,7 +31,7 @@ well enough to read a flow, follow it at any company, direct an agent (Claude Co
 | Q14 | Verify features and click-paths against the official docs and cite sources. |
 | Q15 | Build **incrementally**: one page, then wait for Keroles to say "done" before the next. |
 | Q16 | (2026-12-23) **What, not how.** Teach that a thing exists, what it does and when to ask for it; no syntax, no internals. Full rule: `AGENTS.md` §0. It tightens Q6–Q8: XML snippets are now the exception, and lab prompts describe behaviour. |
-| Q17 | (2026-12-23) Q12 relaxed at Keroles's request: the lessons are also a **private** Claude artifact, slug `fdfc0733-688d-49bc-8c94-ffddc3062c37` (republish to the same slug), built with `build_offline.py`. The same file is the offline phone copy. `foo-wso2-notes.html` is not included. |
+| Q17 | (2026-12-23) Q12 relaxed at Keroles's request: the lessons are also a **private** Claude artifact, slug `fdfc0733-688d-49bc-8c94-ffddc3062c37` (republish to the same slug), built with `scripts/build_offline.py` (how: `AGENTS.md` §8). The same file is the offline phone copy. `foo-wso2-notes.html` is not included. |
 
 ## 3. Page template (every lesson page follows this)
 
