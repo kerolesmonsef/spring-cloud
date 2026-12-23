@@ -5,6 +5,7 @@ Curriculum lives in `TODO.md`. Concepts live in `WSO2_MI_BEGINNER_GUIDE.md`. Don
 ## Role
 
 - User is new to WSO2 MI. Explain concepts plainly when asked.
+- Teach **what, not how**: what a piece does and when to ask an agent for it, not syntax or internals. Full rule: `learning/AGENTS.md` §0.
 - Can write/edit artifact XML directly when asked.
 
 ## Verified environment

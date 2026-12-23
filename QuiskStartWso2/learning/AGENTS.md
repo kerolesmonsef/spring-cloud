@@ -9,7 +9,31 @@ Read this file together with **`ROADMAP.md`**. They split the work like this:
 | `assets/app.js` | The components and the layout (top bar, sidebar, pager, progress, theme). Plain JS, no library. |
 | `assets/style.css` | All styles and colour tokens, including dark mode. |
 
-## 1. The one rule: reuse, never copy-paste
+## 0. The teaching rule: WHAT, not HOW (read this every time)
+
+Keroles directs AI agents: writes prompts, follows the work, and judges the result. The agent writes the XML.
+So every topic teaches **what exists, what it does, and when to ask for it**. It does not teach how it is written or how it works inside.
+
+| Teach (what) | Leave out (how) |
+|--------------|-----------------|
+| "There is a thing called a **property**. It stores a value for later steps." | Its attributes, scope spelling, expression syntax |
+| "There is a thing called a **log**. It prints a line and changes nothing." | How a log line is written |
+| "**Enrich** moves one piece of the message; **Call** talks to a backend." | Source / target options, internal architecture |
+| When to choose A over B | Listing every parameter |
+| What can go wrong, and what to check in the result | Why the engine behaves that way inside |
+
+For every page:
+
+1. Each topic answers three questions: **What is it? When do I ask for it? What do I check afterwards?**
+2. Each topic has a **"Say it to your agent"** box: `<x-tip title="Say it to your agent">` with one plain-language request.
+3. **No XML by default.** Skip `<x-snip>`. Add one only if the learner cannot recognise the idea by its name.
+4. Lab prompts describe **behaviour** (input, rules, expected answers), not tags or attributes. Name the building block when choosing it is the lesson.
+5. Quizzes ask "which one would you use?" or "what is wrong with this result?". Never ask for syntax.
+6. Test for each sentence: *does it help Keroles write a better prompt or review a result?* If not, delete it.
+
+This rule wins over anything below, and over the style of lessons 1–3, which show more XML.
+
+## 1. The build rule: reuse, never copy-paste
 
 Every repeated piece (top bar, sidebar, pager, topic card, quiz, boxes, checkbox, recap, sources, hub cards)
 is a **component** in `assets/app.js`. A page writes short `<x-…>` tags. At page load, `app.js` turns them
@@ -67,13 +91,15 @@ learning/
 </x-goals>
 
 <x-topic id="t1" n="N.1" title="Topic title">
-  <x-step>The idea</x-step>
+  <x-step>What it is</x-step>
   <p>Plain words…</p>
   <x-analogy>Everyday comparison…</x-analogy>
-  <x-step>What WSO2 gives you</x-step>
+  <x-step>When to ask for it</x-step>
   <p>…</p>
   <x-atwork>How ni-vcn-wso2-integration does it… (mark guesses "(my reading)")</x-atwork>
-  <x-snip title="Recognize-only: …"><pre>…tiny escaped XML…</pre></x-snip>
+  <x-tip title="Say it to your agent">“One plain-language request…”</x-tip>
+  <x-step>What to check afterwards</x-step>
+  <ul><li>…</li></ul>
   <x-remember>One memory sentence.</x-remember>
   <x-quiz>
     <x-q><x-ask>Question?</x-ask>Answer.</x-q>
@@ -109,7 +135,7 @@ including other components. An `id` or `class` on a tag is copied to the generat
 | `<x-eyebrow>Sub</x-eyebrow>` | — | `<p class="eyebrow">Lesson N of 13 · Sub</p>` | top line. Number and total come from `PAGES`. |
 | `<x-goals>` | `title` (default "By the end of this lesson you can"), `time`, `topics`, `extra` | `.goals` box with ⏱ 🧩 📝 meta line | objectives under the lede |
 | `<x-topic>` | **`id`** (`t1`…`t6`, `lab`), `n` ("2.1", "🧪"), `title` (HTML ok), `got` (checkbox text), `key`, `nogot` | `<section class="topic">` + h2 + "I understood this topic" checkbox | one topic card |
-| `<x-step>` | — | `.step` small uppercase heading | "The idea", "What WSO2 gives you" |
+| `<x-step>` | — | `.step` small uppercase heading | "What it is", "When to ask for it", "What to check afterwards" |
 | `<x-analogy>` | `title` (default "Analogy") | `.analogy` box (purple) | everyday comparison, mnemonic |
 | `<x-atwork>` | `title` (default "At work") | `.atwork` box (blue) | how the company project does it |
 | `<x-tip>` | `title` (default "Tip") | `.tip` box (teal) | side facts, name changes |
@@ -118,7 +144,7 @@ including other components. An `id` or `class` on a tag is copied to the generat
 | `<x-remember>` | `title` (default "Memory sentence") | `.remember` box with big `p.mem` | the one sentence to keep. Also feeds the future flashcards page, so keep it to one line. |
 | `<x-quiz>` | `title` (default "Quiz") | `.quiz` with numbered `details.q` | 2–3 questions per topic |
 | `<x-q>` | `ask` (plain text) **or** a first child `<x-ask>…</x-ask>`; `kind="ref"` | `details.q` (summary + hidden `.a`) | a quiz question; alone, a collapsible answer (e.g. a lab's reference answer) |
-| `<x-snip>` | `title` | `details.snip` (collapsed, `</>` marker) | recognize-only XML. Escape `<` as `&lt;`. Keep it under ~10 lines. |
+| `<x-snip>` | `title` | `details.snip` (collapsed, `</>` marker) | rarely needed, see §0: recognize-only XML. Escape `<` as `&lt;`. Keep it under ~10 lines. |
 | `<x-prompt>` | — | `pre.prompt` (purple) | the text the learner pastes into the agent |
 | `<x-check>` | children are `<li>` | `ul.check`, each item starts with ☐ | the "verify" list of a lab |
 | `<x-recap>` | `title`, `next` (HTML for the closing line); children `<x-row k="…">` | recap topic card with a 2-column table | end of lesson |
@@ -144,7 +170,7 @@ Do not add per-page click handlers for this; `savePageProgress()` is the one pla
 <x-topic id="lab" n="🧪" title="Agent lab N: …">
   <x-lab>Goal in one or two sentences.</x-lab>
   <h3>Step 1: give this prompt to your agent</h3>
-  <x-prompt>…exact prompt, with real file paths…</x-prompt>
+  <x-prompt>…behaviour: input, rules, expected answers (§0)…</x-prompt>
   <h3>Step 2: look at it in the diagram</h3>  <p>what should appear (idea, not exact button names unless verified)</p>
   <h3>Step 3: run it</h3>                      <pre>curl …</pre>
   <h3>Step 4: verify</h3>
@@ -172,7 +198,7 @@ Do not add per-page click handlers for this; `savePageProgress()` is the one pla
 ## 7. Writing style (short version of ROADMAP §2)
 
 - English, short and simple sentences, professor tone. One idea per paragraph.
-- Concept first, then "What WSO2 gives you", then "At work". No syntax lessons.
-- XML is recognize-only, collapsed in `<x-snip>`.
-- Show legacy expressions (`$ctx:`, `get-property`) and new ones (`${…}`) side by side when relevant.
+- What it is → when to ask for it → what to check → "At work". No syntax lessons.
+- What, not how (§0). XML is left out by default; if truly needed, recognize-only in `<x-snip>`.
+- Legacy and new expressions were introduced in lesson 3. Do not repeat them unless the topic needs it.
 - Version-specific claims need a source. Click-paths from the docs `main` branch are 4.7.x: say "per current docs".

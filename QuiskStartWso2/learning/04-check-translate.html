@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4 · Check &amp; Translate</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js"></script>
+</head>
+<body>
+<main>
+
+<x-eyebrow>Jobs 1–2 · Check &amp; Translate</x-eyebrow>
+<h1>Check the request, then give it the right shape</h1>
+<p class="lede">A request arrives. Before you call the backend, two jobs come first: <b>check</b> it (is it good, and which way should it go?)
+and <b>translate</b> it (give the backend the shape it wants). WSO2 has a ready tool for each need.
+You will not write any of them. You will learn <b>what each one does</b> and <b>which one to ask for</b>.</p>
+
+<x-goals time="about 40 minutes" topics="6 topics + 1 agent lab" extra="no XML on this page">
+  <ul>
+    <li>Choose between <b>Validate</b>, <b>If Else</b> and <b>Switch</b> for a check.</li>
+    <li>Choose between <b>Payload</b>, <b>Enrich</b> and <b>Data Mapper</b> for a translation.</li>
+    <li>Know what <b>JSON Transform</b>, <b>XSLT</b> and <b>Script</b> are for, so you know when they fit.</li>
+    <li>Ask an agent for each one in plain words, and know what to check in the result.</li>
+  </ul>
+</x-goals>
+
+<figure class="fig">
+<svg viewBox="0 0 740 250" role="img" aria-label="Job 1, Check, offers Validate, If Else and Switch. Job 2, Translate, offers Payload, Enrich and Data Mapper. A bad request is answered with 400 and never reaches the backend.">
+  <defs><marker id="d1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0,0L10,5L0,10z"/></marker></defs>
+  <rect class="bx" x="10" y="70" width="92" height="50" rx="10"/>
+  <text class="tx" x="56" y="100" text-anchor="middle">Request</text>
+  <path class="ln" d="M102,95 L130,95" marker-end="url(#d1)"/>
+  <rect class="bx-blue" x="132" y="14" width="222" height="162" rx="12"/>
+  <text class="tx" x="148" y="38">Job 1 · Check</text>
+  <text class="tx" x="148" y="70">Validate</text><text class="ts" x="148" y="86">is the body correct?</text>
+  <text class="tx" x="148" y="112">If Else</text><text class="ts" x="148" y="128">yes or no?</text>
+  <text class="tx" x="148" y="152">Switch</text><text class="ts" x="148" y="167">which one of many?</text>
+  <path class="ln" d="M354,95 L382,95" marker-end="url(#d1)"/>
+  <rect class="bx-green" x="384" y="14" width="222" height="162" rx="12"/>
+  <text class="tx" x="400" y="38">Job 2 · Translate</text>
+  <text class="tx" x="400" y="70">Payload</text><text class="ts" x="400" y="86">build a new body</text>
+  <text class="tx" x="400" y="112">Enrich</text><text class="ts" x="400" y="128">change one piece</text>
+  <text class="tx" x="400" y="152">Data Mapper</text><text class="ts" x="400" y="167">map many fields</text>
+  <path class="ln" d="M606,95 L634,95" marker-end="url(#d1)"/>
+  <rect class="bx" x="636" y="70" width="94" height="50" rx="10"/>
+  <text class="tx" x="683" y="100" text-anchor="middle">Backend</text>
+  <path class="ln" d="M243,176 L243,202" marker-end="url(#d1)"/>
+  <rect class="bx-amber" x="132" y="204" width="222" height="36" rx="10"/>
+  <text class="ts" x="243" y="226" text-anchor="middle">bad request → answer 400, stop</text>
+</svg>
+<figcaption>Two jobs, three main tools each. A bad request should never reach the backend.</figcaption>
+</figure>
+
+<x-topic id="t1" n="4.1" title="Validate: is the request correct?">
+  <x-step>What it is</x-step>
+  <p><b>Validate</b> compares the body with a <b>schema</b>: a small file that lists the rules, such as “<code>name</code> is required” or “<code>amount</code> is a number”.
+  If the body breaks a rule, Validate runs a separate <b>on-fail</b> path that you design.</p>
+  <x-analogy>The guard at the airport gate has a list: passport, ticket, right date. If something is missing, you do not board.</x-analogy>
+  <x-step>When to ask for it</x-step>
+  <p>When the rules are about the <b>shape</b> of the body: required fields, types, lengths. One schema replaces a long chain of small checks. It works for JSON and XML.</p>
+  <x-tip title="Say it to your agent">“Before anything else, validate the body: <code>name</code> and <code>amount</code> are required and <code>amount</code> is a number. If it fails, answer 400 with a clear error and stop.”</x-tip>
+  <x-step>What to check afterwards</x-step>
+  <ul>
+    <li>Send one bad request. You get <b>400</b> and the backend is <b>not</b> called.</li>
+    <li>The fail path <b>ends</b> with an answer. If it does not, the flow can continue with a bad body.</li>
+  </ul>
+  <x-atwork>The company project does not use Validate. A small script in <code>NI_ValidateGatewayRequest_Seq</code> looks for missing <code>env</code> keys and answers 400 with the full list. Same job, different tool. Your practice API <code>/validation</code> uses the real Validate.</x-atwork>
+  <x-remember>Validate = the guard with a list of rules: pass, or get a 400.</x-remember>
+  <x-quiz>
+    <x-q><x-ask>You need “email is required, age is a number, name has at least 2 letters”. Three If Else steps, or one Validate?</x-ask>
+      One <b>Validate</b>. These are rules about the shape of the body, and one schema holds them all.</x-q>
+    <x-q><x-ask>A bad request returns 400, but the log shows the backend was still called. What do you tell the agent?</x-ask>
+      “The check must run before the call, and the fail path must answer and stop.”</x-q>
+  </x-quiz>
+</x-topic>
+
+<x-topic id="t2" n="4.2" title="If Else: a yes / no question">
+  <x-step>What it is</x-step>
+  <p><b>If Else</b> asks one question about the message. <b>Yes</b> goes one way, <b>no</b> goes the other. After that, both ways join again and the flow continues, unless one of them already answered the caller.
+  In older projects and in the files its name is <b>filter</b>. It is the same thing.</p>
+  <x-analogy>A fork in the road with two signs. After the village, the two roads meet again.</x-analogy>
+  <x-step>When to ask for it</x-step>
+  <ul>
+    <li><b>A business rule</b>: “amount over 1000 needs a review”.</li>
+    <li><b>A guard</b>: “if the token is missing, answer 400 and stop”.</li>
+  </ul>
+  <x-tip title="Say it to your agent">“If the amount is over 1000, mark the order for review. Otherwise approve it. In both cases, continue to the same final answer.”</x-tip>
+  <x-step>What to check afterwards</x-step>
+  <ul>
+    <li>Test <b>both</b> sides, and the exact border (1000).</li>
+    <li>Ask: what happens when the field is <b>missing</b>? Say it in the prompt; do not leave the agent to guess.</li>
+  </ul>
+  <x-atwork>The company uses this about 20 times, mostly as a guard: “is this value empty? then build an error, set 400, respond”. Example: a missing message id or a missing <code>Authorization</code>.</x-atwork>
+  <x-remember>If Else = one question, two roads. In the files it is called filter.</x-remember>
+  <x-quiz>
+    <x-q><x-ask>An agent says “I added a filter”. Did it remove items from a list?</x-ask>
+      No. In WSO2, <b>filter</b> is the If Else step. It chooses a road; it does not clean a list.</x-q>
+    <x-q><x-ask>What is the difference between Validate and If Else?</x-ask>
+      Validate checks the body against <b>many shape rules</b> at once. If Else asks <b>one question</b>, usually a business rule or one guard.</x-q>
+  </x-quiz>
+</x-topic>
+
+<x-topic id="t3" n="4.3" title="Switch: one of many">
+  <x-step>What it is</x-step>
+  <p><b>Switch</b> looks at <b>one value</b> and picks one case from many. It tries the cases in order and runs only the <b>first</b> match. If nothing matches, it runs the <b>default</b> case.</p>
+  <x-analogy>A hotel lift. You press one number and go to one floor. The default is the reception: where you go when your floor does not exist.</x-analogy>
+  <x-step>When to ask for it</x-step>
+  <p>When one value has <b>three or more</b> possible answers: customer level, country, operation type. For two answers, If Else is simpler.</p>
+  <x-tip title="Say it to your agent">“Choose the discount by customer level: gold 20, silver 10. Any other level gets 0.”</x-tip>
+  <x-step>What to check afterwards</x-step>
+  <ul>
+    <li>There is a <b>default</b>, and it does something sensible. Send an unknown value to see it.</li>
+    <li>When a new type is added to the system, somebody also added its case.</li>
+  </ul>
+  <x-atwork>There is one big switch, with 20 cases, in <code>NI_UnwrapAndMapErrors_Seq</code>: one case per NI operation. Add a new NI-direct API and forget its case, and the default answers “Unknown NI response wrapper”. Check this first when an agent adds such an API.</x-atwork>
+  <x-remember>Switch = one value, many cases, first match wins, and always a default.</x-remember>
+  <x-quiz>
+    <x-q><x-ask>The flow must behave differently for AE, SA, EG and KW. Which tool?</x-ask>
+      <b>Switch</b> on the country, with a default for any other country.</x-q>
+    <x-q><x-ask>A new operation always answers “unknown type”, but the backend works. What do you suspect?</x-ask>
+      The new operation has no case, so it falls into the <b>default</b>.</x-q>
+  </x-quiz>
+</x-topic>
+
+<x-topic id="t4" n="4.4" title="Payload: build a new body">
+  <x-step>What it is</x-step>
+  <p><b>Payload</b> builds a <b>new body</b> from a template. You describe the final shape, and it fills in values from the message. The result can be JSON, XML or text.
+  In the files its name is <b>payloadFactory</b>.</p>
+  <x-warn title="The old body is gone">Payload <b>replaces</b> the body. If a later step needs something from the old one, save it first (a variable or property, lesson 3).</x-warn>
+  <x-analogy>You fill in a new form using details from an old letter, then throw the letter away. Need its date later? Write it down first.</x-analogy>
+  <x-step>When to ask for it</x-step>
+  <p>When the new shape is <b>small and clear</b>: a request for a backend, a clean answer, an error message. It is the tool you will meet most often for translation.</p>
+  <x-tip title="Say it to your agent">“The backend wants <code>{"fullName": …, "total": …}</code>. Build that from first name, last name and amount. Keep the order id, because the final answer needs it.”</x-tip>
+  <x-step>What to check afterwards</x-step>
+  <ul>
+    <li>Numbers are still numbers: <code>20</code>, not <code>"20"</code>.</li>
+    <li>Everything needed later was saved <b>before</b> the body was replaced.</li>
+    <li>Try a name with a quote mark inside it. The answer must still be valid JSON.</li>
+  </ul>
+  <x-atwork>About 60 uses. The company wraps the caller's body inside the NI envelope before the call. After that step the original request is gone, so the flow saves what it needs in properties first.</x-atwork>
+  <x-remember>Payload = a new body from a template. The old body is gone, so save first.</x-remember>
+  <x-quiz>
+    <x-q><x-ask>After a Payload step, the final answer shows an empty order id. The caller did send it. What happened?</x-ask>
+      The body was replaced and the id went with it. Tell the agent to <b>save the id before</b> the Payload step.</x-q>
+    <x-q><x-ask>Which tool builds the <code>{"error": "…"}</code> body of a 400 answer?</x-ask>
+      <b>Payload</b>. It is a small, clear, new body.</x-q>
+  </x-quiz>
+</x-topic>
+
+<x-topic id="t5" n="4.5" title="Enrich: change one piece, keep the rest">
+  <x-step>What it is</x-step>
+  <p><b>Enrich</b> takes something from one place and puts it in another. The rest of the message stays as it is. It can add a field, replace one, remove one or rename one (remove and rename are for JSON).
+  It can also <b>save the whole body</b> on the side and <b>bring it back</b> later.</p>
+  <x-analogy>Payload writes a new letter. Enrich puts a stamp on the letter you already have.</x-analogy>
+  <x-step>When to ask for it</x-step>
+  <ul>
+    <li><b>A small change to a big body</b>: “add the branch code and leave the other 40 fields alone”.</li>
+    <li><b>Save and restore</b>: keep the original request, call a service that replaces the body, then bring the original back.</li>
+  </ul>
+  <x-tip title="Say it to your agent">“Keep the body as it is and only add <code>channel: "MOBILE"</code>. Do not rebuild the body.”</x-tip>
+  <x-step>What to check afterwards</x-step>
+  <p>Compare the body before and after. <b>Only</b> the piece you named should be different.</p>
+  <x-atwork>The company project does not use Enrich. It saves pieces in properties and rebuilds the body with Payload. Your practice API <code>/learn-enrich</code> shows save and restore: it saves the users, breaks the body on purpose, then brings the original back.</x-atwork>
+  <x-remember>Payload builds a new body. Enrich edits the one you have.</x-remember>
+  <x-quiz>
+    <x-q><x-ask>The body has 50 fields and you must add one. Payload or Enrich?</x-ask>
+      <b>Enrich</b>. With Payload the agent would have to rewrite all 50 fields and could easily lose one.</x-q>
+    <x-q><x-ask>You must call a token service in the middle of the flow, then continue with the original request. How can Enrich help?</x-ask>
+      Save the original body before the call, because the reply replaces it. Then restore it after the call.</x-q>
+  </x-quiz>
+</x-topic>
+
+<x-topic id="t6" n="4.6" title="Data Mapper and the specialists">
+  <x-step>What it is</x-step>
+  <p><b>Data Mapper</b> is a <b>visual</b> tool: input fields on one side, output fields on the other, and lines between them. It handles lists and small operations such as joining two names. It works with JSON, XML and CSV.</p>
+  <x-analogy>Payload is a form you fill in by hand. Data Mapper is a switchboard: many wires, and you can see where each one goes.</x-analogy>
+  <x-step>When to ask for it</x-step>
+  <p>When the mapping is <b>big</b>: many fields, nested objects, lists. You can review the lines with your eyes.</p>
+  <p>Three more tools are specialists. Know their names and call them only for their own job:</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Tool</th><th>What it does</th><th>Ask for it when</th></tr></thead>
+    <tbody>
+      <tr><td class="k">JSON Transform</td><td>Controls how <b>XML becomes JSON</b>.</td><td>The conversion gives wrong types, or a list with one item stops being a list.</td></tr>
+      <tr><td class="k">XSLT</td><td>Reshapes <b>XML</b> with a stylesheet file.</td><td>The systems speak XML / SOAP, or the company already has the stylesheet.</td></tr>
+      <tr><td class="k">Script</td><td>Runs a little <b>code</b>, such as JavaScript.</td><td>No ready tool fits. It is the last choice: the diagram cannot show what the code does.</td></tr>
+    </tbody>
+  </table></div>
+  <x-warn title="A name that misleads">JSON Transform is <b>not</b> the general tool for JSON to JSON. For that, use Payload, Enrich or Data Mapper.</x-warn>
+  <x-tip title="Say it to your agent">“Use a Data Mapper for this one: 30 fields and a list of items. Give me a table of input field → output field, so I can check it.”</x-tip>
+  <x-step>What to check afterwards</x-step>
+  <ul>
+    <li>Every required output field has a source. Test with an <b>empty list</b> and with <b>one item</b>.</li>
+    <li>If the agent wrote a Script, ask why a ready tool was not enough.</li>
+  </ul>
+  <x-atwork>The company project has no Data Mapper and only 2 scripts. One checks the <code>env</code> keys; the other builds optional parts of a URL. Your practice API <code>/learn-datamapper</code> joins first and last name for a list of users.</x-atwork>
+  <x-remember>Small shape: Payload. One piece: Enrich. Big map: Data Mapper. Script comes last.</x-remember>
+  <x-quiz>
+    <x-q><x-ask>Map a 40-field order with a list of items into another 40-field shape. Which tool?</x-ask>
+      <b>Data Mapper</b>. You can see and review every line.</x-q>
+    <x-q><x-ask>A SOAP service returns one book, and the JSON shows a single text instead of a list. Which specialist?</x-ask>
+      <b>JSON Transform</b>. It controls the XML to JSON conversion and can force a list.</x-q>
+    <x-q><x-ask>An agent wrote 60 lines of Script to rename three fields. Your comment?</x-ask>
+      “Use a ready tool: Enrich to rename, or Payload to build the new shape.” Script is the last choice.</x-q>
+  </x-quiz>
+</x-topic>
+
+<x-topic id="lab" n="🧪" title="Agent lab 4: check an order, then translate it">
+  <x-lab>Direct an agent to build one small API that uses four tools from this lesson. The prompt describes <b>behaviour</b> only. No backend is needed.</x-lab>
+
+  <h3>Before you start: choose the tools yourself</h3>
+  <p>Read the four rules in the prompt. For each one, decide: Validate, If Else, Switch or Payload? Then open the answer.</p>
+  <x-q kind="ref"><x-ask>Which tool for which rule?</x-ask>
+    Rule 1 → <b>Validate</b>. Rule 2 → <b>If Else</b>. Rule 3 → <b>Switch</b>. Rule 4 → <b>Payload</b>.</x-q>
+
+  <h3>Step 1: give this prompt to your agent</h3>
+  <x-prompt>In the WSO2 MI project QuiskStartWso2, create a new API: POST /learn-order
+
+It receives: {"first":"Sara","last":"Ali","level":"gold","amount":1500}
+
+Rules, in this order:
+1. All four fields are required. amount must be a number, the others text.
+   If the body is wrong, answer 400 with {"error":"&lt;what is wrong&gt;"} and stop.
+2. If amount is over 1000, review is true. Otherwise it is false.
+3. discount depends on level: gold 20, silver 10, any other level 0.
+4. Answer 200 with {"customerName":"Sara Ali","discount":20,"review":true}
+   discount is a number and review is a boolean, not text.
+
+Use the built-in WSO2 mediators. Do not use Script.
+Any unexpected error: log it and answer 500 with {"error":"request failed"}.
+Do not change any existing API, sequence or endpoint.
+Build the project. Then tell me which mediator you used for each rule, and why.</x-prompt>
+
+  <h3>Step 2: look at it in the diagram</h3>
+  <p>You should be able to read the four rules from top to bottom: a Validate step with its own fail path, a fork with two roads, a switch with three roads (gold, silver, default), then one Payload and one Respond.</p>
+
+  <h3>Step 3: run it</h3>
+  <p>Run the project from VS Code, then try the good order:</p>
+  <pre>curl -i -X POST http://localhost:8290/learn-order -H 'Content-Type: application/json' \
+  -d '{"first":"Sara","last":"Ali","level":"gold","amount":1500}'</pre>
+  <p>Now change the body and compare:</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Change</th><th>Expected</th><th>What it tests</th></tr></thead>
+    <tbody>
+      <tr><td class="k">nothing</td><td>200, discount 20, review true</td><td>the normal road</td></tr>
+      <tr><td class="k">level <code>silver</code>, amount <code>1000</code></td><td>200, discount 10, review false</td><td>second case + the exact border</td></tr>
+      <tr><td class="k">level <code>bronze</code></td><td>200, discount 0</td><td>the default case</td></tr>
+      <tr><td class="k">remove <code>last</code></td><td>400 with an error</td><td>a required field</td></tr>
+      <tr><td class="k">amount <code>"abc"</code></td><td>400 with an error</td><td>a wrong type</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Step 4: verify</h3>
+  <x-check>
+    <li>All five tests give the expected status and answer.</li>
+    <li><code>discount</code> and <code>review</code> have no quote marks around their values.</li>
+    <li>The agent named one tool per rule, and they match your own choice.</li>
+    <li>There is no Script, and no existing API, sequence or endpoint was changed.</li>
+    <li>The build passed.</li>
+  </x-check>
+
+  <x-q kind="ref"><x-ask>What if something is wrong? (open after you try)</x-ask>
+    <ul>
+      <li><b>Even the good order fails:</b> the rules file (schema) may not be registered in the project. Ask: “Is the new schema listed in <code>resources/artifact.xml</code>, like <code>user.json</code>?”</li>
+      <li><b>A bad order returns 200:</b> the fail path does not stop. Ask for an answer and a stop there.</li>
+      <li><b>Amount 1000 gives review true:</b> the agent used “1000 or more” instead of “over 1000”.</li>
+      <li><b>The name is empty:</b> the body was replaced before the names were read or saved.</li>
+    </ul></x-q>
+</x-topic>
+
+<x-recap next="<b>Next lesson:</b> jobs 3 and 4. Adding headers, and calling the backend: endpoints, timeouts and retries. When you're done here, tell the agent: <i>“I finished lesson 4. Read learning/ROADMAP.md and learning/AGENTS.md and build lesson 5.”</i>">
+  <x-row k="Validate">Is the body correct? Many shape rules in one schema. Fail → 400 and stop.</x-row>
+  <x-row k="If Else (filter)">One yes / no question, two roads.</x-row>
+  <x-row k="Switch">One value, many cases, first match wins, always a default.</x-row>
+  <x-row k="Payload (payloadFactory)">Builds a new body. The old one is gone, so save first.</x-row>
+  <x-row k="Enrich">Changes one piece and keeps the rest. Can save and restore the body.</x-row>
+  <x-row k="Data Mapper">Visual map for many fields and lists.</x-row>
+  <x-row k="Specialists">JSON Transform: XML → JSON. XSLT: reshapes XML. Script: code, the last choice.</x-row>
+</x-recap>
+
+<x-sources>
+  <li>Check: <a href="https://github.com/wso2/docs-mi/blob/main/en/docs/reference/mediators/validate-mediator.md">Validate</a> · <a href="https://github.com/wso2/docs-mi/blob/main/en/docs/reference/mediators/filter-mediator.md">If Else</a> · <a href="https://github.com/wso2/docs-mi/blob/main/en/docs/reference/mediators/switch-mediator.md">Switch</a></li>
+  <li>Translate: <a href="https://github.com/wso2/docs-mi/blob/main/en/docs/reference/mediators/payloadfactory-mediator.md">Payload</a> · <a href="https://github.com/wso2/docs-mi/blob/main/en/docs/reference/mediators/enrich-mediator.md">Enrich</a> · <a href="https://github.com/wso2/docs-mi/blob/main/en/docs/reference/mediators/data-mapper-mediator.md">Data Mapper</a></li>
+  <li>Specialists: <a href="https://github.com/wso2/docs-mi/blob/main/en/docs/reference/mediators/json-transform-mediator.md">JSON Transform</a> · <a href="https://github.com/wso2/docs-mi/blob/main/en/docs/reference/mediators/xslt-mediator.md">XSLT</a> · <a href="https://github.com/wso2/docs-mi/blob/main/en/docs/reference/mediators/script-mediator.md">Script</a></li>
+  <li>Company facts: <a href="../foo-wso2-notes.html#branch">foo-wso2-notes.html · Branching</a> and <a href="../foo-wso2-notes.html#pipe">One request, step by step</a> · Practice project: <code>validation</code>, <code>learnSwich</code>, <code>learn-enrich</code>, <code>learn-datamapper</code> APIs</li>
+</x-sources>
+
+</main>
+</body>
+</html>
