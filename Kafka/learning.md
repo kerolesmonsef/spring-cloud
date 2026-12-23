@@ -16,7 +16,7 @@ The learner does **not** need every internal detail, or how each thing is built.
 
 **Focus on "What to know", not "How to implement".**
 
-## The 7 rules
+## The 8 rules
 
 1. **Concepts first.** Teach what an idea means and what it is used for. Do not teach syntax to memorise.
 2. **What and when.** For every component or feature, say what it does and when we need it.
@@ -25,12 +25,13 @@ The learner does **not** need every internal detail, or how each thing is built.
 5. **One main idea per lesson.** Every topic must serve that idea. Side topics go to their own lesson, or out.
 6. **Explain the important Kafka terms** (topic, partition, producer, consumer, consumer group, offset, …): the role of each one, and when to use it.
 7. **No memorising commands, configuration or code.** Know that the option exists, what it does, and when to ask the AI to use it.
+8. **Show the flow in pictures.** The learner understands faster from a drawing. Every topic that has a flow (who sends what to whom, before / after, what fails) gets a simple SVG diagram: few boxes, arrows, short labels.
 
 ## What this means on a lesson page
 
 | Put in | Leave out |
 |---|---|
-| The problem the concept solves, an analogy, one simple diagram | Step-by-step implementation |
+| The problem the concept solves, an analogy, simple SVG diagrams of the flow | Step-by-step implementation |
 | What it does · when to use it · when not to | Protocol details, file formats, algorithms |
 | What goes wrong, described by its **symptom** | Lists of config values to remember |
 | "Know it exists" table: feature → what it does → when to ask the AI for it | Code in several languages, long CLI commands |
@@ -45,4 +46,5 @@ A config name may appear when it helps the learner recognise it or ask for it. O
 - [ ] Does every new term have: what it is, its role, when to use it?
 - [ ] Could the learner pass the quiz without remembering any syntax?
 - [ ] Is every internal detail on the page really needed to understand the concept?
+- [ ] Can the learner follow every flow from the pictures alone?
 - [ ] Does the learner leave with something to **ask** the agent and something to **check**?

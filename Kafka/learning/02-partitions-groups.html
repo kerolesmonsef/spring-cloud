@@ -26,6 +26,47 @@ The lanes are <b>partitions</b>, the <b>key</b> chooses the lane, and a <b>consu
   <div class="meta"><span>⏱ about 40 minutes</span><span>🧩 5 topics + 1 lab the agent runs</span><span>🧠 nothing to memorise: no commands, no code</span></div>
 </div>
 
+<section class="topic" id="map">
+<h2><span class="num">🗺</span>The whole flow first</h2>
+<p>Look at this picture for one minute before you read. Each topic below explains one part of it.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 330" role="img" aria-label="Full flow: the shop producer puts a key on a record, the key picks a partition, and each group reads all partitions">
+<defs><marker id="l21" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="l21green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-green" x="15" y="120" width="120" height="60" rx="8"/><text class="tx" x="75" y="147" text-anchor="middle">Producer</text><text class="ts" x="75" y="164" text-anchor="middle">Order service</text>
+<rect class="bx-amber" x="175" y="125" width="110" height="50" rx="8"/><text class="tx" x="230" y="147" text-anchor="middle">Key</text><text class="ts" x="230" y="164" text-anchor="middle">order-42</text>
+<rect class="bx" x="330" y="40" width="150" height="230" rx="8"/>
+<text class="tx" x="405" y="62" text-anchor="middle">Topic: orders</text>
+<rect class="bx-blue" x="345" y="78" width="120" height="44" rx="8"/><text class="tx" x="405" y="104.5" text-anchor="middle">Partition 0</text>
+<rect class="bx-blue" x="345" y="138" width="120" height="44" rx="8"/><text class="tx" x="405" y="164.5" text-anchor="middle">Partition 1</text>
+<rect class="bx-blue" x="345" y="198" width="120" height="44" rx="8"/><text class="tx" x="405" y="224.5" text-anchor="middle">Partition 2</text>
+<rect class="bx" x="545" y="20" width="200" height="130" rx="8"/>
+<text class="tx" x="645" y="40" text-anchor="middle">Group: email (3 copies)</text>
+<rect class="bx-amber" x="560" y="50" width="170" height="26" rx="8"/><text class="tx" x="645" y="67.5" text-anchor="middle">Email 1</text>
+<rect class="bx-amber" x="560" y="82" width="170" height="26" rx="8"/><text class="tx" x="645" y="99.5" text-anchor="middle">Email 2</text>
+<rect class="bx-amber" x="560" y="114" width="170" height="26" rx="8"/><text class="tx" x="645" y="131.5" text-anchor="middle">Email 3</text>
+<rect class="bx" x="545" y="190" width="200" height="80" rx="8"/>
+<text class="tx" x="645" y="210" text-anchor="middle">Group: analytics (1 copy)</text>
+<rect class="bx-green" x="560" y="222" width="170" height="34" rx="8"/><text class="tx" x="645" y="243.5" text-anchor="middle">Analytics 1</text>
+<path class="ln" d="M135 150H173" marker-end="url(#l21)"/>
+<path class="ln ln-green" d="M285 150L343 159" marker-end="url(#l21green)"/>
+<path class="ln" d="M465 94L558 63" marker-end="url(#l21)"/>
+<path class="ln" d="M465 154L558 96" marker-end="url(#l21)"/>
+<path class="ln" d="M465 214L558 128" marker-end="url(#l21)"/>
+<path class="ln dash" d="M465 106L558 232" marker-end="url(#l21)"/>
+<path class="ln dash" d="M465 166L558 239" marker-end="url(#l21)"/>
+<path class="ln dash" d="M465 226L558 246" marker-end="url(#l21)"/>
+<circle class="dot" cx="75" cy="105" r="11"/><text class="dn" x="75" y="109.5" text-anchor="middle">1</text>
+<circle class="dot" cx="230" cy="110" r="11"/><text class="dn" x="230" y="114.5" text-anchor="middle">2</text>
+<circle class="dot" cx="320" cy="125" r="11"/><text class="dn" x="320" y="129.5" text-anchor="middle">3</text>
+<circle class="dot" cx="520" cy="28" r="11"/><text class="dn" x="520" y="32.5" text-anchor="middle">4</text>
+<circle class="dot" cx="520" cy="275" r="11"/><text class="dn" x="520" y="279.5" text-anchor="middle">5</text>
+<text class="ts" x="380" y="300" text-anchor="middle">1 send · 2 the key says what stays together · 3 same key, same partition</text>
+<text class="ts" x="380" y="319" text-anchor="middle">4 one team shares the partitions · 5 another team gets its own full copy</text>
+</svg>
+<figcaption>The whole lesson in one picture. Follow the numbers.</figcaption>
+</figure>
+</section>
+
 <section class="topic" id="t1">
 <h2><span class="num">2.1</span>Partitions: more lanes, more work at the same time</h2>
 <span class="step">What it is</span>
@@ -83,21 +124,33 @@ A supermarket with three checkout lanes. The supermarket is the <b>topic</b>, ea
 <span class="step">What it is</span>
 <p>A <b>key</b> is a small label the producer puts on a record, like <code>order-42</code>. Kafka sends records with the <b>same key to the same partition</b>. So they stay in order.</p>
 <figure class="fig">
-<svg viewBox="0 0 760 330" role="img" aria-label="Records with the same key order-42 are routed to partition 1; order-77 records go to partition 2">
-  <defs><marker id="p2a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker></defs>
-  <text class="tx" x="115" y="25" text-anchor="middle">Producer records</text>
-  <rect class="bx" x="20" y="43" width="190" height="48" rx="8"/><text class="tx" x="115" y="63" text-anchor="middle">key: order-42</text><text class="ts" x="115" y="80" text-anchor="middle">OrderCreated</text>
-  <rect class="bx" x="20" y="105" width="190" height="48" rx="8"/><text class="tx" x="115" y="125" text-anchor="middle">key: order-42</text><text class="ts" x="115" y="142" text-anchor="middle">PaymentCaptured</text>
-  <rect class="bx" x="20" y="167" width="190" height="48" rx="8"/><text class="tx" x="115" y="187" text-anchor="middle">key: order-42</text><text class="ts" x="115" y="204" text-anchor="middle">OrderShipped</text>
-  <rect class="bx" x="20" y="245" width="190" height="48" rx="8"/><text class="tx" x="115" y="265" text-anchor="middle">key: order-77</text><text class="ts" x="115" y="282" text-anchor="middle">OrderCreated</text>
-  <rect class="bx-amber" x="275" y="100" width="170" height="125" rx="12"/><text class="tx" x="360" y="139" text-anchor="middle">Partitioner</text><text class="ts" x="360" y="161" text-anchor="middle">same key →</text><text class="ts" x="360" y="181" text-anchor="middle">same partition</text>
-  <path class="ln" d="M210 67L275 126M210 129L275 145M210 191L275 164M210 269L275 198" marker-end="url(#p2a2)"/>
-  <path class="ln" d="M445 150H515V83H555M515 150V177H555M515 177V270H555" marker-end="url(#p2a2)"/>
-  <rect class="bx-blue" x="555" y="48" width="185" height="70" rx="9"/><text class="tx" x="647" y="73" text-anchor="middle">Partition 0</text><text class="ts" x="647" y="94" text-anchor="middle">other keys</text>
-  <rect class="bx-green" x="555" y="143" width="185" height="70" rx="9"/><text class="tx" x="647" y="168" text-anchor="middle">Partition 1</text><text class="ts" x="647" y="190" text-anchor="middle">all order-42 records</text>
-  <rect class="bx-blue" x="555" y="238" width="185" height="70" rx="9"/><text class="tx" x="647" y="263" text-anchor="middle">Partition 2</text><text class="ts" x="647" y="285" text-anchor="middle">order-77 in this example</text>
+<svg viewBox="0 0 760 290" role="img" aria-label="Records with key order-42 all go to partition 1, order-77 goes to partition 2, order-13 goes to partition 0">
+<defs><marker id="l22amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-amber" d="M0 0L10 5L0 10z"/></marker><marker id="l22blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-blue" d="M0 0L10 5L0 10z"/></marker><marker id="l22green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker></defs>
+<text class="tx" x="110" y="20" text-anchor="middle">Records, in the order sent</text>
+<text class="tx" x="630" y="20" text-anchor="middle">Partitions</text>
+<rect class="bx-green" x="20" y="35" width="180" height="38" rx="8"/><text class="tx" x="110" y="58.5" text-anchor="middle">order-42 · created</text>
+<rect class="bx-amber" x="20" y="83" width="180" height="38" rx="8"/><text class="tx" x="110" y="106.5" text-anchor="middle">order-77 · created</text>
+<rect class="bx-green" x="20" y="131" width="180" height="38" rx="8"/><text class="tx" x="110" y="154.5" text-anchor="middle">order-42 · paid</text>
+<rect class="bx-blue" x="20" y="179" width="180" height="38" rx="8"/><text class="tx" x="110" y="202.5" text-anchor="middle">order-13 · created</text>
+<rect class="bx-green" x="20" y="227" width="180" height="38" rx="8"/><text class="tx" x="110" y="250.5" text-anchor="middle">order-42 · shipped</text>
+<rect class="bx" x="520" y="35" width="225" height="62" rx="8"/>
+<text class="ts" x="530" y="52" text-anchor="start">Partition 0</text>
+<rect class="bx-blue" x="530" y="59" width="65" height="30" rx="8"/><text class="tx" x="562.5" y="78.5" text-anchor="middle">13</text>
+<rect class="bx" x="520" y="115" width="225" height="62" rx="8"/>
+<text class="ts" x="530" y="132" text-anchor="start">Partition 1</text>
+<rect class="bx-green" x="530" y="139" width="65" height="30" rx="8"/><text class="tx" x="562.5" y="158.5" text-anchor="middle">created</text>
+<rect class="bx-green" x="600" y="139" width="65" height="30" rx="8"/><text class="tx" x="632.5" y="158.5" text-anchor="middle">paid</text>
+<rect class="bx-green" x="670" y="139" width="65" height="30" rx="8"/><text class="tx" x="702.5" y="158.5" text-anchor="middle">shipped</text>
+<rect class="bx" x="520" y="195" width="225" height="62" rx="8"/>
+<text class="ts" x="530" y="212" text-anchor="start">Partition 2</text>
+<rect class="bx-amber" x="530" y="219" width="65" height="30" rx="8"/><text class="tx" x="562.5" y="238.5" text-anchor="middle">77</text>
+<path class="ln ln-green" d="M200 54C340 54 380 140 518 140" marker-end="url(#l22green)"/>
+<path class="ln ln-green" d="M200 150H518" marker-end="url(#l22green)"/>
+<path class="ln ln-green" d="M200 246C340 246 380 160 518 160" marker-end="url(#l22green)"/>
+<path class="ln ln-amber" d="M200 102C330 102 380 226 518 226" marker-end="url(#l22amber)"/>
+<path class="ln ln-blue" d="M200 198C330 198 380 66 518 66" marker-end="url(#l22blue)"/>
 </svg>
-<figcaption>Illustrative mapping only: Kafka picks the partition number, you only pick the key.</figcaption>
+<figcaption>Same colour = same key = same partition. Kafka picks the partition number, you only pick the key.</figcaption>
 </figure>
 <div class="analogy"><span class="box-t">Analogy</span>
 The key is the name written on a folder. All papers for the same folder go to the same shelf. Different folders can sit on different shelves, so several people can work at once.</div>
@@ -131,20 +184,30 @@ Never say only “send it to Kafka”. Say: <i>“Events of the same <b>order</b
 <span class="step">What it is</span>
 <p>A <b>consumer group</b> is a team name. Consumers with the same name <b>share</b> the partitions. Consumers with different names do not affect each other: <b>each group gets every record</b>.</p>
 <figure class="fig">
-<svg viewBox="0 0 760 300" role="img" aria-label="Two consumers in one group share work, while a separate analytics group independently reads every partition">
-  <rect class="bx-amber" x="285" y="12" width="190" height="42" rx="8"/><text class="tx" x="380" y="38" text-anchor="middle">Topic: orders</text>
-  <path class="ln" d="M380 54V80M140 80H620M140 80V102M380 80V102M620 80V102"/>
-  <rect class="bx-blue" x="35" y="102" width="210" height="42" rx="7"/><text class="tx" x="140" y="128" text-anchor="middle">Partition 0</text>
-  <rect class="bx-blue" x="275" y="102" width="210" height="42" rx="7"/><text class="tx" x="380" y="128" text-anchor="middle">Partition 1</text>
-  <rect class="bx-blue" x="515" y="102" width="210" height="42" rx="7"/><text class="tx" x="620" y="128" text-anchor="middle">Partition 2</text>
-  <path class="ln" d="M140 144V171H190V191M380 144V171H190M620 144V171H570V191M380 171H570"/>
-  <rect class="bx-green" x="55" y="191" width="270" height="43" rx="8"/><text class="tx" x="190" y="217" text-anchor="middle">Group: email-service</text>
-  <rect class="bx-amber" x="435" y="191" width="270" height="43" rx="8"/><text class="tx" x="570" y="217" text-anchor="middle">Group: analytics</text>
-  <text class="ts" x="190" y="254" text-anchor="middle">partitions split between its members</text>
-  <text class="ts" x="570" y="254" text-anchor="middle">reads every record independently</text>
-  <text class="tx" x="380" y="286" text-anchor="middle">Different group name = its own full copy</text>
+<svg viewBox="0 0 760 345" role="img" aria-label="Email group has three consumers with one partition each. Analytics group has one consumer that reads all three partitions">
+<defs><marker id="l23amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-amber" d="M0 0L10 5L0 10z"/></marker><marker id="l23green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker></defs>
+<text class="ts" x="490" y="140" text-anchor="middle">Topic: orders, 3 partitions</text>
+<rect class="bx-blue" x="60" y="185" width="190" height="38" rx="8"/><text class="tx" x="155" y="208.5" text-anchor="middle">Partition 0</text>
+<rect class="bx-blue" x="285" y="185" width="190" height="38" rx="8"/><text class="tx" x="380" y="208.5" text-anchor="middle">Partition 1</text>
+<rect class="bx-blue" x="510" y="185" width="190" height="38" rx="8"/><text class="tx" x="605" y="208.5" text-anchor="middle">Partition 2</text>
+<rect class="bx" x="40" y="10" width="680" height="85" rx="8"/>
+<text class="tx" x="380" y="31" text-anchor="middle">Group: email · 3 copies share the work</text>
+<rect class="bx-amber" x="60" y="45" width="190" height="38" rx="8"/><text class="tx" x="155" y="68.5" text-anchor="middle">Email 1</text>
+<rect class="bx-amber" x="285" y="45" width="190" height="38" rx="8"/><text class="tx" x="380" y="68.5" text-anchor="middle">Email 2</text>
+<rect class="bx-amber" x="510" y="45" width="190" height="38" rx="8"/><text class="tx" x="605" y="68.5" text-anchor="middle">Email 3</text>
+<path class="ln ln-amber" d="M155 185V85" marker-end="url(#l23amber)"/>
+<path class="ln ln-amber" d="M380 185V85" marker-end="url(#l23amber)"/>
+<path class="ln ln-amber" d="M605 185V85" marker-end="url(#l23amber)"/>
+<rect class="bx" x="40" y="262" width="680" height="75" rx="8"/>
+<text class="tx" x="120" y="304" text-anchor="middle">Group: analytics</text>
+<rect class="bx-green" x="285" y="282" width="190" height="38" rx="8"/><text class="tx" x="380" y="305.5" text-anchor="middle">Analytics 1</text>
+<text class="ts" x="600" y="297" text-anchor="middle">1 copy: it reads</text>
+<text class="ts" x="600" y="313" text-anchor="middle">all three partitions</text>
+<path class="ln ln-green" d="M155 223L300 280" marker-end="url(#l23green)"/>
+<path class="ln ln-green" d="M380 223V280" marker-end="url(#l23green)"/>
+<path class="ln ln-green" d="M605 223L460 280" marker-end="url(#l23green)"/>
 </svg>
-<figcaption>Within a group: share the work. Across groups: each group receives the full stream independently.</figcaption>
+<figcaption>Inside a group, consumers share. Each group gets everything.</figcaption>
 </figure>
 <div class="analogy"><span class="box-t">Analogy</span>
 A newspaper is delivered to two offices. Each office gets its own copy (two groups). Inside one office, the staff divide the pages between them (one group, many consumers).</div>
@@ -157,6 +220,26 @@ A newspaper is delivered to two offices. Each office gets its own copy (two grou
 </tbody>
 </table></div>
 <p>Kafka remembers a separate position (<b>offset</b>) for each group in each partition. So if Email is slow or stopped, Analytics continues. When Email comes back, it continues from its own place.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 185" role="img" aria-label="One partition with records 0 to 7. Email has read up to 2, analytics up to 6">
+<defs><marker id="l24amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-amber" d="M0 0L10 5L0 10z"/></marker><marker id="l24green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker></defs>
+<text class="tx" x="60" y="94" text-anchor="middle">Partition 0</text>
+<rect class="bx-blue" x="125" y="70" width="60" height="38" rx="8"/><text class="tx" x="155" y="93.5" text-anchor="middle">0</text>
+<rect class="bx-blue" x="193" y="70" width="60" height="38" rx="8"/><text class="tx" x="223" y="93.5" text-anchor="middle">1</text>
+<rect class="bx-blue" x="261" y="70" width="60" height="38" rx="8"/><text class="tx" x="291" y="93.5" text-anchor="middle">2</text>
+<rect class="bx-blue" x="329" y="70" width="60" height="38" rx="8"/><text class="tx" x="359" y="93.5" text-anchor="middle">3</text>
+<rect class="bx-blue" x="397" y="70" width="60" height="38" rx="8"/><text class="tx" x="427" y="93.5" text-anchor="middle">4</text>
+<rect class="bx-blue" x="465" y="70" width="60" height="38" rx="8"/><text class="tx" x="495" y="93.5" text-anchor="middle">5</text>
+<rect class="bx-blue" x="533" y="70" width="60" height="38" rx="8"/><text class="tx" x="563" y="93.5" text-anchor="middle">6</text>
+<rect class="bx-blue" x="601" y="70" width="60" height="38" rx="8"/><text class="tx" x="631" y="93.5" text-anchor="middle">7</text>
+<text class="ts" x="705" y="94" text-anchor="middle">new →</text>
+<path class="ln ln-amber" d="M291 40V68" marker-end="url(#l24amber)"/>
+<text class="tx" x="291" y="30" text-anchor="middle">Email is slow: it reads 2 now</text>
+<path class="ln ln-green" d="M563 138V110" marker-end="url(#l24green)"/>
+<text class="tx" x="563" y="157" text-anchor="middle">Analytics is ahead: it reads 6 now</text>
+</svg>
+<figcaption>One partition, two bookmarks. Each group moves only its own bookmark.</figcaption>
+</figure>
 <div class="warn"><span class="box-t">What goes wrong</span>
 <ul>
   <li><b>Two different services use the same group name.</b> Symptom: each service “loses” part of the events. Nothing is lost. The other service got them.</li>
@@ -197,6 +280,35 @@ Tell it who the teams are: <i>“Email and Analytics are two services. Both need
 <p>An idle consumer is not always a waste. It is a spare: if another one dies, it takes over.</p>
 <span class="step">Rebalance: Kafka deals the lanes again</span>
 <p>When a consumer joins, leaves or crashes, Kafka divides the partitions again between the members. This is a <b>rebalance</b>. You do not start it. Kafka does it. You only need to know that it exists, for two reasons: work can pause for a short time, and a few records can be handled <b>twice</b>. Lesson 4 explains what to do about that.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 300" role="img" aria-label="Before: three consumers own one partition each and one is idle. After consumer 2 crashes, the idle consumer 4 owns partition 1">
+<defs><marker id="l25" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="l25amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-amber" d="M0 0L10 5L0 10z"/></marker><marker id="l25green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker></defs>
+<text class="tx" x="170" y="22" text-anchor="middle">Before</text>
+<text class="tx" x="590" y="22" text-anchor="middle">After consumer 2 crashes</text>
+<rect class="bx-blue" x="10" y="40" width="120" height="44" rx="8"/><text class="tx" x="70" y="66.5" text-anchor="middle">Partition 0</text>
+<rect class="bx-blue" x="10" y="102" width="120" height="44" rx="8"/><text class="tx" x="70" y="128.5" text-anchor="middle">Partition 1</text>
+<rect class="bx-blue" x="10" y="164" width="120" height="44" rx="8"/><text class="tx" x="70" y="190.5" text-anchor="middle">Partition 2</text>
+<rect class="bx-green" x="200" y="40" width="140" height="44" rx="8"/><text class="tx" x="270" y="66.5" text-anchor="middle">Consumer 1</text>
+<rect class="bx-green" x="200" y="102" width="140" height="44" rx="8"/><text class="tx" x="270" y="128.5" text-anchor="middle">Consumer 2</text>
+<rect class="bx-green" x="200" y="164" width="140" height="44" rx="8"/><text class="tx" x="270" y="190.5" text-anchor="middle">Consumer 3</text>
+<rect class="bx" x="200" y="240" width="140" height="44" rx="8"/><text class="tx" x="270" y="259" text-anchor="middle">Consumer 4</text><text class="ts" x="270" y="276" text-anchor="middle">idle, a spare</text>
+<path class="ln ln-green" d="M130 62H198" marker-end="url(#l25green)"/>
+<path class="ln ln-green" d="M130 124H198" marker-end="url(#l25green)"/>
+<path class="ln ln-green" d="M130 186H198" marker-end="url(#l25green)"/>
+<path class="ln" d="M355 150H405" marker-end="url(#l25)"/>
+<rect class="bx-blue" x="420" y="40" width="120" height="44" rx="8"/><text class="tx" x="480" y="66.5" text-anchor="middle">Partition 0</text>
+<rect class="bx-blue" x="420" y="102" width="120" height="44" rx="8"/><text class="tx" x="480" y="128.5" text-anchor="middle">Partition 1</text>
+<rect class="bx-blue" x="420" y="164" width="120" height="44" rx="8"/><text class="tx" x="480" y="190.5" text-anchor="middle">Partition 2</text>
+<rect class="bx-green" x="610" y="40" width="140" height="44" rx="8"/><text class="tx" x="680" y="66.5" text-anchor="middle">Consumer 1</text>
+<rect class="bx-rose" x="610" y="102" width="140" height="44" rx="8"/><text class="tx" x="680" y="121" text-anchor="middle">Consumer 2</text><text class="ts" x="680" y="138" text-anchor="middle">crashed ✕</text>
+<rect class="bx-green" x="610" y="164" width="140" height="44" rx="8"/><text class="tx" x="680" y="190.5" text-anchor="middle">Consumer 3</text>
+<rect class="bx-amber" x="610" y="240" width="140" height="44" rx="8"/><text class="tx" x="680" y="259" text-anchor="middle">Consumer 4</text><text class="ts" x="680" y="276" text-anchor="middle">now it works</text>
+<path class="ln ln-green" d="M540 62H608" marker-end="url(#l25green)"/>
+<path class="ln ln-green" d="M540 186H608" marker-end="url(#l25green)"/>
+<path class="ln ln-amber" d="M540 130C590 150 570 262 608 262" marker-end="url(#l25amber)"/>
+</svg>
+<figcaption>A rebalance. Consumer 2 crashes, and Kafka gives its partition to the spare.</figcaption>
+</figure>
 <div class="warn"><span class="box-t">What goes wrong</span>
 <b>“We added consumers, but it is not faster.”</b> First question: how many partitions does the topic have? If it has 3, consumer number 4 cannot help.</div>
 <div class="agent"><span class="box-t">Directing the agent</span>
@@ -241,6 +353,36 @@ If an agent says “add more consumers”, ask: <i>“How many partitions does t
 </ul>
 <div class="warn"><span class="box-t">The trap: changing the count later</span>
 You can add partitions, but you <b>cannot remove</b> them. And after you add, <b>the same key can go to a different partition</b>. Old records stay in the old lane and new ones go to another lane, so the order for that key can break. We tested it: we went from 3 to 4 partitions with 9 orders, and <b>6 of the 9 orders moved</b>.</div>
+<figure class="fig">
+<svg viewBox="0 0 760 250" role="img" aria-label="With 3 partitions order-42 goes to partition 1. After adding partition 3, new order-42 records go to partition 3, so created and paid are in one lane and shipped is in another">
+<defs><marker id="l26" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker></defs>
+<text class="tx" x="185" y="22" text-anchor="middle">3 partitions</text>
+<text class="tx" x="575" y="22" text-anchor="middle">4 partitions</text>
+<rect class="bx" x="15" y="38" width="345" height="40" rx="8"/>
+<rect class="bx" x="15" y="88" width="345" height="40" rx="8"/>
+<rect class="bx" x="15" y="138" width="345" height="40" rx="8"/>
+<text class="tx" x="25" y="63" text-anchor="start">P0</text>
+<text class="tx" x="25" y="113" text-anchor="start">P1</text>
+<text class="tx" x="25" y="163" text-anchor="start">P2</text>
+<rect class="bx-green" x="60" y="93" width="130" height="30" rx="8"/><text class="tx" x="125" y="112.5" text-anchor="middle">order-42 created</text>
+<rect class="bx-green" x="200" y="93" width="130" height="30" rx="8"/><text class="tx" x="265" y="112.5" text-anchor="middle">order-42 paid</text>
+<path class="ln" d="M368 108H396" marker-end="url(#l26)"/>
+<rect class="bx" x="405" y="38" width="345" height="40" rx="8"/>
+<rect class="bx" x="405" y="88" width="345" height="40" rx="8"/>
+<rect class="bx" x="405" y="138" width="345" height="40" rx="8"/>
+<rect class="bx" x="405" y="188" width="345" height="40" rx="8"/>
+<text class="tx" x="415" y="63" text-anchor="start">P0</text>
+<text class="tx" x="415" y="113" text-anchor="start">P1</text>
+<text class="tx" x="415" y="163" text-anchor="start">P2</text>
+<text class="tx" x="415" y="213" text-anchor="start">P3</text>
+<rect class="bx-green" x="450" y="93" width="130" height="30" rx="8"/><text class="tx" x="515" y="112.5" text-anchor="middle">order-42 created</text>
+<rect class="bx-green" x="590" y="93" width="130" height="30" rx="8"/><text class="tx" x="655" y="112.5" text-anchor="middle">order-42 paid</text>
+<rect class="bx-rose" x="450" y="193" width="140" height="30" rx="8"/><text class="tx" x="520" y="212.5" text-anchor="middle">order-42 shipped</text>
+<text class="ts" x="610" y="212" text-anchor="start">← the new lane</text>
+<text class="ts" x="185" y="212" text-anchor="middle">All of order-42 in one lane</text>
+</svg>
+<figcaption>After you add a partition, the same order can be split over two lanes. Nobody promises the order between them.</figcaption>
+</figure>
 <span class="step">Which setup do I pick?</span>
 <div class="tablewrap"><table>
 <thead><tr><th>Question</th><th>Setup</th></tr></thead>

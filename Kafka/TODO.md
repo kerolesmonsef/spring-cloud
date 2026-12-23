@@ -38,8 +38,8 @@ docker exec -it kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhos
 
 ### Part 1 · Core
 - [ ] **Lesson 1 — Why Kafka: the log** (`01-why-kafka.html`) — problem · append-only log · four parts in 4 languages · retention · events vs commands · see/read/direct · Lab: dump the `.log` file + Spring agent lab
-- [ ] **Lesson 2 — Partitions, keys & groups** (`02-partitions-groups.html`) — partitions · the key · groups · how many consumers can work · choosing key + partition count · Lab: predict, the agent runs it · Practice: write the prompt
-- [ ] **Lesson 3 — The producer** — pipeline · batching · acks · retries · idempotence · send result
+- [x] **Lesson 2 — Partitions, keys & groups** (`02-partitions-groups.html`) — partitions · the key · groups · how many consumers can work · choosing key + partition count · Lab: predict, the agent runs it · Practice: write the prompt
+- [ ] **Lesson 3 — The producer** (`03-producer.html`) — journey of a record · acks · retries without duplicates · when it still fails · speed with batches · Lab: crash the broker, count the records · Practice: write the prompt
 - [ ] **Lesson 4 — The consumer** — poll loop · commits · at-least-once · `auto.offset.reset` · lag · KIP-848 · static membership
 - [ ] **Lesson 5 — Replication & the cluster** — leader / ISR · `min.insync.replicas` · high watermark · ELR · KRaft · data-loss scenario (3-broker lab)
 - [ ] **Lesson 6 — Storage** — segments · sparse index · retention · compaction + tombstones · zero-copy · tiered storage

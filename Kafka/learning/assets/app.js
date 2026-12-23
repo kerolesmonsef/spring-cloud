@@ -5,7 +5,7 @@ const PAGES = [
   { file: 'index.html',                n: '',   title: 'Start here',                   ready: true },
   { file: '01-why-kafka.html',         n: '1',  title: 'Why Kafka: the log',           ready: true },
   { file: '02-partitions-groups.html', n: '2',  title: 'Partitions, keys & groups',    ready: true },
-  { file: '03-producer.html',          n: '3',  title: 'The producer',                 ready: false },
+  { file: '03-producer.html',          n: '3',  title: 'The producer',                 ready: true },
   { file: '04-consumer.html',          n: '4',  title: 'The consumer',                 ready: false },
   { file: '05-replication.html',       n: '5',  title: 'Replication & the cluster',    ready: false },
   { file: '06-storage.html',           n: '6',  title: 'Storage inside a partition',   ready: false },
