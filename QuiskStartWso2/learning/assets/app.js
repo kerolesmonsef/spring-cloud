@@ -21,7 +21,7 @@ const PAGES = [
     desc: 'API, resource, sequence, mediator, endpoint, CAR. The six words that make up every project.' },
   { file: '03-message-memory.html',  n: '3',  title: 'The message & its memory',    ready: true,
     desc: 'Payload, headers, property vs variable, old vs new expressions, log, respond vs drop. Review A.' },
-  { file: '04-check-translate.html', n: '4',  title: 'Jobs 1–2: Check & Translate', ready: false, kicker: 'Lesson 4 · Jobs 1–2', card: 'Check & translate the request',
+  { file: '04-check-translate.html', n: '4',  title: 'Jobs 1–2: Check & Translate', ready: true, kicker: 'Lesson 4 · Jobs 1–2', card: 'Check & translate the request',
     desc: 'Validate, If Else, Switch, Payload, Enrich, Data Mapper and friends.' },
   { file: '05-headers-call.html',    n: '5',  title: 'Jobs 3–4: Headers & Call',    ready: false, kicker: 'Lesson 5 · Jobs 3–4', card: 'Headers & the call',
     desc: 'Header mediator, transport properties, Call vs Send, endpoints, timeouts, the HTTP connector.' },

@@ -30,6 +30,7 @@ well enough to read a flow, follow it at any company, direct an agent (Claude Co
 | Q13 | (a) API Manager **is** in front of MI at work — confirmed by Keroles. (b) Logs viewed in Grafana + Loki — **Keroles believes so ("I think")**, treat as unconfirmed. (c) Keroles touches AM/SDK directly. (d) Company MI version 4.5.0 comes from the repo; Keroles said "yes". |
 | Q14 | Verify features and click-paths against the official docs and cite sources. |
 | Q15 | Build **incrementally**: one page, then wait for Keroles to say "done" before the next. |
+| Q16 | (2026-12-23) **What, not how.** Teach that a thing exists, what it does and when to ask for it; no syntax, no internals. Full rule: `AGENTS.md` §0. It tightens Q6–Q8: XML snippets are now the exception, and lab prompts describe behaviour. |
 
 ## 3. Page template (every lesson page follows this)
 
@@ -39,10 +40,10 @@ Never copy-paste markup between pages. The content order of a lesson stays:
 
 - Top: `<x-eyebrow>`, h1, one-paragraph lede, `<x-goals>` with time estimate.
 - 5–6 **topics** (`<x-topic id="tN">`). Each topic:
-  1. **Idea + analogy** (plain words, `<x-analogy>`).
-  2. **What WSO2 gives you** (the feature, what it saves you).
+  1. **What it is + analogy** (plain words, `<x-analogy>`).
+  2. **When to ask for it** and **what to check afterwards**.
   3. **At work** box (`<x-atwork>`) — how `ni-vcn-wso2-integration` does it. Mark inferences "(my reading)".
-  4. Optional **recognize-only** snippet (`<x-snip>`).
+  4. **Say it to your agent** (`<x-tip title="Say it to your agent">`) — one plain-language request. A `<x-snip>` only as an exception (Q16).
   5. **Memory sentence** (`<x-remember>`).
   6. **Quiz** (2–3 questions, `<x-quiz>`).
   7. "I understood this topic" checkbox — generated, key `pNN-tM`.
@@ -61,8 +62,8 @@ Legend: ✅ built · ⏳ next · ⬜ planned
 | 1 | `01-big-picture.html` | 0 orientation, 1 big picture | integration problem · WSO2 family (MI / APIM / IS) · the road of a request · the six jobs · what WSO2 saves you · how you work (VS Code + agent) | ✅ |
 | 2 | `02-building-blocks.html` | 2 building blocks | project folders · API + resource · sequence (in / fault, named) · mediator (catalog by category) · endpoint · CAR + runtime | ✅ |
 | 3 | `03-message-memory.html` | 3 memory / properties / expressions | message context (payload / headers / properties) · property vs variable + scopes · legacy vs `${}` expressions · log to peek · respond / drop · **Review checkpoint A** (pages 1–3) | ✅ |
-| 4 | `04-check-translate.html` | 4 Job 1 Check, 5 Job 2 Translate request | validate · If Else (filter) · switch · payload (payloadFactory) · enrich · data mapper / JSON transform / XSLT / script | ⏳ |
-| 5 | `05-headers-call.html` | 6 Job 3 Headers, 7 Job 4 Call | header mediator · transport / HTTP properties · call vs send vs callout · endpoint types + timeout / retry / suspend · HTTP connector (4.4+) · respond | ⬜ |
+| 4 | `04-check-translate.html` | 4 Job 1 Check, 5 Job 2 Translate request | validate · If Else (filter) · switch · payload (payloadFactory) · enrich · data mapper / JSON transform / XSLT / script | ✅ |
+| 5 | `05-headers-call.html` | 6 Job 3 Headers, 7 Job 4 Call | header mediator · transport / HTTP properties · call vs send vs callout · endpoint types + timeout / retry / suspend · HTTP connector (4.4+) · respond | ⏳ |
 | 6 | `06-answer-log.html` | 8 Job 5 Translate answer, 9 Job 6 Log | read the backend answer · map status codes · log mediator (levels / categories) · correlation id · masking · where logs go (Grafana/Loki unconfirmed) · **Review checkpoint B** (the six jobs) | ⬜ |
 | 7 | `07-errors-auth.html` | 10 Errors, 11 Auth | fault sequence · ERROR_CODE / ERROR_MESSAGE · throwError (4.4+) · 400 vs 500 design · tokens to backends · OAuth mediator / JWT handler (4.6) | ⬜ |
 | 8 | `08-config-reuse.html` | 12 Config, 13 Reuse | deployment.toml + env vars · local entries / registry / config files · named sequences · templates (sequence / endpoint) + call template · connectors · versioned artifacts (4.5) | ⬜ |
@@ -103,6 +104,14 @@ Legend: ✅ built · ⏳ next · ⬜ planned
   - Synapse Expression access prefixes: `payload`/`$`, `vars`, `headers`, `props`/`properties` (`synapse` or `axis2`), `params` (`queryParams`, `pathParams`, `functionParams`), `configs`. Legacy uses `$trp:` for transport headers and `json-eval($.x)` for JSON (`synapse-expressions-syntax.md`, `expressions.md`).
   - Log mediator: categories INFO/TRACE/DEBUG/WARN/ERROR/FATAL; `logMessageID` default false; `logFullPayload` default false; custom `<property>` fields and `<message>` template (`log-mediator.md`). Respond stops and sends current message; Drop stops and drops (docs example says HTTP 202 Accepted); steps after either are ignored (`respond-mediator.md`, `drop-mediator.md`).
   - Company project counts (37 APIs + 15 sequences): property tags `default` 275, `axis2` 66, `transport` 32, no-scope 65; top names `HTTP_SC`, `ni.envProfile`, `msgType`, `msgFunction`, `CORRELATION_ID`; **no `<variable>` and no `${…}` expressions**; **no `<drop/>`**; 12 `level="custom"` INFO logs (e.g. `NI_InboundLog_Seq`, `NI_ValidateGatewayRequest_Seq`). Practice project uses `${…}` and `<property>`/`<variable>` in `learn-property.xml`, `learn-enrich.xml`, `foreach.xml`, `mbank-auth.xml`.
+- Check & translate facts (checked 2026-12-23, docs-mi `main` `reference/mediators/`):
+  - Validate: XML or JSON against a schema; with no source set, JSON is checked as the whole body; the steps in its on-fail part run when validation fails (`validate-mediator.md`).
+  - If Else = `filter`, true / false branches (`filter-mediator.md`). Switch: cases are regex patterns tried in order, only the first match runs, otherwise the default (`switch-mediator.md`).
+  - Payload (= `payloadFactory`) transforms or **replaces** the content; JSON, XML or text; `default` or FreeMarker template, FreeMarker can loop over lists (`payloadfactory-mediator.md`).
+  - Enrich: takes from custom / envelope / body / property / inline; actions replace, child, sibling, and (JSON only) remove; can rename a JSON key (`enrich-mediator.md`).
+  - Data Mapper: graphical mapping in VS Code, XML / JSON / CSV, mapping stored as TypeScript, runtime files generated at build (`data-mapper-mediator.md`).
+  - JSON Transform controls **XML → JSON** conversion, optionally fixed by a JSON schema (`json-transform-mediator.md`). XSLT applies a stylesheet to XML (`xslt-mediator.md`). Script runs JavaScript, Groovy or Ruby (`script-mediator.md`).
+  - A schema file must also be registered in `resources/artifact.xml` (practice project: `user.json`).
 
 ## 6. Unverified — do NOT state as fact on a page
 
