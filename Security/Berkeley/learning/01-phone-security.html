@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1 · Phone security</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js"></script>
+</head>
+<body>
+<main>
+
+<p class="eyebrow">Lesson 1 · Berkeley CS 161, lecture 27</p>
+<h1>Phone security: safe even when someone gets in</h1>
+<p class="lede">This lesson has <b>one main idea</b>: do not build security on “nobody will get in”. Someone will: a thief, a hacker, a government, even an employee of the company.
+Good security means <b>your data is still safe when that happens</b>. We follow this idea through one real product, the iPhone.</p>
+
+<div class="goals">
+  <span class="box-t" style="color:var(--blue)">By the end of this lesson you can</span>
+  <ul>
+    <li>Say why a secret algorithm, a “back door for the good guys” and a trusted company are weak protection.</li>
+    <li>Follow the keys: who has the key to my phone, my backup and my messages?</li>
+    <li>Explain how phones limit the damage of a bad app or a bug.</li>
+    <li>Ask the right security questions about a system that an agent designs for you.</li>
+  </ul>
+  <div class="meta"><span>⏱ about 75 minutes (the video is 2 h 38 min)</span><span>🧩 7 topics + 1 lab the agent runs</span><span>🧠 nothing to memorise</span></div>
+</div>
+<div class="tip"><span class="box-t">Good to know before you start</span>
+This is the <b>last</b> lecture of the course, not the first. The professor chose it as a light tour of real security, and said it is not on the exam. It is a nice first taste, but it uses words from the earlier lectures. The next section gives you those words. Lesson 2 goes back to lecture 1.</div>
+<section class="topic" id="words">
+<h2><span class="num">🔤</span>Words you need first</h2>
+<p>Read this once. Come back when a word is not clear.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 250" role="img" aria-label="One key locks and unlocks. With a key pair, everybody can lock with the public key and only the owner can unlock with the private key">
+<defs><marker id="f1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="f1blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-blue" d="M0 0L10 5L0 10z"/></marker><marker id="f1green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker><marker id="f1rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<text class="tx" x="15" y="24" text-anchor="start">One shared key (symmetric)</text>
+<rect class="bx" x="15" y="40" width="130" height="50" rx="8"/>
+<text class="tx" x="80.0" y="69.5" text-anchor="middle">Message</text>
+<rect class="bx-amber" x="290" y="40" width="150" height="50" rx="8"/>
+<text class="tx" x="365.0" y="69.5" text-anchor="middle">Locked box</text>
+<rect class="bx" x="600" y="40" width="145" height="50" rx="8"/>
+<text class="tx" x="672.5" y="69.5" text-anchor="middle">Message</text>
+<path class="ln ln-green" d="M145 65H288" marker-end="url(#f1green)"/>
+<text class="ts" x="216" y="56" text-anchor="middle">lock with key K</text>
+<path class="ln ln-green" d="M440 65H598" marker-end="url(#f1green)"/>
+<text class="ts" x="519" y="56" text-anchor="middle">unlock with key K</text>
+<path class="ln" d="M0 118H760"/>
+<text class="tx" x="15" y="146" text-anchor="start">A key pair (public-key)</text>
+<rect class="bx" x="15" y="164" width="130" height="50" rx="8"/>
+<text class="tx" x="80.0" y="193.5" text-anchor="middle">Message</text>
+<rect class="bx-amber" x="290" y="164" width="150" height="50" rx="8"/>
+<text class="tx" x="365.0" y="193.5" text-anchor="middle">Locked box</text>
+<rect class="bx" x="600" y="164" width="145" height="50" rx="8"/>
+<text class="tx" x="672.5" y="193.5" text-anchor="middle">Message</text>
+<path class="ln ln-blue" d="M145 189H288" marker-end="url(#f1blue)"/>
+<text class="ts" x="216" y="180" text-anchor="middle">lock: public key</text>
+<path class="ln ln-rose" d="M440 189H598" marker-end="url(#f1rose)"/>
+<text class="ts" x="519" y="180" text-anchor="middle">unlock: private key</text>
+<text class="ts" x="216" y="234" text-anchor="middle">everybody may have it</text>
+<text class="ts" x="519" y="234" text-anchor="middle">only the owner has it</text>
+</svg>
+<figcaption>Encryption = locking data. The lock can be known by everybody. Only the <b>key</b> must be secret.</figcaption>
+</figure>
+<div class="tablewrap"><table>
+<thead><tr><th>Word</th><th>What it means</th><th>Why it matters here</th></tr></thead>
+<tbody>
+<tr><td class="k">Encryption</td><td>Turns data into nonsense that only a key can turn back</td><td>A stolen copy is useless without the key</td></tr>
+<tr><td class="k">Digital signature</td><td>Made with the private key, checked with the public key</td><td>Proves who made something, and that nobody changed it</td></tr>
+<tr><td class="k">Hash</td><td>A short fingerprint of data. You cannot go back from it to the data</td><td>Shows if something changed</td></tr>
+<tr><td class="k">Slow hash</td><td>A hash made slow on purpose</td><td>Guessing one million passcodes becomes expensive</td></tr>
+<tr><td class="k">Salt</td><td>A random value, different for each user. It is not secret</td><td>Work done to attack one person cannot be used on another</td></tr>
+<tr><td class="k">Brute force</td><td>Trying every possible key or passcode</td><td>A 6-digit passcode has only one million possibilities</td></tr>
+<tr><td class="k">Vulnerability / exploit</td><td>The bug / the way to use the bug to attack</td><td>Topic 1.6</td></tr>
+<tr><td class="k">Zero-day</td><td>A vulnerability that was not known before</td><td>There is no fix yet</td></tr>
+<tr><td class="k">Back door</td><td>A hidden way in, made on purpose</td><td>Topic 1.1</td></tr>
+<tr><td class="k">Metadata</td><td>Data about a message: who, when, where. Not the text</td><td>It can tell a lot about you, also without the text</td></tr>
+<tr><td class="k">End-to-end encryption</td><td>Only the sender and the receiver can read it. Nobody in the middle can</td><td>Topic 1.4</td></tr>
+<tr><td class="k">Threat model</td><td>The answer to “protect <b>what</b>, from <b>whom</b>?”</td><td>The first question in every security design</td></tr>
+</tbody>
+</table></div>
+<label class="got"><input type="checkbox" data-key="p01-words"> I know these words well enough to start</label>
+</section>
+
+<section class="topic" id="t1">
+<h2><span class="num">1.1</span>Why trust nobody? A short history</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/_li96Tgopco?t=81">0:01:21</a> Enigma · <a href="https://youtu.be/_li96Tgopco?t=326">0:05:26</a> cell phones · <a href="https://youtu.be/_li96Tgopco?t=992">0:16:32</a> lawful intercept · <a href="https://youtu.be/_li96Tgopco?t=1237">0:20:37</a> Snowden · <a href="https://youtu.be/_li96Tgopco?t=1725">0:28:45</a> takeaways</p>
+<span class="step">What happened</span>
+<figure class="fig">
+<svg viewBox="0 0 760 330" role="img" aria-label="Timeline from Enigma in the 1940s to the 2024 phone company hack">
+<defs><marker id="f2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker></defs>
+<path class="ln" d="M20 165H745" marker-end="url(#f2)"/>
+<rect class="bx-amber" x="12" y="40" width="118" height="85" rx="8"/>
+<text class="tx" x="71.0" y="70.0" text-anchor="middle">Enigma</text>
+<text class="ts" x="71.0" y="87.0" text-anchor="middle">“unbreakable”,</text>
+<text class="ts" x="71.0" y="104.0" text-anchor="middle">then broken</text>
+<path class="ln" d="M70 125V165"/>
+<text class="tx" x="70" y="184" text-anchor="middle">1940s</text>
+<rect class="bx-rose" x="117" y="205" width="118" height="85" rx="8"/>
+<text class="tx" x="176.0" y="235.0" text-anchor="middle">Analog phones</text>
+<text class="ts" x="176.0" y="252.0" text-anchor="middle">anyone with a</text>
+<text class="ts" x="176.0" y="269.0" text-anchor="middle">radio can listen</text>
+<path class="ln" d="M175 205V165"/>
+<text class="tx" x="175" y="156" text-anchor="middle">1980s</text>
+<rect class="bx-amber" x="222" y="40" width="118" height="85" rx="8"/>
+<text class="tx" x="281.0" y="70.0" text-anchor="middle">Digital (GSM)</text>
+<text class="ts" x="281.0" y="87.0" text-anchor="middle">encrypted, but</text>
+<text class="ts" x="281.0" y="104.0" text-anchor="middle">secretly weak</text>
+<path class="ln" d="M280 125V165"/>
+<text class="tx" x="280" y="184" text-anchor="middle">~1990</text>
+<rect class="bx-rose" x="327" y="205" width="118" height="85" rx="8"/>
+<text class="tx" x="386.0" y="235.0" text-anchor="middle">Greece</text>
+<text class="ts" x="386.0" y="252.0" text-anchor="middle">police door used</text>
+<text class="ts" x="386.0" y="269.0" text-anchor="middle">by spies</text>
+<path class="ln" d="M385 205V165"/>
+<text class="tx" x="385" y="156" text-anchor="middle">2004</text>
+<rect class="bx-rose" x="432" y="40" width="118" height="85" rx="8"/>
+<text class="tx" x="491.0" y="70.0" text-anchor="middle">Aurora</text>
+<text class="ts" x="491.0" y="87.0" text-anchor="middle">30+ companies,</text>
+<text class="ts" x="491.0" y="104.0" text-anchor="middle">also Google</text>
+<path class="ln" d="M490 125V165"/>
+<text class="tx" x="490" y="184" text-anchor="middle">2009</text>
+<rect class="bx-rose" x="537" y="205" width="118" height="85" rx="8"/>
+<text class="tx" x="596.0" y="235.0" text-anchor="middle">Snowden</text>
+<text class="ts" x="596.0" y="252.0" text-anchor="middle">mass spying</text>
+<text class="ts" x="596.0" y="269.0" text-anchor="middle">is revealed</text>
+<path class="ln" d="M595 205V165"/>
+<text class="tx" x="595" y="156" text-anchor="middle">2013</text>
+<rect class="bx-rose" x="642" y="40" width="112" height="85" rx="8"/>
+<text class="tx" x="698.0" y="70.0" text-anchor="middle">US phone cos.</text>
+<text class="ts" x="698.0" y="87.0" text-anchor="middle">hacked for</text>
+<text class="ts" x="698.0" y="104.0" text-anchor="middle">over a year</text>
+<path class="ln" d="M700 125V165"/>
+<text class="tx" x="700" y="184" text-anchor="middle">2024</text>
+</svg>
+<figcaption>Every time, somebody said “this is safe”. Every time, somebody got in.</figcaption>
+</figure>
+<ul>
+<li><b>Enigma.</b> Germany believed its coding machine could not be broken. Polish mathematicians found weaknesses, and Alan Turing helped to automate the attack. After the war Britain kept this secret for decades. It sold Enigma machines to its allies, and it could read their messages.</li>
+<li><b>The first cell phones</b> had no encryption at all. Anyone with a radio scanner could listen.</li>
+<li><b>Digital phones (GSM)</b> added encryption, but the algorithm was <b>secret</b>. In 1999 it leaked. The professor was then a PhD student: together with a friend, they broke the export version in <b>five hours</b>. It looked weak <b>on purpose</b>. Intelligence agencies did not allow a strong one. A few countries got a better version, and the rest of the world got the bad one.</li>
+<li><b>Lawful intercept.</b> The law says phone companies must be able to give the police a wiretap. So a call is encrypted only on the radio part. At the phone company it is open. In 2004 attackers used this police feature to listen to about 100 politicians in Greece, the prime minister too.</li>
+<li><b>Operation Aurora (2009).</b> One employee got a personal, normal-looking email (<b>spear phishing</b>). The link used a zero-day in Internet Explorer. The attackers stole source code, then moved from that one machine to other systems. More than 30 companies were hit, also Google.</li>
+<li><b>Snowden (2013)</b> showed how much the NSA collected. One slide showed that data between Google's own data centres travelled <b>without encryption</b>, and the NSA listened there.</li>
+<li><b>US phone companies (2024).</b> Inside for more than a year. They started with ordinary bugs, for example a file upload that nobody checked. Then they reached the lawful intercept systems.</li>
+</ul>
+<figure class="fig">
+<svg viewBox="0 0 760 190" role="img" aria-label="User to Google front end is encrypted. Between the front end and the data centres the data was in the clear, and that is where the NSA listened">
+<defs><marker id="f3green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker><marker id="f3rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx" x="15" y="50" width="120" height="60" rx="8"/>
+<text class="tx" x="75.0" y="84.5" text-anchor="middle">You</text>
+<rect class="bx-blue" x="290" y="50" width="150" height="60" rx="8"/>
+<text class="tx" x="365.0" y="76.0" text-anchor="middle">Google</text>
+<text class="ts" x="365.0" y="93.0" text-anchor="middle">front door</text>
+<rect class="bx-blue" x="600" y="50" width="145" height="60" rx="8"/>
+<text class="tx" x="672.5" y="76.0" text-anchor="middle">Google</text>
+<text class="ts" x="672.5" y="93.0" text-anchor="middle">data centres</text>
+<path class="ln ln-green" d="M135 80H288" marker-end="url(#f3green)"/>
+<text class="ts" x="212" y="70" text-anchor="middle">encrypted ✓</text>
+<path class="ln ln-rose" d="M440 80H598" marker-end="url(#f3rose)"/>
+<text class="ts" x="519" y="70" text-anchor="middle">NOT encrypted ✗</text>
+<rect class="bx-rose" x="440" y="140" width="160" height="40" rx="8"/>
+<text class="tx" x="520.0" y="164.5" text-anchor="middle">NSA listens here</text>
+<path class="ln ln-rose dash" d="M519 140V84" marker-end="url(#f3rose)"/>
+</svg>
+<figcaption>The outside door was locked. The corridor inside was open.</figcaption>
+</figure>
+<span class="step">What we learn from it</span>
+<div class="tablewrap"><table>
+<thead><tr><th>Lesson</th><th>Because</th></tr></thead>
+<tbody>
+<tr><td class="k">A secret algorithm is not security</td><td>It leaks one day. A good algorithm is safe when everybody knows it. Only the <b>key</b> is secret</td></tr>
+<tr><td class="k">A door for the good guys is a door</td><td>Greece 2004 and the US 2024: attackers used the police door</td></tr>
+<tr><td class="k">Encrypt inside too</td><td>“It is our own network” did not protect Google</td></tr>
+<tr><td class="k">Do not depend on the company</td><td>It can be hacked, or forced by a government, or have one bad employee</td></tr>
+<tr><td class="k">Government attacks are an early warning</td><td>What only states can do today, ordinary criminals do some years later</td></tr>
+</tbody>
+</table></div>
+<div class="analogy"><span class="box-t">Analogy</span>
+A hotel says: “Your room is safe, only you and our staff have keys.” So your safety depends on every employee, every day. A better hotel gives you a safe that <b>the hotel itself cannot open</b>.</div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>“It is internal, so it is safe.”</b> Symptom: strong locks on the public API, but between the services everything is plain text, and one hacked laptop can reach it all.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Ask: <i>“Suppose an attacker is already inside our network. What can they read? Show me every place where the data is not encrypted.”</i></div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">Ask “what happens when they get in?”, not “can they get in?”</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. A vendor says: “Our encryption is very safe, because the algorithm is secret.” Good sign?</summary><p class="a">No. It is a warning. Good algorithms are public and tested by many people. Only the key is secret.</p></details>
+<details class="q"><summary>Q2. Why is a back door only for the police still a danger for you?</summary><p class="a">The system cannot know who is using the door. When attackers find it, they get the same power.</p></details>
+<details class="q"><summary>Q3. Which part was not encrypted in the Google story?</summary><p class="a">The links between Google's own data centres.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p01-t1"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t2">
+<h2><span class="num">1.2</span>Data on the phone: where do we hide the key?</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/_li96Tgopco?t=1785">0:29:45</a> why encrypt · <a href="https://youtu.be/_li96Tgopco?t=1907">0:31:47</a> which key? · <a href="https://youtu.be/_li96Tgopco?t=2212">0:36:52</a> the security chip · <a href="https://youtu.be/_li96Tgopco?t=2515">0:41:55</a> changing the passcode</p>
+<span class="step">What it is</span>
+<p>Everything saved on the phone is encrypted. Two reasons:</p>
+<ul><li>A thief who copies the storage gets only nonsense.</li><li><b>Fast erase.</b> You do not need to overwrite all the gigabytes. Delete the small <b>key</b>, and all the data is lost forever.</li></ul>
+<p>But a lock moves the problem: <b>where do we keep the key?</b> The class tried some ideas:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Idea</th><th>Problem</th></tr></thead>
+<tbody>
+<tr><td class="k">Save a random key on the phone</td><td>The thief finds the key next to the data</td></tr>
+<tr><td class="k">Use the passcode as the key</td><td>Six digits = one million guesses. A computer does it in a moment</td></tr>
+<tr><td class="k">Use a <b>slow hash</b> of the passcode + a salt</td><td>Much better. At one second per guess, it takes about two weeks. But two weeks is not “never”</td></tr>
+<tr><td class="k">Use your face or finger as the key</td><td>Two photos of you are never exactly equal, and a key must be exact. Possible, but not reliable enough</td></tr>
+<tr><td class="k"><b>Passcode + a secret inside a chip</b></td><td>This is what the iPhone does</td></tr>
+</tbody>
+</table></div>
+<figure class="fig">
+<svg viewBox="0 0 760 330" role="img" aria-label="Passcode and device key go into a slow hash inside the security chip and give key K. K unlocks a small box that holds K2. K2 unlocks all the data">
+<defs><marker id="f4amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-amber" d="M0 0L10 5L0 10z"/></marker><marker id="f4blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-blue" d="M0 0L10 5L0 10z"/></marker><marker id="f4green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-green" x="15" y="60" width="130" height="50" rx="8"/>
+<text class="tx" x="80.0" y="81.0" text-anchor="middle">Your passcode</text>
+<text class="ts" x="80.0" y="98.0" text-anchor="middle">you type it</text>
+<rect class="bx" x="195" y="20" width="270" height="205" rx="8"/>
+<text class="tx" x="330" y="42" text-anchor="middle">Security chip</text>
+<rect class="bx-amber" x="215" y="60" width="110" height="55" rx="8"/>
+<text class="tx" x="270.0" y="83.5" text-anchor="middle">Device key</text>
+<text class="ts" x="270.0" y="100.5" text-anchor="middle">never leaves</text>
+<rect class="bx" x="345" y="110" width="105" height="55" rx="8"/>
+<text class="tx" x="397.5" y="133.5" text-anchor="middle">Slow hash</text>
+<text class="ts" x="397.5" y="150.5" text-anchor="middle">few tries only</text>
+<path class="ln ln-green" d="M80 110V150H343" marker-end="url(#f4green)"/>
+<path class="ln ln-amber" d="M325 88H397V108" marker-end="url(#f4amber)"/>
+<rect class="bx-green" x="515" y="110" width="75" height="55" rx="8"/>
+<text class="tx" x="552.5" y="142.0" text-anchor="middle">K</text>
+<path class="ln ln-green" d="M450 137H513" marker-end="url(#f4green)"/>
+<rect class="bx-blue" x="635" y="110" width="110" height="55" rx="8"/>
+<text class="tx" x="690.0" y="133.5" text-anchor="middle">Small box</text>
+<text class="ts" x="690.0" y="150.5" text-anchor="middle">K2 is inside</text>
+<path class="ln ln-green" d="M590 137H633" marker-end="url(#f4green)"/>
+<text class="ts" x="612" y="100" text-anchor="middle">opens</text>
+<rect class="bx-blue" x="515" y="235" width="230" height="60" rx="8"/>
+<text class="tx" x="630.0" y="261.0" text-anchor="middle">All your data</text>
+<text class="ts" x="630.0" y="278.0" text-anchor="middle">locked with K2</text>
+<path class="ln ln-blue" d="M690 165V233" marker-end="url(#f4blue)"/>
+<text class="ts" x="700" y="205" text-anchor="start">K2 opens</text>
+<text class="ts" x="330" y="205" text-anchor="middle">too many guesses → it slows down</text>
+<text class="ts" x="15" y="262" text-anchor="start">Phone off: K is gone. Nobody saved it.</text>
+<text class="ts" x="15" y="282" text-anchor="start">Phone on + right passcode: the chip makes the same K again.</text>
+</svg>
+<figcaption>Two things are needed together: something you <b>know</b> (the passcode) and something inside <b>this phone</b> (the device key).</figcaption>
+</figure>
+<p>The <b>security chip</b> (Apple calls it the Secure Enclave) does one small job. It uses its device key, but it has no way to give it out. So a thief cannot copy the data to a fast computer and guess there. They must ask <b>this chip</b>, and the chip answers slowly, only a few times per minute.</p>
+<p><b>Why two keys, K and K2?</b> If K locked the data directly, a new passcode would mean encrypting everything again. With K2, only the small box is locked again. The professor joked: every problem in cryptography can be solved with <b>one more key</b>.</p>
+<div class="analogy"><span class="box-t">Analogy</span>
+Your house key (K2) is in a small key box beside the door. The passcode opens the key box. You want a new code? Change the code of the key box. You do not change the door.</div>
+<div class="tip"><span class="box-t">Good to know</span>
+The rule “only a few tries per minute” is why a short passcode can work. It does not help when the passcode is 123456, because that is the first guess. Can someone read the device key out of the chip? The professor said: maybe, with physical access and extremely expensive equipment.</div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>The key is stored beside the data.</b> Symptom: “our database is encrypted”, but the key is in the config file on the same server, or in the Git repo. Whoever copies one also gets the other.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Do not ask only “is it encrypted?”. Ask: <i>“Where is the key? Who can read it? What do we do if we must change it?”</i></div>
+<div class="design"><span class="box-t">System design</span>
+The same design exists for your backend: a <b>key management service</b> (KMS) plays the role of the chip, and “a key that locks another key” is called <b>envelope encryption</b>. Know the names, so you can ask for them.</div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">Encryption is easy. Hiding the key is the real problem.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. A thief knows your passcode but has only a copy of the storage, not the phone. Can the thief read the data?</summary><p class="a">No. The device key is also needed, and it is inside the chip of your phone.</p></details>
+<details class="q"><summary>Q2. How can a phone erase 256 GB in one second?</summary><p class="a">It deletes the key. The data is still there, but nobody can read it any more.</p></details>
+<details class="q"><summary>Q3. You change your passcode. Is all the data encrypted again?</summary><p class="a">No. Only the small box with K2 is locked again with the new K.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p01-t2"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t3">
+<h2><span class="num">1.3</span>Backups: the weak door at the back</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/_li96Tgopco?t=2880">0:48:00</a> why backups are weak · <a href="https://youtu.be/_li96Tgopco?t=3676">1:01:16</a> the requirements · <a href="https://youtu.be/_li96Tgopco?t=3860">1:04:20</a> Apple's solution</p>
+<span class="step">The problem</span>
+<p>The phone itself is strong. So an attacker looks for the easy way: the <b>copy in the cloud</b>. You need that copy, because you can lose the phone. But the key was on the phone that you lost!</p>
+<p>These wishes fight each other:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Easy to use</th><th>Secure</th></tr></thead>
+<tbody>
+<tr><td class="k">I lost my phone. I still want my data</td><td>Apple's employees cannot read it</td></tr>
+<tr><td class="k">I forgot my passcode. I still want my data</td><td>Hackers inside Apple's servers cannot read it</td></tr>
+<tr><td class="k"></td><td>A government asks Apple for it, and Apple really cannot give it</td></tr>
+<tr><td class="k"></td><td>And passcodes are easy to guess</td></tr>
+</tbody>
+</table></div>
+<p>Most companies give up the secure side: the server can read the backup, and a login protects it. If the server is hacked, your data is gone. Apple has an option that tries to give both: <b>Advanced Data Protection</b> (ADP).</p>
+<span class="step">How it works</span>
+<figure class="fig">
+<svg viewBox="0 0 760 350" role="img" aria-label="The backup is locked with a random key K. Apple stores the locked backup and three locked copies of K. Each copy opens with something Apple does not have">
+<defs><marker id="f5green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx" x="15" y="20" width="350" height="310" rx="8"/>
+<text class="tx" x="190" y="44" text-anchor="middle">Apple stores (and cannot open)</text>
+<rect class="bx-blue" x="35" y="60" width="310" height="55" rx="8"/>
+<text class="tx" x="190.0" y="83.5" text-anchor="middle">Your backup</text>
+<text class="ts" x="190.0" y="100.5" text-anchor="middle">locked with a random key K</text>
+<rect class="bx-amber" x="35" y="135" width="310" height="50" rx="8"/>
+<text class="tx" x="190.0" y="156.0" text-anchor="middle">Copy 1 of K</text>
+<text class="ts" x="190.0" y="173.0" text-anchor="middle">locked with your passcode</text>
+<rect class="bx-green" x="530" y="135" width="215" height="50" rx="8"/>
+<text class="tx" x="637.5" y="156.0" text-anchor="middle">Your passcode</text>
+<text class="ts" x="637.5" y="173.0" text-anchor="middle">you remember it</text>
+<path class="ln ln-green" d="M530 160H347" marker-end="url(#f5green)"/>
+<text class="ts" x="438" y="151" text-anchor="middle">opens</text>
+<rect class="bx-amber" x="35" y="198" width="310" height="50" rx="8"/>
+<text class="tx" x="190.0" y="219.0" text-anchor="middle">Copy 2 of K</text>
+<text class="ts" x="190.0" y="236.0" text-anchor="middle">locked with a recovery code</text>
+<rect class="bx-green" x="530" y="198" width="215" height="50" rx="8"/>
+<text class="tx" x="637.5" y="219.0" text-anchor="middle">Recovery code</text>
+<text class="ts" x="637.5" y="236.0" text-anchor="middle">you wrote it on paper</text>
+<path class="ln ln-green" d="M530 223H347" marker-end="url(#f5green)"/>
+<text class="ts" x="438" y="214" text-anchor="middle">opens</text>
+<rect class="bx-amber" x="35" y="261" width="310" height="50" rx="8"/>
+<text class="tx" x="190.0" y="282.0" text-anchor="middle">Copy 3 of K</text>
+<text class="ts" x="190.0" y="299.0" text-anchor="middle">locked with a random code</text>
+<rect class="bx-green" x="530" y="261" width="215" height="50" rx="8"/>
+<text class="tx" x="637.5" y="282.0" text-anchor="middle">A person you trust</text>
+<text class="ts" x="637.5" y="299.0" text-anchor="middle">their device has the code</text>
+<path class="ln ln-green" d="M530 286H347" marker-end="url(#f5green)"/>
+<text class="ts" x="438" y="277" text-anchor="middle">opens</text>
+<text class="tx" x="637" y="95" text-anchor="middle">Outside Apple</text>
+<text class="ts" x="637" y="113" text-anchor="middle">any ONE of these is enough</text>
+</svg>
+<figcaption>Apple has the locked copies but not the openers. Your family member has an opener but no box. Only <b>you</b> can bring the two together.</figcaption>
+</figure>
+<div class="analogy"><span class="box-t">Analogy</span>
+Your safe is in a bank. You leave three sealed envelopes with the key inside. Each envelope opens in a different way. The bank keeps the envelopes but cannot open any of them.</div>
+<span class="step">When to use it</span>
+<p>ADP is <b>off</b> by default. You turn it on. The price: if you lose <b>all</b> the ways to open it, nobody can help you. Not even Apple.</p>
+<div class="tip"><span class="box-t">Checked after the lecture</span>
+<ul><li>In the default mode the professor said the backup is “basically” in the clear. More exactly: it <b>is</b> encrypted, but <b>Apple has the keys</b>. The result is the same: Apple can open it.</li><li>Apple stopped offering ADP to new users in the <b>UK</b> in 2025. So the “a government asks” problem is real.</li><li>If someone hacks Apple and your passcode is 123456, copy 1 is easy to open. A student found this, and the professor agreed.</li></ul></div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>The main system is strong, and the copy is weak.</b> Symptom: the production database is locked well, but last month's dump is in a storage bucket that many people can read.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Ask: <i>“List every copy of the customer data: backups, logs, exports, test databases. For each one: who can read it, and who has the key?”</i></div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">Your data is as safe as its weakest copy.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. Your phone fell in the sea and you forgot the passcode. ADP is on. Is there hope?</summary><p class="a">Yes, with the recovery code, or with the person you chose as a recovery contact.</p></details>
+<details class="q"><summary>Q2. Why can the recovery contact not read your backup?</summary><p class="a">They have only the code. The locked copy of K is at Apple, and they do not have it.</p></details>
+<details class="q"><summary>Q3. Why does ADP not come turned on for everybody?</summary><p class="a">People forget passwords and lose papers. Then the data is lost forever, and Apple cannot help.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p01-t3"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t4">
+<h2><span class="num">1.4</span>iMessage: the company carries it but cannot read it</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/_li96Tgopco?t=4286">1:11:26</a> end-to-end · <a href="https://youtu.be/_li96Tgopco?t=4407">1:13:27</a> why SMS is different · <a href="https://youtu.be/_li96Tgopco?t=4589">1:16:29</a> the key server · <a href="https://youtu.be/_li96Tgopco?t=4709">1:18:29</a> the weak point</p>
+<span class="step">What it is</span>
+<p>iMessage is <b>end-to-end encrypted</b>. Your phone locks the message with the receiver's <b>public key</b>. Only the receiver's device has the private key. Each device has its own pair, and the private key does not leave the device.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 385" role="img" aria-label="Your phone asks the key server for the public keys of Mona. It locks the message for every device of Mona. An attacker who adds their own key to the list would get a copy too">
+<defs><marker id="f6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="f6blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-blue" d="M0 0L10 5L0 10z"/></marker><marker id="f6green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker><marker id="f6rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-green" x="15" y="185" width="140" height="70" rx="8"/>
+<text class="tx" x="85.0" y="224.5" text-anchor="middle">Your phone</text>
+<rect class="bx-blue" x="285" y="20" width="200" height="85" rx="8"/>
+<text class="tx" x="385.0" y="50.0" text-anchor="middle">Apple key server</text>
+<text class="ts" x="385.0" y="67.0" text-anchor="middle">Mona = key of phone,</text>
+<text class="ts" x="385.0" y="84.0" text-anchor="middle">key of laptop</text>
+<rect class="bx-green" x="590" y="130" width="155" height="55" rx="8"/>
+<text class="tx" x="667.5" y="162.0" text-anchor="middle">Mona's phone</text>
+<rect class="bx-green" x="590" y="210" width="155" height="55" rx="8"/>
+<text class="tx" x="667.5" y="242.0" text-anchor="middle">Mona's laptop</text>
+<rect class="bx-rose" x="590" y="300" width="155" height="60" rx="8"/>
+<text class="tx" x="667.5" y="326.0" text-anchor="middle">Attacker</text>
+<text class="ts" x="667.5" y="343.0" text-anchor="middle">added a key</text>
+<rect class="bx" x="300" y="195" width="170" height="50" rx="8"/>
+<text class="tx" x="385.0" y="216.0" text-anchor="middle">Apple / internet</text>
+<text class="ts" x="385.0" y="233.0" text-anchor="middle">sees only a locked box</text>
+<path class="ln" d="M70 185V50H283" marker-end="url(#f6)"/>
+<path class="ln ln-blue dash" d="M283 80H110V183" marker-end="url(#f6blue)"/>
+<circle class="dot" cx="175" cy="34" r="11"/><text class="dn" x="175" y="38.5" text-anchor="middle">1</text>
+<text class="ts" x="192" y="38" text-anchor="start">keys of Mona?</text>
+<circle class="dot" cx="130" cy="100" r="11"/><text class="dn" x="130" y="104.5" text-anchor="middle">2</text>
+<text class="ts" x="147" y="104" text-anchor="start">2 public keys</text>
+<path class="ln ln-green" d="M155 220H298" marker-end="url(#f6green)"/>
+<circle class="dot" cx="226" cy="200" r="11"/><text class="dn" x="226" y="204.5" text-anchor="middle">3</text>
+<path class="ln ln-green" d="M470 212L588 160" marker-end="url(#f6green)"/>
+<path class="ln ln-green" d="M470 225L588 237" marker-end="url(#f6green)"/>
+<circle class="dot" cx="530" cy="170" r="11"/><text class="dn" x="530" y="174.5" text-anchor="middle">4</text>
+<path class="ln ln-rose dash" d="M485 62H560V320H588" marker-end="url(#f6rose)"/>
+<text class="ts" x="570" y="45" text-anchor="start">a third key in the list?</text>
+<text class="ts" x="570" y="62" text-anchor="start">→ a copy for the attacker</text>
+<text class="ts" x="15" y="320" text-anchor="start">1 ask who Mona is · 2 get the public keys</text>
+<text class="ts" x="15" y="340" text-anchor="start">3 lock the message for each device, and sign it</text>
+<text class="ts" x="15" y="360" text-anchor="start">4 each device opens it with its own private key</text>
+</svg>
+<figcaption>Green = the locked message. Dashed red = the attack: put one more key in the list.</figcaption>
+</figure>
+<div class="analogy"><span class="box-t">Analogy</span>
+Everybody has an open padlock at the post office. To write to Mona, you take Mona's padlock and close the box. The post office carries it, but only Mona has the key. The danger: what if someone at the post office gives you <b>another</b> padlock and says it is Mona's?</div>
+<span class="step">The weak point</span>
+<p>You must <b>trust the list of keys</b>. A hacker inside the key server could add another key under Mona's name. Apple's answer: write that server very carefully, and <b>tell all of Mona's devices</b> when a new key is added. It does not block the attack. It makes it <b>visible</b>.</p>
+<div class="tip"><span class="box-t">Checked after the lecture</span>
+The professor said that nobody has fully solved this with cryptography. Today Apple also offers <b>Contact Key Verification</b>: you can turn it on, and it alerts you when the keys of a contact do not match.</div>
+<span class="step">Which channel is private?</span>
+<div class="tablewrap"><table>
+<thead><tr><th>Channel</th><th>End-to-end?</th><th>Remember</th></tr></thead>
+<tbody>
+<tr><td class="k">Normal calls and SMS</td><td>No</td><td>The phone network must support wiretaps by law (topic 1.1)</td></tr>
+<tr><td class="k">iMessage, WhatsApp and similar</td><td>Yes</td><td>They go over the internet. The wiretap law for phone networks does not cover them</td></tr>
+</tbody>
+</table></div>
+<p>So how do the police read iMessages? They look at the phone of the sender or the receiver. Or, most often, they ask for the <b>backup</b> (topic 1.3), because ADP is usually off. See how one weak copy breaks the strong part?</p>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>“We use HTTPS, so the chat is end-to-end encrypted.”</b> No. With HTTPS the <b>server</b> can read everything. Symptom: the support team can open a customer's private messages.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Ask: <i>“Who can read a message: the sender, the receiver, our server, our admins? Where does the app get the other person's public key, and what happens if that answer is false?”</i></div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">End-to-end is only as honest as the list of keys.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. Apple's message server is hacked, but the key server is fine. Can the hacker read new messages?</summary><p class="a">No. They are locked boxes, and the private keys are on the devices.</p></details>
+<details class="q"><summary>Q2. You get a notification: “A new device was added to your account”. You did not add one. Why is this serious?</summary><p class="a">Someone may have added a key, so new messages to you are also locked for them.</p></details>
+<details class="q"><summary>Q3. Is a normal SMS as private as an iMessage?</summary><p class="a">No. The phone company can read an SMS.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p01-t4"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t5">
+<h2><span class="num">1.5</span>Apps: give every app its own closed room</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/_li96Tgopco?t=4829">1:20:29</a> the old model · <a href="https://youtu.be/_li96Tgopco?t=4949">1:22:29</a> apps, not users · <a href="https://youtu.be/_li96Tgopco?t=5131">1:25:31</a> the cost</p>
+<span class="step">What it is</span>
+<p>In the 1970s one computer served many people. The danger was <b>another user</b>. So Unix, and later Windows and Mac, separate <b>users</b>. But today only you use your laptop. The danger is a <b>bad program or a bad web page</b>, and it runs as “you”, with all your files.</p>
+<p>Phones were a new start. They separate <b>apps</b>. Each app lives in a <b>sandbox</b>: a closed room with only its own data. It starts with nothing. A <b>permission</b> opens one small window, for example the camera or the location.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 300" role="img" aria-label="On a laptop a bad program can read all your files. On a phone each app has its own closed room and asks for permission">
+<defs><marker id="f7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="f7green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker><marker id="f7rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<text class="tx" x="185" y="24" text-anchor="middle">Laptop: rooms for USERS</text>
+<text class="tx" x="575" y="24" text-anchor="middle">Phone: rooms for APPS</text>
+<rect class="bx" x="15" y="40" width="340" height="240" rx="8"/>
+<text class="ts" x="185" y="62" text-anchor="middle">everything runs as “you”</text>
+<rect class="bx" x="35" y="80" width="90" height="50" rx="8"/>
+<text class="tx" x="80.0" y="109.5" text-anchor="middle">Browser</text>
+<rect class="bx" x="140" y="80" width="90" height="50" rx="8"/>
+<text class="tx" x="185.0" y="109.5" text-anchor="middle">Bank</text>
+<rect class="bx-rose" x="245" y="80" width="90" height="50" rx="8"/>
+<text class="tx" x="290.0" y="109.5" text-anchor="middle">Bad app</text>
+<rect class="bx-amber" x="35" y="200" width="300" height="55" rx="8"/>
+<text class="tx" x="185.0" y="232.0" text-anchor="middle">All your files</text>
+<path class="ln" d="M80 130V198" marker-end="url(#f7)"/>
+<path class="ln" d="M185 130V198" marker-end="url(#f7)"/>
+<path class="ln ln-rose" d="M290 130V198" marker-end="url(#f7rose)"/>
+<rect class="bx-green" x="405" y="40" width="110" height="170" rx="8"/>
+<text class="tx" x="460" y="68" text-anchor="middle">Photos</text>
+<rect class="bx" x="417" y="130" width="86" height="55" rx="8"/>
+<text class="tx" x="460.0" y="162.0" text-anchor="middle">Own data</text>
+<path class="ln ln-green" d="M460 78V128" marker-end="url(#f7green)"/>
+<rect class="bx-green" x="520" y="40" width="110" height="170" rx="8"/>
+<text class="tx" x="575" y="68" text-anchor="middle">Bank</text>
+<rect class="bx" x="532" y="130" width="86" height="55" rx="8"/>
+<text class="tx" x="575.0" y="162.0" text-anchor="middle">Own data</text>
+<path class="ln ln-green" d="M575 78V128" marker-end="url(#f7green)"/>
+<rect class="bx-rose" x="635" y="40" width="110" height="170" rx="8"/>
+<text class="tx" x="690" y="68" text-anchor="middle">Bad app</text>
+<rect class="bx" x="647" y="130" width="86" height="55" rx="8"/>
+<text class="tx" x="690.0" y="162.0" text-anchor="middle">Own data</text>
+<path class="ln ln-rose" d="M690 78V128" marker-end="url(#f7rose)"/>
+<rect class="bx-amber" x="405" y="235" width="340" height="45" rx="8"/>
+<text class="tx" x="575.0" y="262.0" text-anchor="middle">Camera, location, … only if you allow it</text>
+<path class="ln dash" d="M690 210V233" marker-end="url(#f7)"/>
+</svg>
+<figcaption>Same bad app. On the laptop it takes everything. On the phone it finds only its own empty room.</figcaption>
+</figure>
+<div class="analogy"><span class="box-t">Analogy</span>
+The laptop is one big shared flat. The phone is a hotel: every guest has a key only for their own room.</div>
+<span class="step">What you gain, what you pay</span>
+<div class="tablewrap"><table>
+<thead><tr><th>Gain</th><th>Price</th></tr></thead>
+<tbody>
+<tr><td class="k">You can install an app from an unknown developer with much less danger</td><td>Apps cannot easily help each other</td></tr>
+<tr><td class="k">Viruses are a much smaller problem than on PCs</td><td>A screen reader for blind people must see <b>all</b> apps, so the system itself must support it</td></tr>
+</tbody>
+</table></div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>Everything runs with full rights.</b> Symptom: one small service is hacked, and the attacker can read every database, because all services share one admin account.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Say: <i>“Give each service only the access it needs. Show me a table: service → what it can read, what it can write.”</i> This idea is called <b>least privilege</b>.</div>
+<div class="design"><span class="box-t">System design</span>
+Containers, one database user per service, and separate cloud roles are the same idea on the server. The first question is always the threat model. The laptop's design was good, but for the dangers of 1970.</div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">Do not ask if the app is good. Limit what it can do if it is bad.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. You run a fake calculator on a laptop, and on a phone. Where can it read your photos without asking?</summary><p class="a">On the laptop, in the classic model: it runs as you. On the phone it needs your permission.</p></details>
+<details class="q"><summary>Q2. Is the sandbox a reason to give every app every permission?</summary><p class="a">No. Every permission opens a window in the wall.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p01-t5"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t6">
+<h2><span class="num">1.6</span>When the code has a bug: make the attack expensive</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/_li96Tgopco?t=5253">1:27:33</a> exploits and jailbreaks · <a href="https://youtu.be/_li96Tgopco?t=5376">1:29:36</a> Pegasus · <a href="https://youtu.be/_li96Tgopco?t=5559">1:32:39</a> kinds of bugs · <a href="https://youtu.be/_li96Tgopco?t=5750">1:35:50</a> hardware defences · <a href="https://youtu.be/_li96Tgopco?t=6114">1:41:54</a> sandboxing risky code</p>
+<span class="step">What it is</span>
+<p>All big software has bugs. Some bugs let an attacker run their own code on your phone. You can also use such a bug on your <b>own</b> phone, to remove Apple's limits. That is a <b>jailbreak</b>.</p>
+<p>Most dangerous bugs are <b>memory safety</b> bugs. The program reads or writes outside its own piece of memory (<b>out of bounds</b>, also called buffer overrun), or uses memory after it gave it back (<b>use after free</b>). In Android's 2018 numbers, these and integer overflows were <b>90%</b> of the serious bugs.</p>
+<p>How hard is it to attack an iPhone today? One company offered <b>5 to 7 million dollars</b> for one complete, silent attack. So normal criminals usually do not do it. Companies sell it to governments. The famous example is <b>Pegasus</b>, from the company NSO. In 2021 a leaked list with about 50,000 phone numbers showed journalists, opposition politicians and human rights activists.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 240" role="img" aria-label="Pegasus style chain: message arrives, bug in browser, bug that reveals memory addresses, bug in the kernel, full control">
+<defs><marker id="f8rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx" x="10" y="50" width="134" height="80" rx="8"/>
+<text class="tx" x="77.0" y="86.0" text-anchor="middle">A link or image</text>
+<text class="ts" x="77.0" y="103.0" text-anchor="middle">arrives by message</text>
+<path class="ln ln-rose" d="M144 90H159" marker-end="url(#f8rose)"/>
+<rect class="bx-amber" x="161" y="50" width="134" height="80" rx="8"/>
+<text class="tx" x="228.0" y="77.5" text-anchor="middle">Bug in Safari</text>
+<text class="ts" x="228.0" y="94.5" text-anchor="middle">runs code, but</text>
+<text class="ts" x="228.0" y="111.5" text-anchor="middle">inside a sandbox</text>
+<path class="ln ln-rose" d="M295 90H310" marker-end="url(#f8rose)"/>
+<rect class="bx-amber" x="312" y="50" width="134" height="80" rx="8"/>
+<text class="tx" x="379.0" y="77.5" text-anchor="middle">Information leak</text>
+<text class="ts" x="379.0" y="94.5" text-anchor="middle">shows where things</text>
+<text class="ts" x="379.0" y="111.5" text-anchor="middle">are in memory</text>
+<path class="ln ln-rose" d="M446 90H461" marker-end="url(#f8rose)"/>
+<rect class="bx-amber" x="463" y="50" width="134" height="80" rx="8"/>
+<text class="tx" x="530.0" y="86.0" text-anchor="middle">Bug in the kernel</text>
+<text class="ts" x="530.0" y="103.0" text-anchor="middle">leaves the sandbox</text>
+<path class="ln ln-rose" d="M597 90H612" marker-end="url(#f8rose)"/>
+<rect class="bx-rose" x="614" y="50" width="134" height="80" rx="8"/>
+<text class="tx" x="681.0" y="86.0" text-anchor="middle">Full control</text>
+<text class="ts" x="681.0" y="103.0" text-anchor="middle">spyware</text>
+<text class="ts" x="228" y="160" text-anchor="middle">wall: sandbox</text>
+<text class="ts" x="379" y="160" text-anchor="middle">wall: random addresses</text>
+<text class="ts" x="530" y="160" text-anchor="middle">wall: kernel checks</text>
+<text class="tx" x="380" y="205" text-anchor="middle">Three walls, so the attacker needs three good bugs, all together</text>
+</svg>
+<figcaption>This is <b>defence in depth</b>. Every wall can be broken, but breaking all of them is rare and expensive.</figcaption>
+</figure>
+<span class="step">The walls</span>
+<div class="tablewrap"><table>
+<thead><tr><th>Defence</th><th>What it does, in simple words</th></tr></thead>
+<tbody>
+<tr><td class="k">ASLR</td><td>Puts things in random places in memory, so the attacker does not know where to aim</td></tr>
+<tr><td class="k">DEP</td><td>Data can never run as code</td></tr>
+<tr><td class="k">Pointer authentication (PAC)</td><td>Every important address in memory carries a small secret stamp. A changed or copied address has a wrong stamp</td></tr>
+<tr><td class="k">Memory tagging (MTE)</td><td>Memory and pointer have a “colour”. If they do not match, the processor stops the program</td></tr>
+<tr><td class="k">Sandboxing the risky parts</td><td>Code that reads things from outside (images, web pages) runs without any rights</td></tr>
+</tbody>
+</table></div>
+<figure class="fig">
+<svg viewBox="0 0 760 215" role="img" aria-label="Memory tagging: pointer with tag 7 may touch the memory with tag 7. When it runs into the next block with tag 3 the processor stops it">
+<defs><marker id="f9green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker><marker id="f9rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-green" x="20" y="20" width="150" height="55" rx="8"/>
+<text class="tx" x="95.0" y="43.5" text-anchor="middle">Pointer</text>
+<text class="ts" x="95.0" y="60.5" text-anchor="middle">tag 7</text>
+<rect class="bx-green" x="260" y="110" width="150" height="60" rx="8"/>
+<text class="tx" x="335.0" y="136.0" text-anchor="middle">Block A</text>
+<text class="ts" x="335.0" y="153.0" text-anchor="middle">tag 7</text>
+<rect class="bx-amber" x="410" y="110" width="150" height="60" rx="8"/>
+<text class="tx" x="485.0" y="136.0" text-anchor="middle">Block B</text>
+<text class="ts" x="485.0" y="153.0" text-anchor="middle">tag 3</text>
+<rect class="bx" x="560" y="110" width="150" height="60" rx="8"/>
+<text class="tx" x="635.0" y="136.0" text-anchor="middle">Block C</text>
+<text class="ts" x="635.0" y="153.0" text-anchor="middle">tag 9</text>
+<path class="ln ln-green" d="M170 40H335V108" marker-end="url(#f9green)"/>
+<text class="ts" x="250" y="32" text-anchor="middle">7 = 7 ✓ allowed</text>
+<path class="ln ln-rose dash" d="M170 60H485V108" marker-end="url(#f9rose)"/>
+<text class="ts" x="500" y="58" text-anchor="start">bug: 7 ≠ 3 ✗ the processor stops it</text>
+<text class="ts" x="485" y="195" text-anchor="middle">the memory of the program</text>
+</svg>
+<figcaption>Memory tagging. The check is in the processor, so the program stays fast.</figcaption>
+</figure>
+<p>There are only 16 tags, so a wrong pointer has a 1 in 16 chance to match. That sounds weak. But if the attack needs two such steps, it fails 255 times out of 256. And every failure is a <b>crash</b>, which people can notice.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 170" role="img" aria-label="A strange image goes into a small sandboxed decoder without permissions, and only pixels come out">
+<defs><marker id="f10green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker><marker id="f10rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-rose" x="15" y="45" width="140" height="65" rx="8"/>
+<text class="tx" x="85.0" y="73.5" text-anchor="middle">Unknown image</text>
+<text class="ts" x="85.0" y="90.5" text-anchor="middle">from the internet</text>
+<rect class="bx-amber" x="270" y="20" width="220" height="115" rx="8"/>
+<text class="tx" x="380.0" y="65.0" text-anchor="middle">Image decoder</text>
+<text class="ts" x="380.0" y="82.0" text-anchor="middle">no files · no network</text>
+<text class="ts" x="380.0" y="99.0" text-anchor="middle">no permissions</text>
+<rect class="bx-green" x="605" y="45" width="140" height="65" rx="8"/>
+<text class="tx" x="675.0" y="73.5" text-anchor="middle">Your app</text>
+<text class="ts" x="675.0" y="90.5" text-anchor="middle">shows the pixels</text>
+<path class="ln ln-rose" d="M155 77H268" marker-end="url(#f10rose)"/>
+<path class="ln ln-green" d="M490 77H603" marker-end="url(#f10green)"/>
+<text class="ts" x="546" y="68" text-anchor="middle">only pixels</text>
+<text class="ts" x="380" y="158" text-anchor="middle">hacked? the worst result is a wrong picture</text>
+</svg>
+<figcaption>Put the risky work in a room without doors.</figcaption>
+</figure>
+<p>Why images? More than half of Android's serious bugs in 2018 were in <b>media</b> and <b>Bluetooth</b>: the parts that read data from outside.</p>
+<div class="analogy"><span class="box-t">Analogy</span>
+A bank does not trust only the front door. It has a guard, a camera, a safe and a time lock. The thief must beat all of them, on the same night.</div>
+<div class="tip"><span class="box-t">Checked after the lecture</span>
+Memory tagging is now always on in Apple's newest iPhones (since the iPhone 17 family), under the name <b>Memory Integrity Enforcement</b>.</div>
+<span class="step">Will AI help or hurt?</span>
+<p>A student asked. The professor does not know. AI may copy old mistakes into new code, and it helps attackers find bugs. But it also helps defenders find and fix them. For you the lesson is clear: <b>AI code needs a security review.</b></p>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>Data from outside is handled by a part that can do everything.</b> Symptom: a user uploads a strange PDF or image, and the attacker is on your main server.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Say: <i>“Users can upload images. Process them in a separate container with no network and no access to our data.”</i> For new low-level code ask: <i>“Can we use a memory-safe language?”</i> Java, Go and Rust remove most bugs of this kind. C and C++ do not.</div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">You cannot remove every bug. You can make every bug useless alone.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. Why does a Pegasus-style attack need several bugs?</summary><p class="a">The first bug gives control only inside the sandbox. More bugs are needed to learn the addresses and to leave the sandbox.</p></details>
+<details class="q"><summary>Q2. The image decoder is hacked, but it is sandboxed. What can the attacker do?</summary><p class="a">Almost nothing: give back a wrong picture. No files, no network.</p></details>
+<details class="q"><summary>Q3. A service crashes again and again for no clear reason. Why can this be a security sign?</summary><p class="a">Someone may be trying an attack that fails most of the time.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p01-t6"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t7">
+<h2><span class="num">1.7</span>Private cloud: prove it, do not promise it</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/_li96Tgopco?t=6523">1:48:43</a> why use the cloud · <a href="https://youtu.be/_li96Tgopco?t=6764">1:52:44</a> the goal · <a href="https://youtu.be/_li96Tgopco?t=7371">2:02:51</a> attestation · <a href="https://youtu.be/_li96Tgopco?t=7493">2:04:53</a> the transparency log · <a href="https://youtu.be/_li96Tgopco?t=7923">2:12:03</a> what we still trust</p>
+<span class="step">The problem</span>
+<p>Some work is too heavy for a phone: speech to text, big AI models. So the data must go to a server, and there it can be read. Amazon, for example, got into trouble because employees listened to Alexa recordings, and some recordings were not deleted.</p>
+<p>Every company can say “we delete your data”. How can you <b>know</b>? Apple's answer is <b>Private Cloud Compute</b>. The general name is <b>confidential computing</b>.</p>
+<span class="step">How it works</span>
+<figure class="fig">
+<svg viewBox="0 0 760 330" role="img" aria-label="The phone checks the signed statement of the cloud server against a public list before it sends data">
+<defs><marker id="f11amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-amber" d="M0 0L10 5L0 10z"/></marker><marker id="f11blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-blue" d="M0 0L10 5L0 10z"/></marker><marker id="f11green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-green" x="15" y="120" width="150" height="85" rx="8"/>
+<text class="tx" x="90.0" y="150.0" text-anchor="middle">Your phone</text>
+<text class="ts" x="90.0" y="167.0" text-anchor="middle">too small for</text>
+<text class="ts" x="90.0" y="184.0" text-anchor="middle">the big AI model</text>
+<rect class="bx" x="470" y="95" width="275" height="130" rx="8"/>
+<text class="tx" x="607" y="118" text-anchor="middle">Apple cloud server</text>
+<rect class="bx-blue" x="485" y="135" width="120" height="70" rx="8"/>
+<text class="tx" x="545.0" y="166.0" text-anchor="middle">Special chip</text>
+<text class="ts" x="545.0" y="183.0" text-anchor="middle">memory encrypted</text>
+<rect class="bx-blue" x="615" y="135" width="115" height="70" rx="8"/>
+<text class="tx" x="672.5" y="166.0" text-anchor="middle">AI program</text>
+<text class="ts" x="672.5" y="183.0" text-anchor="middle">forgets after</text>
+<rect class="bx-amber" x="230" y="15" width="230" height="60" rx="8"/>
+<text class="tx" x="345.0" y="41.0" text-anchor="middle">Public list</text>
+<text class="ts" x="345.0" y="58.0" text-anchor="middle">all programs that may run</text>
+<path class="ln ln-blue dash" d="M468 135H167" marker-end="url(#f11blue)"/>
+<text class="ts" x="318" y="125" text-anchor="middle">“I run program X” (signed)</text>
+<circle class="dot" cx="182" cy="111" r="11"/><text class="dn" x="182" y="115.5" text-anchor="middle">1</text>
+<path class="ln ln-amber" d="M90 120V45H228" marker-end="url(#f11amber)"/>
+<circle class="dot" cx="110" cy="75" r="11"/><text class="dn" x="110" y="79.5" text-anchor="middle">2</text>
+<text class="ts" x="125" y="92" text-anchor="start">is X in the list?</text>
+<path class="ln ln-green" d="M165 170H468" marker-end="url(#f11green)"/>
+<circle class="dot" cx="215" cy="157" r="11"/><text class="dn" x="215" y="161.5" text-anchor="middle">3</text>
+<text class="ts" x="318" y="162" text-anchor="middle">yes → send the data</text>
+<path class="ln ln-green dash" d="M468 197H167" marker-end="url(#f11green)"/>
+<circle class="dot" cx="452" cy="213" r="11"/><text class="dn" x="452" y="217.5" text-anchor="middle">4</text>
+<text class="ts" x="318" y="214" text-anchor="middle">the answer</text>
+<text class="ts" x="380" y="262" text-anchor="middle">1 the server proves what it runs · 2 the phone checks the public list</text>
+<text class="ts" x="380" y="282" text-anchor="middle">3 only then the data goes out · 4 the answer comes back, and the server deletes everything</text>
+</svg>
+<figcaption>The phone does not <b>believe</b>. It <b>checks</b>, and then it sends.</figcaption>
+</figure>
+<div class="tablewrap"><table>
+<thead><tr><th>Piece</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td class="k">Trusted hardware</td><td>A special processor. It encrypts everything in memory, and starts only signed systems</td></tr>
+<tr><td class="k">Signed software</td><td>The system and the programs must have Apple's signature</td></tr>
+<tr><td class="k">Stateless</td><td>The server does one job, answers, and forgets everything</td></tr>
+<tr><td class="k">Attestation</td><td>The chip signs a statement: “this is exactly what I am running”. The phone checks it</td></tr>
+<tr><td class="k">Transparency log</td><td>A public list of every program that is allowed to run. You can add, never delete</td></tr>
+<tr><td class="k">Open to inspect + bounty</td><td>Researchers can study the software. There is up to one million dollars for a serious hole</td></tr>
+</tbody>
+</table></div>
+<figure class="fig">
+<svg viewBox="0 0 760 170" role="img" aria-label="Four entries chained by signatures. Removing one entry breaks all the following ones">
+<defs><marker id="f12green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker><marker id="f12rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-green" x="15" y="35" width="150" height="65" rx="8"/>
+<text class="tx" x="90.0" y="63.5" text-anchor="middle">Program 1</text>
+<text class="ts" x="90.0" y="80.5" text-anchor="middle">signature 1</text>
+<path class="ln ln-green" d="M165 67H203" marker-end="url(#f12green)"/>
+<rect class="bx-green" x="205" y="35" width="150" height="65" rx="8"/>
+<text class="tx" x="280.0" y="55.0" text-anchor="middle">Program 2</text>
+<text class="ts" x="280.0" y="72.0" text-anchor="middle">signature covers it</text>
+<text class="ts" x="280.0" y="89.0" text-anchor="middle">+ all before it</text>
+<path class="ln ln-green" d="M355 67H393" marker-end="url(#f12green)"/>
+<rect class="bx-rose" x="395" y="35" width="150" height="65" rx="8"/>
+<text class="tx" x="470.0" y="55.0" text-anchor="middle">Program 3</text>
+<text class="ts" x="470.0" y="72.0" text-anchor="middle">signature covers it</text>
+<text class="ts" x="470.0" y="89.0" text-anchor="middle">+ all before it</text>
+<path class="ln ln-rose" d="M545 67H583" marker-end="url(#f12rose)"/>
+<rect class="bx-green" x="585" y="35" width="150" height="65" rx="8"/>
+<text class="tx" x="660.0" y="55.0" text-anchor="middle">Program 4</text>
+<text class="ts" x="660.0" y="72.0" text-anchor="middle">signature covers it</text>
+<text class="ts" x="660.0" y="89.0" text-anchor="middle">+ all before it</text>
+<text class="ts" x="380" y="130" text-anchor="middle">Remove the bad program 3, and signature 4 does not fit any more.</text>
+<text class="ts" x="380" y="150" text-anchor="middle">You can only add at the end. You cannot hide the past.</text>
+</svg>
+<figcaption>An <b>append-only</b> log. Blockchains use the same idea. (You know another append-only log: Kafka!)</figcaption>
+</figure>
+<div class="tip"><span class="box-t">Checked after the lecture</span>
+The professor said that Apple publishes the source code. Apple's own text is a little different: it publishes <b>every program image</b> that runs, but the source code only for <b>some</b> security-critical parts.</div>
+<span class="step">Why can nobody delete from the list?</span>
+<p>Imagine one bad employee. They add a program with a back door, run it for one day, then remove it from the list. Nobody would know. With an append-only list, the bad program stays visible <b>forever</b>. The professor said it like this: <i>sunlight is the best disinfectant</i>.</p>
+<div class="analogy"><span class="box-t">Analogy</span>
+A referee who writes in a book with numbered pages, in ink. You can add a line. If you tear out a page, everybody sees it.</div>
+<span class="step">What do we still trust?</span>
+<p>Never zero. We still trust that the <b>chip was made honestly</b>. But this is much less than trusting every employee, every day. Good design makes the trusted part <b>small</b>.</p>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>A promise instead of a proof.</b> Symptom: the answer to “do you keep our data?” is a line in a policy, and nobody can show how it is checked.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Before you send customer data to an AI service, ask: <i>“What do we send? How long is it kept? Who can read it? What is only a promise, and what can we verify?”</i></div>
+<div class="design"><span class="box-t">System design</span>
+Two ideas to reuse: an <b>audit log that nobody can edit</b>, not even the admin, and <b>checking what really runs</b> (signed builds, signed container images).</div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">Do not say “trust us”. Say “check us”.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. A hacker changes the program on the cloud server. What should the phone notice?</summary><p class="a">The signed statement shows a program that is not in the public list. So the phone does not send the data.</p></details>
+<details class="q"><summary>Q2. Does the log stop a bad employee from adding a bad program?</summary><p class="a">Not directly. But it will be public forever, so hiding it is not possible. That is the pressure.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p01-t7"> I understood this topic</label>
+</section>
+
+<section class="topic" id="qa">
+<h2><span class="num">💬</span>From the questions at the end</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/_li96Tgopco?t=8226">2:17:06</a> the professor's own habits · <a href="https://youtu.be/_li96Tgopco?t=8349">2:19:09</a> voting machines · <a href="https://youtu.be/_li96Tgopco?t=8796">2:26:36</a> two-factor login · <a href="https://youtu.be/_li96Tgopco?t=9299">2:34:59</a> AI research</p>
+<ul>
+<li><b>Two-factor login (2FA).</b> A guessed password is not enough any more: the attacker also needs your phone. A code from an <b>app</b> is better than a code by <b>SMS</b>. With SMS, someone can call the phone company, say they are you, and take your number. And a fake web page can ask you for the code: never give it to a page that you opened from a message.</li>
+<li><b>What does the professor do at home?</b> Simple things: automatic updates, backups, and paying by credit card, because the money can come back after fraud. No stress about the rest.</li>
+<li><b>Voting machines.</b> In the 2000s researchers read the real code of some machines. They found keys written inside the code, simple passwords, and memory bugs. A team in California then found that <b>all</b> the systems they tested could be attacked. The answer was simple: always keep a <b>paper</b> copy, and count a part of it by hand to compare.</li>
+<li><b>The professor's research today:</b> attacks on AI agents (<b>jailbreaks</b>, <b>prompt injection</b>), and using AI to help defenders: find bugs, fix them, read logs.</li>
+<li><b>Will security get better?</b> In some ways yes. But people do not change, and tricking people is as old as people.</li>
+</ul>
+<div class="remember"><span class="box-t">For your own life</span>
+<p class="mem">Updates, backups, and 2FA with an app. Start there.</p></div>
+</section>
+
+<section class="topic" id="know">
+<h2><span class="num">🧰</span>Know it exists, then ask for it</h2>
+<p>Do not memorise this table. Read it once, so that you know what you can <b>ask</b> an agent for.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>It exists</th><th>Ask for it when</th></tr></thead>
+<tbody>
+<tr><td class="k"><b>Slow password hash</b> with a salt</td><td>You store passwords. Never store them as plain text or with a fast hash</td></tr>
+<tr><td class="k"><b>Key management service</b> (KMS)</td><td>You encrypt data and ask “where does the key live?”</td></tr>
+<tr><td class="k"><b>Envelope encryption</b>: a key that locks another key</td><td>You want to change keys without encrypting everything again</td></tr>
+<tr><td class="k"><b>Crypto-erase</b>: delete the key, not the data</td><td>You must delete one customer's data everywhere, also in old backups</td></tr>
+<tr><td class="k"><b>End-to-end encryption</b></td><td>Your own server must not be able to read the content</td></tr>
+<tr><td class="k"><b>Encryption between services</b> (mutual TLS)</td><td>“It is internal” is the only protection you have</td></tr>
+<tr><td class="k"><b>Least privilege</b> and sandboxes</td><td>A part handles files or data from outside</td></tr>
+<tr><td class="k"><b>Append-only audit log</b></td><td>You must prove later who did what</td></tr>
+<tr><td class="k"><b>Signed builds and images</b></td><td>You want to know that production runs what you built</td></tr>
+<tr><td class="k"><b>Authenticator app or passkey</b></td><td>Users log in to something important</td></tr>
+</tbody>
+</table></div>
+</section>
+
+<section class="topic" id="lab">
+<h2><span class="num">🧪</span>Lab 1: steal a phone (on paper) and guess the passcode</h2>
+<div class="lab"><span class="box-t">Goal</span>
+See topic 1.2 with real numbers. Everything is <b>fake data made by the agent</b>, on your own machine. You <b>predict</b>, and then you <b>judge</b> the result.</div>
+<h3>Step 1: write down your predictions</h3>
+<ol>
+  <li>How long does one computer need to try all one million 6-digit passcodes with a normal fast hash: a second, an hour, or a day?</li>
+  <li>And with a slow hash?</li>
+  <li>The thief knows the right passcode, but does not have the device key. Does the data open?</li>
+  <li>200 MB are encrypted. You change the passcode. How much must be encrypted again?</li>
+</ol>
+<h3>Step 2: give this prompt to your agent</h3>
+<pre class="prompt">Run a small security experiment for me, only with fake data that you create.
+Do not change any file in the repo: put temporary files outside it. Use a short script.
+
+1. FAST: hash a random 6-digit passcode with a salt and a normal fast hash.
+   Then find it by trying all the codes. How long does it take?
+2. SLOW: do the same with a slow password hash (about a quarter of a second per guess).
+   Do not run all the guesses. Measure five, and calculate the time for one million.
+3. DEVICE KEY: make a random "device key". Build key K from the device key + the passcode.
+   Lock a random key K2 with K, and lock 200 MB of fake data with K2.
+   Try to open it with the RIGHT passcode but another device key. What happens?
+4. NEW PASSCODE: change the passcode. Show me how many bytes had to be locked again,
+   and that the 200 MB did not change.
+5. ERASE: delete only the small locked K2. Can anything open the 200 MB now?
+
+Show the real numbers in a short table, and explain each step in one simple sentence.
+Do not explain the code. Delete the temporary files at the end.</pre>
+<h3>Step 3: compare</h3>
+<details class="q"><summary>Open after you have the agent's result</summary><div class="a">
+<p>This is what we got on one small machine. Your numbers will be different. Look at the pattern.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Step</th><th>Result</th><th>What it proves</th></tr></thead>
+<tbody>
+<tr><td class="k">1. Fast hash</td><td>All one million codes in <b>less than half a second</b></td><td>A passcode alone is not a key</td></tr>
+<tr><td class="k">2. Slow hash</td><td>0.27 seconds per guess → about <b>3 days</b> for all</td><td>Much better, but not “never”. More computers make it shorter</td></tr>
+<tr><td class="k">3. Other device key</td><td>Right passcode, and it <b>did not open</b></td><td>The thief needs this phone, not only the code</td></tr>
+<tr><td class="k">4. New passcode</td><td><b>60 bytes</b> locked again. The 200 MB did not change</td><td>One more key saves a lot of work</td></tr>
+<tr><td class="k">5. Erase</td><td>60 bytes deleted, 200 MB are useless</td><td>Delete the key = delete the data</td></tr>
+</tbody>
+</table></div>
+</div></details>
+<label class="got"><input type="checkbox" data-key="p01-lab"> I predicted, ran it and compared</label>
+</section>
+
+<section class="topic" id="agent">
+<h2><span class="num">🤖</span>Practice: write the prompt yourself</h2>
+<p>Read the case, then write your own prompt <b>before</b> you open the example.</p>
+<div class="design"><span class="box-t">The case</span>
+A clinic wants a small app. Patients upload photos of their medical reports, and the doctor reads them. There is a backup every night. The clinic has five employees and one external IT company.</div>
+<p>Your prompt should answer: <b>What do we protect? From whom? What happens when someone gets in? How will the agent prove it?</b></p>
+<details class="q"><summary>See an example prompt</summary>
+<pre class="prompt">Design the security of an app where patients upload photos of medical reports
+and their doctor reads them. Do not write code yet.
+
+Assume that each of these will happen one day:
+1. someone steals the server's disk or last night's backup,
+2. the password of one employee is stolen,
+3. a patient uploads a file that attacks our image software,
+4. someone at the external IT company is curious.
+
+For each case tell me: what can the attacker read, and what stops them.
+Then show me: where every encryption key lives, who can read it, and how we change it.
+List every copy of the photos, also backups and logs.
+Tell me what we still have to trust, and the biggest risk that is left.
+After I approve, build it, and show me a test for cases 1 to 3.</pre>
+<p>Notice: it does not say “make it secure”. It says <b>what will go wrong</b>, and asks what is still safe.</p>
+</details>
+<div class="agent"><span class="box-t">Check the agent's answer</span>
+<ul>
+  <li>☐ The key is <b>not</b> beside the data: not in the code, not in the backup.</li>
+  <li>☐ The backup is protected like the main data.</li>
+  <li>☐ Employees log in with two factors, and each one sees only what they need.</li>
+  <li>☐ Uploaded files are handled in a closed place, without network and without access to other data.</li>
+  <li>☐ There is a log of who opened which report, and the IT company cannot edit it.</li>
+  <li>☐ It says clearly <b>what we still trust</b>. An answer with “100% secure” is a bad sign.</li>
+</ul></div>
+<label class="got"><input type="checkbox" data-key="p01-agent"> I wrote my own prompt</label>
+</section>
+
+<section class="topic" id="recap">
+<h2><span class="num">✔</span>Lesson 1 recap</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Term</th><th>Its role</th><th>When you think about it</th></tr></thead>
+<tbody>
+<tr><td class="k">Threat model</td><td>Protect what, from whom</td><td>Before every security decision</td></tr>
+<tr><td class="k">Key</td><td>The only thing that must stay secret</td><td>“Where does it live?”</td></tr>
+<tr><td class="k">Security chip</td><td>Uses a key but never gives it out</td><td>Phones, and KMS on servers</td></tr>
+<tr><td class="k">Slow hash + salt</td><td>Makes guessing expensive</td><td>Passwords and passcodes</td></tr>
+<tr><td class="k">End-to-end encryption</td><td>The middle cannot read</td><td>Messages, private backups</td></tr>
+<tr><td class="k">Key server</td><td>Says which public key belongs to whom</td><td>“What if this answer is false?”</td></tr>
+<tr><td class="k">Sandbox + permissions</td><td>A bad app or a bug does less damage</td><td>Anything that reads data from outside</td></tr>
+<tr><td class="k">Defence in depth</td><td>Several walls, not one</td><td>One bug must not be enough</td></tr>
+<tr><td class="k">Attestation</td><td>A machine proves what it is running</td><td>You send private data to a cloud</td></tr>
+<tr><td class="k">Transparency log</td><td>A public list that only grows</td><td>“Can they hide what they did?”</td></tr>
+</tbody>
+</table></div>
+<div class="remember"><span class="box-t">The whole lesson in one sentence</span>
+<p class="mem">Someone will get in. Keep the key away from them, limit what they can touch, and make it impossible to hide.</p></div>
+<p style="margin-top:14px"><b>Next lesson:</b> back to the start of the course, lecture 1: the basic <b>security principles</b>. You already met three of them today: threat model, least privilege and defence in depth.
+When you are done here, tell the agent: <i>“I finished lesson 1. Read Security/Berkeley/learning/ROADMAP.md and build lesson 2.”</i></p>
+</section>
+
+<section class="topic" id="sources">
+<h2><span class="num">📚</span>Sources</h2>
+<p class="note">Only if you want to check a fact. You do not need to read them.</p>
+<ul>
+<li>The lecture: <a href="https://www.youtube.com/watch?v=_li96Tgopco">CS 161 Fall 2025, Phone Security</a>, Prof. David Wagner, UC Berkeley · <a href="https://docs.google.com/presentation/d/1KEwpimfaL8iYXVGxsG7HM7-Wsd9pWUIQe4P1IER9nsc/edit">slides</a> · <a href="https://fa25.cs161.org/">course website</a></li>
+<li>Backups, and who has the keys: <a href="https://support.apple.com/en-us/102651">iCloud data security overview</a> · <a href="https://support.apple.com/en-us/108756">Advanced Data Protection</a> · <a href="https://support.apple.com/en-us/122234">ADP in the UK</a></li>
+<li>iMessage: <a href="https://support.apple.com/guide/security/how-imessage-sends-and-receives-messages-sec70e68c949/web">how it sends messages</a> · <a href="https://support.apple.com/en-us/118246">Contact Key Verification</a></li>
+<li>Kinds of bugs in 2018: <a href="https://security.googleblog.com/2019/05/queue-hardening-enhancements.html">Android security blog</a> · Memory tagging: <a href="https://security.apple.com/blog/memory-integrity-enforcement/">Memory Integrity Enforcement</a></li>
+<li>Private cloud: <a href="https://security.apple.com/blog/private-cloud-compute/">Private Cloud Compute</a></li>
+</ul>
+<p class="note">The stories, dates and numbers in 1.1, 1.6 and the questions come from the lecture. The pictures were drawn for this lesson.</p>
+</section>
+
+</main>
+</body>
+</html>

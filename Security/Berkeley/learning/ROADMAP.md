@@ -1,0 +1,73 @@
+# Security (Berkeley CS 161): ROADMAP
+
+> First read `../learning.md` (permanent rules). It wins over this file.
+> Any agent: read this whole file before writing a page, and update the status in §2 after.
+
+## 1. Decisions
+
+| # | Decision |
+|---|---|
+| D1 | Same format, look and rules as `Kafka/learning/`. English in files, Egyptian Arabic in chat. |
+| D2 | Source = CS 161 Fall 2025 (Prof. David Wagner): video, official slides, course site <https://fa25.cs161.org>. Cover **all the notes** the professor says, also stories and student questions, in very simple words. |
+| D3 | Lesson 1 = lecture 27 (Phone Security), because Keroles sent that video first. It is the **last** lecture. After it: lesson N = lecture N−1. This order is a proposal; Keroles can change it. |
+| D4 | One lesson per session. Wait for "I finished lesson N". |
+| D5 | The repo is **public**. Do not commit transcripts, videos, slide images or screenshots (Berkeley's material). `../transcripts/` is git-ignored. Draw our own SVGs. |
+
+## 2. Pages
+
+✅ built · ⏳ next · ⬜ planned
+
+| Lesson | File | Lecture | YouTube id | Status |
+|---|---|---|---|---|
+| 1 | `01-phone-security.html` | 27 · Phone security | `_li96Tgopco` | ✅ |
+| 2 | `02-security-principles.html` | 1 · Security principles | `2IluqgnUdI4` | ⏳ |
+| 3 | `03-program-memory.html` | 2 · How a program uses memory | `2IluqgnUdI4` | ⬜ |
+| 4 | `04-memory-bugs.html` | 3 · Memory safety bugs | `CqAOqTA54IA` | ⬜ |
+| 5 | `05-memory-bugs-2.html` | 4 · More memory bugs | `CqAOqTA54IA` | ⬜ |
+| 6 | `06-memory-defences.html` | 5 · Defences for memory bugs | `Xw-CXkkOFHU` | ⬜ |
+| 7 | `07-intro-crypto.html` | 6 · Introduction to cryptography | `PRkCpVt34ig` | ⬜ |
+| 8 | `08-block-ciphers.html` | 7 · One-time pads & block ciphers | `zsOpTrY11g8` | ⬜ |
+| 9 | `09-cipher-modes.html` | 8 · Block cipher modes | `zsOpTrY11g8` | ⬜ |
+| 10 | `10-hashes-macs.html` | 9 · Hashes & MACs | `NZCNTI-ZJEA` | ⬜ |
+| 11 | `11-key-exchange.html` | 10 · Randomness & key exchange | `NZCNTI-ZJEA` | ⬜ |
+| 12 | `12-public-key.html` | 11 · Public keys & signatures | `PEPJVzhHUWw` | ⬜ |
+| 13 | `13-certificates-passwords.html` | 12 · Certificates & passwords | `PEPJVzhHUWw` | ⬜ |
+| 14 | `14-web-intro.html` | 13 · Introduction to the web | find it in the playlist | ⬜ |
+| 15 | `15-cookies-csrf.html` | 14 · Cookies & CSRF | find it in the playlist | ⬜ |
+| 16 | `16-xss.html` | 15 · XSS & UI attacks | find it in the playlist | ⬜ |
+| 17 | `17-sql-injection.html` | 16 · SQL injection & CAPTCHAs | find it in the playlist | ⬜ |
+| 18 | `18-networking-intro.html` | 17 · Introduction to networking | find it in the playlist | ⬜ |
+| 19 | `19-low-level-attacks.html` | 18 · Low-level network attacks | find it in the playlist | ⬜ |
+| 20 | `20-tcp-udp.html` | 19 · BGP, TCP & UDP | find it in the playlist | ⬜ |
+| 21 | `21-tls.html` | 20 · TLS | find it in the playlist | ⬜ |
+| 22 | `22-dns.html` | 21 · DNS | find it in the playlist | ⬜ |
+| 23 | `23-dnssec.html` | 22 · DNSSEC | find it in the playlist | ⬜ |
+| 24 | `24-dos-firewalls.html` | 23 · Denial of service & firewalls | find it in the playlist | ⬜ |
+| 25 | `25-intrusion-detection.html` | 24 · Intrusion detection | find it in the playlist | ⬜ |
+| 26 | `26-ai-security.html` | 25 · ML / AI security | find it in the playlist | ⬜ |
+| 27 | `27-anonymity-tor.html` | 26 · Anonymity & Tor | find it in the playlist | ⬜ |
+
+Two lectures can share one video. The course site links slides for each lecture.
+
+## 3. Page template
+
+Copy the structure of `01-phone-security.html`: goals → words you need first → topics (video links, what it is + SVG, analogy,
+"Checked after the lecture" (`.tip`), what goes wrong, directing the agent, memory sentence, quiz, checkbox `data-key="pNN-tM"`)
+→ know it exists → lab → practice → recap → sources. Pager and sidebar come from `PAGES` in `assets/app.js`.
+
+## 4. How to build the next lesson
+
+1. Get the subtitles, outside the repo: `yt-dlp --js-runtimes node --write-auto-subs --sub-langs en-orig --skip-download <url>`. They are automatic, so names and terms can be wrong: compare with the slides.
+2. Slides: open the Google Slides link in the video description, replace `/edit…` with `/export/pdf`. Look at video frames for drawings that are not in the slides.
+3. Check facts that can change (products, defaults, numbers) in official docs. Put differences in "Checked after the lecture".
+4. Run the lab yourself first, and use the real numbers. Labs use only fake data on the learner's own machine.
+5. Set `ready: true`, update §2 and `../TODO.md`, and check the page in a browser: light, dark, phone width, quizzes, checkboxes.
+
+## 5. Verified facts (2026-12-31)
+
+- Standard iCloud Backup is encrypted, but Apple holds the keys. It also contains the key for Messages in iCloud. ADP is opt-in; new users in the UK cannot turn it on (support.apple.com 102651, 108756, 122234).
+- iMessage Contact Key Verification exists and is opt-in (118246).
+- Memory Integrity Enforcement (memory tagging, always on) since iPhone 17 / iPhone Air.
+- Private Cloud Compute: all program images are public, source code only for some parts.
+- Android 2018: out-of-bounds, use-after-free and integer overflow = 90% of high-severity bugs; most in media and Bluetooth.
+- Lab 1 (Python, one small machine): 1M SHA-256 guesses 0.44 s; PBKDF2 at 2M rounds 0.27 s per guess → 3.1 days; changing the passcode re-locks 60 bytes, 200 MB unchanged.
