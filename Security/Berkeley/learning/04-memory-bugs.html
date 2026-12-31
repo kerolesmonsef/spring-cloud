@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4 · Memory safety bugs</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js"></script>
+</head>
+<body>
+<main>
+
+<p class="eyebrow">Lesson 4 · Berkeley CS 161, lecture 3</p>
+<h1>Memory safety bugs</h1>
+<p class="lede">This lesson has <b>one main idea</b>: a program keeps a place of a fixed size for your input. If it does not <b>check the length</b>, a long input writes over the neighbours. And one of the neighbours is the note that says where the program goes next.
+In lesson 3 you got the map. Today you see what goes wrong on it.</p>
+
+<div class="goals">
+  <span class="box-t" style="color:var(--blue)">By the end of this lesson you can</span>
+  <ul>
+    <li>Explain a buffer overflow to a friend with the story of an airline ticket.</li>
+    <li>Say in five steps how a too long name becomes full control of a program.</li>
+    <li>Explain why a length check can be there, and still be wrong.</li>
+    <li>Say what Java protects you from, and what it does <b>not</b>.</li>
+  </ul>
+  <div class="meta"><span>⏱ about 75 minutes (the video part is about 85 minutes)</span><span>🧩 8 topics + 1 lab the agent runs</span><span>🧠 nothing to memorise</span></div>
+</div>
+<div class="tip"><span class="box-t">Good to know before you start</span>
+<p>The professor shows how attackers think, because you cannot defend against something you do not understand. We follow the <b>idea</b>, in pictures. You will not write an attack, and you do not need to.</p>
+<p>From lesson 3 you need only three facts:</p>
+<ol><li>Local values sit in a <b>stack frame</b>.</li><li>A little higher in the same frame sits the <b>return address</b> (the course calls it RIP): “when you finish, continue here”.</li><li>Data is written <b>from low to high</b>, so towards that note.</li></ol></div>
+<section class="topic" id="words">
+<h2><span class="num">🔤</span>Words you need first, and the map</h2>
+<p>Read this once. Come back when a word is not clear.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 210" role="img" aria-label="The whole lesson: long input, no length check, neighbour overwritten, attacker controls the program">
+<defs><marker id="f1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="f1green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-blue" x="12" y="40" width="160" height="72" rx="8"/>
+<text class="tx" x="92.0" y="72.0" text-anchor="middle">Long input</text>
+<text class="ts" x="92.0" y="89.0" text-anchor="middle">from a stranger</text>
+<rect class="bx-rose" x="200" y="40" width="160" height="72" rx="8"/>
+<text class="tx" x="280.0" y="72.0" text-anchor="middle">No good check</text>
+<text class="ts" x="280.0" y="89.0" text-anchor="middle">“it will fit”</text>
+<rect class="bx-amber" x="388" y="40" width="160" height="72" rx="8"/>
+<text class="tx" x="468.0" y="72.0" text-anchor="middle">Neighbour changed</text>
+<text class="ts" x="468.0" y="89.0" text-anchor="middle">data, or the way back</text>
+<rect class="bx-rose" x="576" y="40" width="160" height="72" rx="8"/>
+<text class="tx" x="656.0" y="72.0" text-anchor="middle">Attacker decides</text>
+<text class="ts" x="656.0" y="89.0" text-anchor="middle">what happens next</text>
+<path class="ln" d="M172 76H198" marker-end="url(#f1)"/>
+<path class="ln" d="M360 76H386" marker-end="url(#f1)"/>
+<path class="ln" d="M548 76H574" marker-end="url(#f1)"/>
+<rect class="bx-green" x="200" y="150" width="160" height="44" rx="8"/>
+<text class="tx" x="280.0" y="176.5" text-anchor="middle">Good length check</text>
+<path class="ln ln-green" d="M280 149V114" marker-end="url(#f1green)"/>
+<text class="ts" x="372" y="177" text-anchor="start">stops everything here</text>
+</svg>
+<figcaption>The whole lesson in one picture. Break the chain at the second box, and nothing else can happen.</figcaption>
+</figure>
+<div class="tablewrap"><table>
+<thead><tr><th>Word</th><th>What it means</th><th>Where</th></tr></thead>
+<tbody>
+<tr><td class="k">Vulnerability</td><td>A mistake in a program that an attacker can use</td><td>all</td></tr>
+<tr><td class="k">Exploit</td><td>The trick (often a special input) that uses the vulnerability</td><td>all</td></tr>
+<tr><td class="k">Buffer</td><td>A place in memory with a fixed size, for example 20 bytes for a name</td><td>4.2</td></tr>
+<tr><td class="k">Buffer overflow (or overrun)</td><td>Writing past the end of a buffer</td><td>4.2</td></tr>
+<tr><td class="k">Bounds check</td><td>The question “is this still inside the buffer?” before writing</td><td>4.2</td></tr>
+<tr><td class="k">Function pointer</td><td>A value in memory that says which function to call</td><td>4.3</td></tr>
+<tr><td class="k">Stack smashing</td><td>A buffer overflow on the stack, usually to change the return address</td><td>4.4</td></tr>
+<tr><td class="k">Shellcode</td><td>The small piece of code an attacker brings along</td><td>4.5</td></tr>
+<tr><td class="k">Signed / unsigned number</td><td>Can be negative / only zero and up</td><td>4.7</td></tr>
+<tr><td class="k">Integer overflow</td><td>A number gets too big for its place and jumps to a wrong value</td><td>4.8</td></tr>
+</tbody>
+</table></div>
+<label class="got"><input type="checkbox" data-key="p04-words"> I know these words well enough to start</label>
+</section>
+
+<section class="topic" id="t1">
+<h2><span class="num">4.1</span>The passenger with a very long name</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/CqAOqTA54IA?t=2545">0:42:25</a> the story · <a href="https://youtu.be/CqAOqTA54IA?t=2736">0:45:36</a> what the students found</p>
+<span class="step">The story</span>
+<p>The professor says it himself: this story is <b>invented</b>. It only shows the idea. Many years ago an airline has a simple screen. Line 2 is your name, line 3 is your class.</p>
+<p>Alice buys a ticket online. Her cat jumps on the keyboard and holds the H key. The name is now so long that it runs into the next line, and <b>writes over</b> the word ECONOMY.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 250" role="img" aria-label="Three screens of an airline computer: normal, too many letters, and an exploit with spaces">
+<defs></defs>
+<text class="tx" x="130" y="26" text-anchor="middle">Normal</text>
+<rect class="bx-blue" x="12" y="40" width="236" height="165" rx="8"/>
+<text class="tx" x="32" y="72" text-anchor="start">FLIGHT 293</text>
+<text class="tx" x="32" y="110" text-anchor="start">ALICE SMITH</text>
+<text class="tx" x="32" y="134" text-anchor="start">ECONOMY</text>
+<text class="tx" x="32" y="180" text-anchor="start">SPECIAL: NONE</text>
+<text class="tx" x="380" y="26" text-anchor="middle">The cat on the H key</text>
+<rect class="bx-amber" x="262" y="40" width="236" height="165" rx="8"/>
+<text class="tx" x="282" y="72" text-anchor="start">FLIGHT 293</text>
+<text class="tx" x="282" y="110" text-anchor="start">ALICE SMITHHHHHHHHH</text>
+<text class="tx" x="282" y="134" text-anchor="start">HHONOMY</text>
+<text class="tx" x="282" y="180" text-anchor="start">SPECIAL: NONE</text>
+<text class="tx" x="630" y="26" text-anchor="middle">On purpose</text>
+<rect class="bx-rose" x="512" y="40" width="236" height="165" rx="8"/>
+<text class="tx" x="532" y="72" text-anchor="start">FLIGHT 293</text>
+<text class="tx" x="532" y="110" text-anchor="start">ALICE SMITH·········</text>
+<text class="tx" x="532" y="134" text-anchor="start">FIRST</text>
+<text class="tx" x="532" y="180" text-anchor="start">SPECIAL: NONE</text>
+<text class="ts" x="130" y="232" text-anchor="middle">name on line 2, class on line 3</text>
+<text class="ts" x="380" y="232" text-anchor="middle">the name runs into the class</text>
+<text class="ts" x="630" y="232" text-anchor="middle">spaces (·), then a new class</text>
+</svg>
+<figcaption>Nobody hacked the airline. Somebody only typed a <b>longer name</b>.</figcaption>
+</figure>
+<span class="step">Think like an attacker</span>
+<p>The professor asked the class: how can Alice use this next time? The answers:</p>
+<ul><li>Type many letters, and then <b>FIRST</b>. Now she sits in first class.</li>
+<li>Use <b>spaces</b>, not letters. Then the name looks normal and nobody at the desk is suspicious.</li>
+<li>Go one line further, and write into the special instructions: “give this passenger a free glass of champagne”.</li></ul>
+<p>“You are now officially certified hacker”, said the professor.</p>
+<div class="analogy"><span class="box-t">Analogy</span>
+A paper form with small boxes. You write your name so long that it goes into the box “Office use only: approved yes / no”. The clerk reads the box and believes it.</div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">A long input does not stop at the line. Somebody must stop it.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. What was the real mistake: the long name, or something else?</summary><p class="a">The program did not check the length. A long name is only an input. Strange inputs always come.</p></details>
+<details class="q"><summary>Q2. Why are spaces better for the attacker than letters?</summary><p class="a">A person who looks at the screen sees nothing strange.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p04-t1"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t2">
+<h2><span class="num">4.2</span>The same thing in memory: nobody checks</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/CqAOqTA54IA?t=2918">0:48:38</a> no bounds check in C · <a href="https://youtu.be/CqAOqTA54IA?t=3039">0:50:39</a> the function that should die</p>
+<span class="step">What it is</span>
+<p>A <b>buffer</b> is a place in memory with a fixed size. Writing past its end is a <b>buffer overflow</b>. Some people say “overrun”. It is the same.</p>
+<p>For C a buffer is only a start address. C does not remember how long it is. If you say “write into place 5” and there are only 4, C writes. What was there before is gone.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 230" role="img" aria-label="A buffer of four bytes. C writes past the end; Java stops">
+<defs><marker id="f3rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<text class="tx" x="190" y="26" text-anchor="middle">C</text>
+<rect class="bx-blue" x="30" y="45" width="49" height="46" rx="8"/>
+<text class="tx" x="54.5" y="72.5" text-anchor="middle">0</text>
+<rect class="bx-blue" x="83" y="45" width="49" height="46" rx="8"/>
+<text class="tx" x="107.5" y="72.5" text-anchor="middle">1</text>
+<rect class="bx-blue" x="136" y="45" width="49" height="46" rx="8"/>
+<text class="tx" x="160.5" y="72.5" text-anchor="middle">2</text>
+<rect class="bx-blue" x="189" y="45" width="49" height="46" rx="8"/>
+<text class="tx" x="213.5" y="72.5" text-anchor="middle">3</text>
+<rect class="bx-amber" x="242" y="45" width="49" height="46" rx="8"/>
+<text class="tx" x="266.5" y="72.5" text-anchor="middle">4</text>
+<rect class="bx-rose" x="295" y="45" width="49" height="46" rx="8"/>
+<text class="tx" x="319.5" y="72.5" text-anchor="middle">5</text>
+<text class="ts" x="134" y="112" text-anchor="middle">my place: 4 bytes</text>
+<text class="ts" x="260" y="112" text-anchor="middle">not mine</text>
+<text class="tx" x="570" y="26" text-anchor="middle">Java</text>
+<rect class="bx-blue" x="410" y="45" width="49" height="46" rx="8"/>
+<text class="tx" x="434.5" y="72.5" text-anchor="middle">0</text>
+<rect class="bx-blue" x="463" y="45" width="49" height="46" rx="8"/>
+<text class="tx" x="487.5" y="72.5" text-anchor="middle">1</text>
+<rect class="bx-blue" x="516" y="45" width="49" height="46" rx="8"/>
+<text class="tx" x="540.5" y="72.5" text-anchor="middle">2</text>
+<rect class="bx-blue" x="569" y="45" width="49" height="46" rx="8"/>
+<text class="tx" x="593.5" y="72.5" text-anchor="middle">3</text>
+<rect class="bx-amber" x="622" y="45" width="49" height="46" rx="8"/>
+<text class="tx" x="646.5" y="72.5" text-anchor="middle">4</text>
+<rect class="bx-amber" x="675" y="45" width="49" height="46" rx="8"/>
+<text class="tx" x="699.5" y="72.5" text-anchor="middle">5</text>
+<text class="ts" x="514" y="112" text-anchor="middle">my place: 4 bytes</text>
+<text class="ts" x="640" y="112" text-anchor="middle">not mine</text>
+<path class="ln ln-rose" d="M319 160V93" marker-end="url(#f3rose)"/>
+<text class="ts" x="319" y="180" text-anchor="middle">“write into place 5”</text>
+<text class="ts" x="319" y="200" text-anchor="middle">done, no question asked</text>
+<rect class="bx-green" x="614" y="128" width="140" height="46" rx="8"/>
+<text class="tx" x="684.0" y="147.0" text-anchor="middle">Exception</text>
+<text class="ts" x="684.0" y="164.0" text-anchor="middle">stopped before</text>
+<text class="ts" x="684" y="200" text-anchor="middle">“write into place 5”</text>
+<path class="ln ln-rose" d="M684 188V176" marker-end="url(#f3rose)"/>
+</svg>
+<figcaption>Same wrong step, two answers. C <b>trusts you</b>. Java checks every time.</figcaption>
+</figure>
+<span class="step">A function that should die</span>
+<p>C has an old function called <code>gets</code>. It reads one line of input and puts it into your buffer. You give it the buffer, but there is <b>no way to tell it the size</b>. So it writes until the line ends, however long that is.</p>
+<p>The professor asked who knows it. Almost nobody. “This is a function that should die.” There is no safe way to use it.</p>
+<div class="analogy"><span class="box-t">Analogy</span>
+You fill a glass from a tap with your eyes closed. The tap does not know how big the glass is. If you do not stop it, the water goes on the table, and on the papers next to it.</div>
+<div class="design"><span class="box-t">System design</span>
+<b>In Java</b> every array knows its length, and every access is checked. A wrong index gives <code>ArrayIndexOutOfBoundsException</code>. So your own Java code does not have this bug. But the JVM, the operating system, the database, the browser, and many image and compression libraries are written in C or C++.</div>
+<div class="tip"><span class="box-t">Checked after the lecture</span>
+<code>gets</code> is not only a bad idea: it was <b>removed</b> from the C language in the 2011 version (C11).</div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>Nothing visible happens.</b> This is the bad part. A small overflow often gives no error. Symptoms, if there are any: a value changes and nobody changed it, or a crash far away from the real mistake.</div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">C asks “where?”. It never asks “how much fits?”.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. Why can gets never be used safely?</summary><p class="a">It cannot know the size of the buffer, so it cannot stop in time.</p></details>
+<details class="q"><summary>Q2. Does a program with a buffer overflow always crash?</summary><p class="a">No. Often nothing visible happens. That makes it hard to find.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p04-t2"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t3">
+<h2><span class="num">4.3</span>How bad is it? It depends on the neighbour</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/CqAOqTA54IA?t=3160">0:52:40</a> champagne in memory · <a href="https://youtu.be/CqAOqTA54IA?t=3286">0:54:46</a> the admin flag · <a href="https://youtu.be/CqAOqTA54IA?t=3530">0:58:50</a> commands and function pointers · <a href="https://youtu.be/CqAOqTA54IA?t=3776">1:02:56</a> number one in 2023</p>
+<span class="step">What it is</span>
+<p>An overflow alone is only a broken value. The question is: <b>what is stored right after the buffer?</b></p>
+<figure class="fig">
+<svg viewBox="0 0 760 266" role="img" aria-label="Four memories with the name buffer at the bottom and four different neighbours above it">
+<defs><marker id="f4rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx" x="12" y="40" width="170" height="48"/>
+<text class="tx" x="97.0" y="68.5" text-anchor="middle">…</text>
+<rect class="bx-amber" x="12" y="88" width="170" height="48"/>
+<text class="tx" x="97.0" y="116.5" text-anchor="middle">special notes</text>
+<rect class="bx-blue" x="12" y="136" width="170" height="48"/>
+<text class="tx" x="97.0" y="164.5" text-anchor="middle">name</text>
+<rect class="bx-blue" x="12" y="184" width="170" height="48"/>
+<text class="tx" x="97.0" y="212.5" text-anchor="middle">name</text>
+<path class="ln ln-rose" d="M32 226V94" marker-end="url(#f4rose)"/>
+<text class="ts" x="107" y="247" text-anchor="middle">free champagne</text>
+<rect class="bx" x="200" y="40" width="170" height="48"/>
+<text class="tx" x="285.0" y="68.5" text-anchor="middle">…</text>
+<rect class="bx-amber" x="200" y="88" width="170" height="48"/>
+<text class="tx" x="285.0" y="116.5" text-anchor="middle">is admin? 0 → 1</text>
+<rect class="bx-blue" x="200" y="136" width="170" height="48"/>
+<text class="tx" x="285.0" y="164.5" text-anchor="middle">name</text>
+<rect class="bx-blue" x="200" y="184" width="170" height="48"/>
+<text class="tx" x="285.0" y="212.5" text-anchor="middle">name</text>
+<path class="ln ln-rose" d="M220 226V94" marker-end="url(#f4rose)"/>
+<text class="ts" x="295" y="247" text-anchor="middle">administrator rights</text>
+<rect class="bx" x="388" y="40" width="170" height="48"/>
+<text class="tx" x="473.0" y="68.5" text-anchor="middle">…</text>
+<rect class="bx-rose" x="388" y="88" width="170" height="48"/>
+<text class="tx" x="473.0" y="116.5" text-anchor="middle">command to run</text>
+<rect class="bx-blue" x="388" y="136" width="170" height="48"/>
+<text class="tx" x="473.0" y="164.5" text-anchor="middle">name</text>
+<rect class="bx-blue" x="388" y="184" width="170" height="48"/>
+<text class="tx" x="473.0" y="212.5" text-anchor="middle">name</text>
+<path class="ln ln-rose" d="M408 226V94" marker-end="url(#f4rose)"/>
+<text class="ts" x="483" y="247" text-anchor="middle">runs another program</text>
+<rect class="bx" x="576" y="40" width="170" height="48"/>
+<text class="tx" x="661.0" y="68.5" text-anchor="middle">…</text>
+<rect class="bx-rose" x="576" y="88" width="170" height="48"/>
+<text class="tx" x="661.0" y="116.5" text-anchor="middle">function pointer</text>
+<rect class="bx-blue" x="576" y="136" width="170" height="48"/>
+<text class="tx" x="661.0" y="164.5" text-anchor="middle">name</text>
+<rect class="bx-blue" x="576" y="184" width="170" height="48"/>
+<text class="tx" x="661.0" y="212.5" text-anchor="middle">name</text>
+<path class="ln ln-rose" d="M596 226V94" marker-end="url(#f4rose)"/>
+<text class="ts" x="671" y="247" text-anchor="middle">jumps to any code</text>
+<text class="ts" x="12" y="24" text-anchor="start">↑ higher addresses</text>
+</svg>
+<figcaption>The same bug four times. Only the <b>neighbour</b> is different, and so the damage is different.</figcaption>
+</figure>
+<div class="tablewrap"><table>
+<thead><tr><th>Neighbour</th><th>What the attacker gets</th></tr></thead>
+<tbody>
+<tr><td class="k">Some text</td><td>A small lie, like the free champagne</td></tr>
+<tr><td class="k"><b>“Is this user an admin?”</b></td><td>They write a 1 there. No password needed</td></tr>
+<tr><td class="k">The name of a command that runs later</td><td>Their own command runs on your machine</td></tr>
+<tr><td class="k"><b>A function pointer</b></td><td>They choose the <b>address</b> of the code that runs next</td></tr>
+</tbody>
+</table></div>
+<span class="step">The strange twist</span>
+<p>With a function pointer the attacker can jump to any code in memory. But their own code is not in there. How does it get in?</p>
+<p>A student found it: <b>the attacker says that the code is their name</b>. The program reads the “name” and copies it into memory. It brings the attacker's code in by itself. Remember lesson 3: bytes have no label.</p>
+<span class="step">Questions from the class</span>
+<ul>
+<li><b>How do they know how many spaces?</b> They try: one, two, three. Or they download the same program and look inside.</li>
+<li><b>Is that not suspicious?</b> A person would notice. But servers handle millions of requests, and nobody looks at each one. “Computers don't get suspicious.”</li>
+<li><b>What if the order in memory is different?</b> Then this example is harmless. But in real programs there is almost always something valuable nearby.</li></ul>
+<div class="tip"><span class="box-t">Checked after the lecture</span>
+The slide shows the official list of the most dangerous software mistakes from <b>2023</b>: writing out of bounds is number <b>1</b>. In the list of <b>2025</b> it is number <b>5</b>. Now web mistakes are at the top: cross-site scripting (1), SQL injection (2), CSRF (3), missing authorization (4). You will learn the first three in lessons 15 to 17.</div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>“It is only one wrong byte.”</b> In the lab one extra letter turns a normal user into an admin.</div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">The bug is the same. The neighbour decides the damage.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. How does the attacker's code get into the memory of your program?</summary><p class="a">They send it as normal input. The program copies it into memory by itself.</p></details>
+<details class="q"><summary>Q2. The buffer is followed by unused memory. Is the bug harmless?</summary><p class="a">Today perhaps. But the next version of the program can put something valuable there. Fix it.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p04-t3"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t4">
+<h2><span class="num">4.4</span>Stack smashing: writing over the way back</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/CqAOqTA54IA?t=3896">1:04:56</a> stack smashing · <a href="https://youtu.be/CqAOqTA54IA?t=4018">1:06:58</a> the simplest example · <a href="https://youtu.be/CqAOqTA54IA?t=4140">1:09:00</a> random letters · <a href="https://youtu.be/CqAOqTA54IA?t=4324">1:12:04</a> why 28?</p>
+<span class="step">What it is</span>
+<p>An admin flag right after the name is rare. But on the <b>stack</b> there is <b>always</b> something valuable after a local value: the return address. Every function has one.</p>
+<p>So this is the oldest and most famous trick. It is called <b>stack smashing</b>.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 330" role="img" aria-label="Stack frame before and after: name 20 bytes, saved EBP 4 bytes, return address 4 bytes">
+<defs><marker id="f5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="f5rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<text class="tx" x="195" y="26" text-anchor="middle">normal name</text>
+<rect class="bx" x="100" y="40" width="190" height="42"/>
+<text class="tx" x="195.0" y="65.5" text-anchor="middle">main's frame</text>
+<rect class="bx-green" x="100" y="82" width="190" height="42"/>
+<text class="tx" x="195.0" y="107.5" text-anchor="middle">way back → main</text>
+<rect class="bx" x="100" y="124" width="190" height="42"/>
+<text class="tx" x="195.0" y="149.5" text-anchor="middle">old EBP</text>
+<rect class="bx-blue" x="100" y="166" width="190" height="42"/>
+<text class="tx" x="195.0" y="191.5" text-anchor="middle">name</text>
+<rect class="bx-blue" x="100" y="208" width="190" height="42"/>
+<text class="tx" x="195.0" y="233.5" text-anchor="middle">name</text>
+<rect class="bx-blue" x="100" y="250" width="190" height="42"/>
+<text class="tx" x="195.0" y="275.5" text-anchor="middle">name: Alice</text>
+<text class="tx" x="565" y="26" text-anchor="middle">name that is too long</text>
+<rect class="bx" x="470" y="40" width="190" height="42"/>
+<text class="tx" x="565.0" y="65.5" text-anchor="middle">main's frame</text>
+<rect class="bx-rose" x="470" y="82" width="190" height="42"/>
+<text class="tx" x="565.0" y="107.5" text-anchor="middle">way back → ???</text>
+<rect class="bx-rose" x="470" y="124" width="190" height="42"/>
+<text class="tx" x="565.0" y="149.5" text-anchor="middle">AAAA</text>
+<rect class="bx-amber" x="470" y="166" width="190" height="42"/>
+<text class="tx" x="565.0" y="191.5" text-anchor="middle">AAAA AAAA</text>
+<rect class="bx-amber" x="470" y="208" width="190" height="42"/>
+<text class="tx" x="565.0" y="233.5" text-anchor="middle">AAAA AAAA</text>
+<rect class="bx-amber" x="470" y="250" width="190" height="42"/>
+<text class="tx" x="565.0" y="275.5" text-anchor="middle">AAAA</text>
+<path class="ln ln-rose" d="M690 290V86" marker-end="url(#f5rose)"/>
+<text class="ts" x="700" y="180" text-anchor="start">writing</text>
+<text class="ts" x="700" y="198" text-anchor="start">goes up</text>
+<text class="ts" x="90" y="108" text-anchor="end">4 bytes</text>
+<text class="ts" x="90" y="150" text-anchor="end">4 bytes</text>
+<text class="ts" x="90" y="234" text-anchor="end">20 bytes</text>
+<path class="ln dash" d="M292 103H468" marker-end="url(#f5)"/>
+<text class="ts" x="380" y="95" text-anchor="middle">bytes 25 to 28</text>
+<text class="ts" x="380" y="316" text-anchor="middle">higher addresses are at the top</text>
+</svg>
+<figcaption>20 bytes fill the name. The next 4 go over the old EBP. The next 4 go over <b>the way back</b>.</figcaption>
+</figure>
+<span class="step">What happens then?</span>
+<ol><li>The function reads the long name. Nothing visible happens.</li>
+<li>The function ends. The CPU reads the note “continue at …”.</li>
+<li>The note is now part of the name. The CPU <b>goes there anyway</b>. It has no doubts.</li></ol>
+<div class="tablewrap"><table>
+<thead><tr><th>What was in the name</th><th>What you see</th></tr></thead>
+<tbody>
+<tr><td class="k">Random letters</td><td>The address points to nothing. The program <b>crashes</b> (segmentation fault)</td></tr>
+<tr><td class="k">A chosen address</td><td><b>No crash.</b> The program continues where the attacker wants</td></tr>
+</tbody>
+</table></div>
+<span class="step">The small puzzle from the lecture</span>
+<p>“How long must the input be, to change the whole return address?” The class said 24, 25 and 28. It is <b>28</b>: 20 for the name, 4 for the old EBP, 4 for the return address. The last four bytes are the new address, written with the small end first (little-endian, lesson 3).</p>
+<div class="analogy"><span class="box-t">Analogy</span>
+You put a bookmark in your book and read page 200. Somebody changes your bookmark. You come back, open the book at the bookmark, and read on. You are on the wrong page, and you do not notice.</div>
+<div class="tip"><span class="box-t">Checked after the lecture</span>
+Numbers like 20 + 4 + 4 are for the simple 32-bit pictures of the course. Real compilers add empty space and put things in another order. In the lab (64-bit) 24 letters did no visible damage, and 32 crashed.</div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>“The program crashes with long input.”</b> Many teams call this a small bug with low priority. For an attacker it is an invitation: random letters crash it, so perhaps chosen letters control it.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Ask: <i>“Find crash reports with segmentation faults, or crashes after long or strange input. Treat each one as a possible security problem. Which native code was running?”</i></div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">A crash with a long input is a door that is not open yet.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. Why is the stack such a good target?</summary><p class="a">There is always a return address near the local values. The attacker does not need luck.</p></details>
+<details class="q"><summary>Q2. When does the attack start to work: when the name is written, or later?</summary><p class="a">Later, when the function ends and the CPU follows the note.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p04-t4"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t5">
+<h2><span class="num">4.5</span>From a wrong note to full control</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/CqAOqTA54IA?t=3653">1:00:53</a> code as a name · <a href="https://youtu.be/CqAOqTA54IA?t=5180">1:26:20</a> shellcode · <a href="https://youtu.be/CqAOqTA54IA?t=5303">1:28:23</a> the stages · <a href="https://youtu.be/CqAOqTA54IA?t=5606">1:33:26</a> what if it is too long?</p>
+<span class="step">What it is</span>
+<p>The attacker brings a small program along. It is called <b>shellcode</b>, because it often opens a “shell”: a window where they can type commands on your machine. Often it is very small, and only loads the next part from the attacker's server.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 250" role="img" aria-label="Five steps of the attack">
+<defs><marker id="f6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="f6blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-blue" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx" x="12" y="50" width="132" height="90" rx="8"/>
+<text class="tx" x="78.0" y="82.5" text-anchor="middle">Find</text>
+<text class="ts" x="78.0" y="99.5" text-anchor="middle">a place without</text>
+<text class="ts" x="78.0" y="116.5" text-anchor="middle">a length check</text>
+<circle class="dot" cx="12" cy="50" r="11"/><text class="dn" x="12" y="54.5" text-anchor="middle">1</text>
+<path class="ln" d="M144 95H160" marker-end="url(#f6)"/>
+<rect class="bx-amber" x="162" y="50" width="132" height="90" rx="8"/>
+<text class="tx" x="228.0" y="82.5" text-anchor="middle">Bring code</text>
+<text class="ts" x="228.0" y="99.5" text-anchor="middle">inside the</text>
+<text class="ts" x="228.0" y="116.5" text-anchor="middle">normal input</text>
+<circle class="dot" cx="162" cy="50" r="11"/><text class="dn" x="162" y="54.5" text-anchor="middle">2</text>
+<path class="ln" d="M294 95H310" marker-end="url(#f6)"/>
+<rect class="bx-amber" x="312" y="50" width="132" height="90" rx="8"/>
+<text class="tx" x="378.0" y="82.5" text-anchor="middle">Change the note</text>
+<text class="ts" x="378.0" y="99.5" text-anchor="middle">it points to</text>
+<text class="ts" x="378.0" y="116.5" text-anchor="middle">that code</text>
+<circle class="dot" cx="312" cy="50" r="11"/><text class="dn" x="312" y="54.5" text-anchor="middle">3</text>
+<path class="ln" d="M444 95H460" marker-end="url(#f6)"/>
+<rect class="bx" x="462" y="50" width="132" height="90" rx="8"/>
+<text class="tx" x="528.0" y="82.5" text-anchor="middle">Wait</text>
+<text class="ts" x="528.0" y="99.5" text-anchor="middle">the function</text>
+<text class="ts" x="528.0" y="116.5" text-anchor="middle">ends</text>
+<circle class="dot" cx="462" cy="50" r="11"/><text class="dn" x="462" y="54.5" text-anchor="middle">4</text>
+<path class="ln" d="M594 95H610" marker-end="url(#f6)"/>
+<rect class="bx-rose" x="612" y="50" width="132" height="90" rx="8"/>
+<text class="tx" x="678.0" y="82.5" text-anchor="middle">Control</text>
+<text class="ts" x="678.0" y="99.5" text-anchor="middle">the program works</text>
+<text class="ts" x="678.0" y="116.5" text-anchor="middle">for the attacker</text>
+<circle class="dot" cx="612" cy="50" r="11"/><text class="dn" x="612" y="54.5" text-anchor="middle">5</text>
+<path class="ln ln-blue" d="M160 175H444"/>
+<text class="ts" x="302" y="198" text-anchor="middle">often <tspan font-weight="700">one single input</tspan> does both</text>
+<text class="ts" x="302" y="216" text-anchor="middle">code + filling + new address</text>
+<path class="ln ln-blue" d="M160 175V145"/>
+<path class="ln ln-blue" d="M444 175V145"/>
+</svg>
+<figcaption>Steps 2 and 3 together: the “name” brings the code <b>and</b> the new way back.</figcaption>
+</figure>
+<figure class="fig">
+<svg viewBox="0 0 760 300" role="img" aria-label="The stack after the attack: the way back points down to the start of the name, where the attacker code is">
+<defs><marker id="f7rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx" x="270" y="20" width="220" height="44"/>
+<text class="tx" x="380.0" y="46.5" text-anchor="middle">main's frame</text>
+<rect class="bx-rose" x="270" y="64" width="220" height="44"/>
+<text class="tx" x="380.0" y="90.5" text-anchor="middle">the way back</text>
+<rect class="bx-amber" x="270" y="108" width="220" height="44"/>
+<text class="tx" x="380.0" y="134.5" text-anchor="middle">filling</text>
+<rect class="bx-amber" x="270" y="152" width="220" height="44"/>
+<text class="tx" x="380.0" y="178.5" text-anchor="middle">filling</text>
+<rect class="bx-rose" x="270" y="196" width="220" height="44"/>
+<text class="tx" x="380.0" y="222.5" text-anchor="middle">attacker's code</text>
+<rect class="bx-rose" x="270" y="240" width="220" height="44"/>
+<text class="tx" x="380.0" y="266.5" text-anchor="middle">attacker's code</text>
+<path class="ln ln-rose" d="M492 86H590V262H494" marker-end="url(#f7rose)"/>
+<text class="ts" x="602" y="170" text-anchor="start">“continue here”</text>
+<text class="ts" x="602" y="188" text-anchor="start">= start of the name</text>
+<text class="ts" x="255" y="92" text-anchor="end">was: go back to main</text>
+<text class="ts" x="255" y="240" text-anchor="end">the program thinks:</text>
+<text class="ts" x="255" y="258" text-anchor="end">this is a name</text>
+</svg>
+<figcaption>The arrow should go back to main. Now it goes <b>into the input</b> of the attacker.</figcaption>
+</figure>
+<span class="step">What can it do then?</span>
+<p><b>Everything that the program may do.</b> If it runs with your user, it can read, change or delete all your files. The CPU does not know that something bad is happening. It does what it is told.</p>
+<span class="step">Questions from the class</span>
+<ul>
+<li><b>The code is bigger than the buffer?</b> It can also sit <b>after</b> the return address. There is a lot of place there. It can be anywhere in memory, if the attacker knows the address.</li>
+<li><b>How do they know the address?</b> They download the same program, run it at home and look.</li>
+<li><b>Does it work when data grows in the other direction?</b> It gets harder. There were computers like that, and sometimes it still worked.</li>
+<li><b>Why does the computer run code from a data area at all?</b> Good question! Until about 2000 nobody stopped it. Today this is one of the defences (lesson 6).</li></ul>
+<div class="design"><span class="box-t">This really happened</span>
+<p><b>1988, the Morris worm.</b> One of the first worms on the internet. One of its ways in was a buffer overflow in a small network service called finger.</p>
+<p><b>2001, Code Red.</b> A web request with a very long row of the letter <b>N</b>, and then code. On one day it was in about 359,000 computers. It is Alice and her H key, but real.</p></div>
+<div class="tip"><span class="box-t">Checked after the lecture</span>
+Today this simple version usually does <b>not</b> work. Modern systems have several walls against it, and lesson 6 is about them. But attackers found ways around each wall, so the bug itself must still be fixed.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Least privilege from lesson 2 helps here: <i>“If an attacker takes over this process, which files, passwords and networks can they reach? Show me how to make this list shorter.”</i></div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">Data came in. The computer read it as code. Then the attacker was the programmer.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. Which rights does the attacker have after the attack?</summary><p class="a">The rights of the program. This is why programs should run with few rights.</p></details>
+<details class="q"><summary>Q2. Why does the program not notice the shellcode?</summary><p class="a">For the program it was a name. For the CPU it is instructions. Bytes have no label.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p04-t5"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t6">
+<h2><span class="num">4.6</span>The heap is not safe either, and the simple fix</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/CqAOqTA54IA?t=5794">1:36:34</a> is this vulnerable? · <a href="https://youtu.be/CqAOqTA54IA?t=6035">1:40:35</a> the juicy things in the heap · <a href="https://youtu.be/CqAOqTA54IA?t=6220">1:43:40</a> the fix</p>
+<span class="step">What it is</span>
+<p>A student idea: put the name on the <b>heap</b>. There is no return address there, so we are safe? The class was split. The answer: <b>still vulnerable</b>.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 250" role="img" aria-label="A buffer on the heap with neighbours: other object, function pointer, notes of the memory manager">
+<defs><marker id="f8rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-blue" x="20" y="60" width="174" height="80" rx="8"/>
+<text class="tx" x="107.0" y="96.0" text-anchor="middle">my name</text>
+<text class="ts" x="107.0" y="113.0" text-anchor="middle">20 bytes</text>
+<rect class="bx-amber" x="202" y="60" width="174" height="80" rx="8"/>
+<text class="tx" x="289.0" y="96.0" text-anchor="middle">admin password</text>
+<text class="ts" x="289.0" y="113.0" text-anchor="middle">another object</text>
+<rect class="bx-rose" x="384" y="60" width="174" height="80" rx="8"/>
+<text class="tx" x="471.0" y="96.0" text-anchor="middle">function pointer</text>
+<text class="ts" x="471.0" y="113.0" text-anchor="middle">C++ objects have them</text>
+<rect class="bx-rose" x="566" y="60" width="174" height="80" rx="8"/>
+<text class="tx" x="653.0" y="96.0" text-anchor="middle">memory manager</text>
+<text class="ts" x="653.0" y="113.0" text-anchor="middle">its own pointers</text>
+<path class="ln ln-rose" d="M40 40H730" marker-end="url(#f8rose)"/>
+<text class="ts" x="380" y="28" text-anchor="middle">a too long name writes over all of them</text>
+<text class="ts" x="380" y="175" text-anchor="middle">no return address here, but enough other things</text>
+<rect class="bx-rose" x="170" y="195" width="420" height="40" rx="8"/>
+<text class="tx" x="380.0" y="219.5" text-anchor="middle">Result: as bad as on the stack</text>
+</svg>
+<figcaption>The heap has no return address. The attacker finds another neighbour.</figcaption>
+</figure>
+<p>In C++ many objects have hidden function pointers. And even without them: the memory manager keeps its own pointers between the objects. Attackers can use these to reach a return address in the end. The details are, in the words of the professor, “crazy, hairy, complicated”. You need only the result: <b>out of bounds is bad, everywhere</b>.</p>
+<span class="step">The fix</span>
+<figure class="fig">
+<svg viewBox="0 0 760 180" role="img" aria-label="Without a limit all 40 letters are written; with a limit only 19 letters and an end mark">
+<defs><marker id="f9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-blue" x="20" y="20" width="130" height="50" rx="8"/>
+<text class="tx" x="85.0" y="49.5" text-anchor="middle">40 letters</text>
+<path class="ln" d="M150 45H228" marker-end="url(#f9)"/>
+<rect class="bx-rose" x="230" y="20" width="170" height="50" rx="8"/>
+<text class="tx" x="315.0" y="49.5" text-anchor="middle">copy everything</text>
+<path class="ln" d="M400 45H478" marker-end="url(#f9)"/>
+<rect class="bx-blue" x="480" y="20" width="130" height="50" rx="8"/>
+<text class="tx" x="545.0" y="49.5" text-anchor="middle">my 20 bytes</text>
+<rect class="bx-rose" x="610" y="20" width="130" height="50" rx="8"/>
+<text class="tx" x="675.0" y="49.5" text-anchor="middle">neighbour</text>
+<rect class="bx-blue" x="20" y="105" width="130" height="50" rx="8"/>
+<text class="tx" x="85.0" y="134.5" text-anchor="middle">40 letters</text>
+<path class="ln" d="M150 130H228" marker-end="url(#f9)"/>
+<rect class="bx-green" x="230" y="105" width="170" height="50" rx="8"/>
+<text class="tx" x="315.0" y="134.5" text-anchor="middle">copy, <tspan>at most 20</tspan></text>
+<path class="ln" d="M400 130H478" marker-end="url(#f9)"/>
+<rect class="bx-green" x="480" y="105" width="130" height="50" rx="8"/>
+<text class="tx" x="545.0" y="134.5" text-anchor="middle">my 20 bytes</text>
+<rect class="bx" x="610" y="105" width="130" height="50" rx="8"/>
+<text class="tx" x="675.0" y="134.5" text-anchor="middle">neighbour</text>
+</svg>
+<figcaption>The fix is boring and simple: always say <b>how much fits</b>.</figcaption>
+</figure>
+<div class="tablewrap"><table>
+<thead><tr><th>Old and dangerous</th><th>Better</th><th>The difference</th></tr></thead>
+<tbody>
+<tr><td class="k"><code>gets</code></td><td><code>fgets</code></td><td>You say the size, and it stops</td></tr>
+<tr><td class="k"><code>strcpy</code> (copy a text)</td><td><code>strlcpy</code>, or <code>strncpy</code></td><td>They take a limit. <code>strlcpy</code> is safer, but not everywhere available</td></tr>
+</tbody>
+</table></div>
+<p>Do not learn the names. Know only: <b>a function that writes into a buffer must know its size.</b> Every library does it a little differently, so somebody must read the manual each time.</p>
+<div class="analogy"><span class="box-t">Analogy</span>
+A good waiter looks at your glass and stops when it is full. A bad waiter pours the whole bottle, because you said “water, please”.</div>
+<div class="design"><span class="box-t">The better fix: a language that checks</span>
+<p>In C a person must think of <b>every</b> check, <b>every</b> time. One forgotten check is enough. Java, Go, Python, C# and Rust do the check for you. This is <b>fail-safe by default</b> (lesson 2): if you forget something, you get an error and not a hacked computer.</p></div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+When native code cannot be avoided: <i>“List every place where this code copies input into a fixed-size buffer. For each one show the size of the buffer, the limit, and who checks it. Run the tests with a memory checker turned on (for example AddressSanitizer).”</i></div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">Never copy without saying how much fits.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. Is a buffer on the heap safe, because the return address is on the stack?</summary><p class="a">No. There are other valuable neighbours in the heap.</p></details>
+<details class="q"><summary>Q2. Why is a safe language better than careful programmers?</summary><p class="a">Careful programmers forget sometimes. The language checks every time.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p04-t6"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t7">
+<h2><span class="num">4.7</span>The check that lets −1 through</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/CqAOqTA54IA?t=6343">1:45:43</a> safe or not? · <a href="https://youtu.be/CqAOqTA54IA?t=6520">1:48:40</a> the vote · <a href="https://youtu.be/CqAOqTA54IA?t=6644">1:50:44</a> the fix</p>
+<span class="step">The story</span>
+<p>The professor shows a small function. It has a buffer of 64 bytes. First it checks: “longer than 64? Then stop.” Then it copies. <b>Safe or not?</b> Think about it before you look.</p>
+<p>His answer: “If you voted safe, I love it.” The code tries to do the right thing. “And if you voted unsafe, I love it even more.”</p>
+<figure class="fig">
+<svg viewBox="0 0 760 250" role="img" aria-label="Length minus one passes the check, is then read as about 4 billion, and the copy overflows">
+<defs><marker id="f10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="f10rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-blue" x="12" y="60" width="130" height="60" rx="8"/>
+<text class="tx" x="77.0" y="86.0" text-anchor="middle">length = −1</text>
+<text class="ts" x="77.0" y="103.0" text-anchor="middle">from a stranger</text>
+<path class="ln" d="M142 90H188" marker-end="url(#f10)"/>
+<rect class="bx-green" x="190" y="60" width="200" height="60" rx="8"/>
+<text class="tx" x="290.0" y="86.0" text-anchor="middle">more than 64?</text>
+<text class="ts" x="290.0" y="103.0" text-anchor="middle">no → go on</text>
+<path class="ln" d="M390 90H436" marker-end="url(#f10)"/>
+<rect class="bx-amber" x="438" y="60" width="140" height="60" rx="8"/>
+<text class="tx" x="508.0" y="86.0" text-anchor="middle">copy</text>
+<text class="ts" x="508.0" y="103.0" text-anchor="middle">“only from 0 up”</text>
+<path class="ln ln-rose" d="M578 90H614" marker-end="url(#f10rose)"/>
+<rect class="bx-rose" x="616" y="60" width="132" height="60" rx="8"/>
+<text class="tx" x="682.0" y="86.0" text-anchor="middle">4,294,967,295</text>
+<text class="ts" x="682.0" y="103.0" text-anchor="middle">bytes!</text>
+<text class="ts" x="290" y="40" text-anchor="middle">reads it as signed</text>
+<text class="ts" x="290" y="145" text-anchor="middle">−1 is smaller than 64. Correct!</text>
+<text class="ts" x="508" y="40" text-anchor="middle">reads it as unsigned</text>
+<text class="ts" x="508" y="145" text-anchor="middle">the same bits, another meaning</text>
+<text class="tx" x="380" y="200" text-anchor="middle">The check was there. The check was right. And the attack goes through.</text>
+</svg>
+<figcaption>Two parts of the program read <b>the same bytes</b> in two ways. The attacker lives between them.</figcaption>
+</figure>
+<span class="step">What happens here</span>
+<p>A <b>signed</b> number can be negative. An <b>unsigned</b> number cannot. The check reads the length as signed: −1 is not more than 64, so go on. The copy function wants an unsigned number. The same bits now mean the <b>biggest number that exists</b> there, about 4 billion. C changes it <b>without a word</b>.</p>
+<p>Is it really dangerous? It depends on who calls the function. If the length comes from a file that a stranger sent: yes. The professor: if you must look at the whole program to know whether one function is safe, it is already bad code.</p>
+<span class="step">Two good fixes</span>
+<ul><li>Use a type that <b>cannot be negative</b> for every length.</li><li>Check <b>both ends</b>: not too big, and not below zero.</li></ul>
+<div class="analogy"><span class="box-t">Analogy</span>
+A lift has a sign: “maximum 8 people”. A child writes <b>−1</b> in the list. The guard says: “−1 is less than 8, fine.”</div>
+<div class="design"><span class="box-t">System design</span>
+<b>This one also happens in Java</b>, not in memory but in your business rules. A shop checks “quantity not more than 10”. A customer sends <b>−1</b>. The check says yes, and the total becomes <b>negative</b>. Now the shop owes money to the customer.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Ask: <i>“For every number that comes from outside (quantity, price, page size, amount): show me the lowest and the highest allowed value, and a test for −1, 0, the maximum, and the maximum plus 1.”</i></div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">A check has two ends. Ask also: “what if it is negative?”</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. Why did the check not stop −1?</summary><p class="a">−1 is really smaller than 64. The check asked only “too big?”, not “below zero?”.</p></details>
+<details class="q"><summary>Q2. Does Java save your shop from quantity −1?</summary><p class="a">No. Java protects the memory. Your business rules are your job.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p04-t7"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t8">
+<h2><span class="num">4.8</span>Numbers that fall off the end</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/CqAOqTA54IA?t=6900">1:55:00</a> length + 2 · <a href="https://youtu.be/CqAOqTA54IA?t=7326">2:02:06</a> the election · <a href="https://youtu.be/CqAOqTA54IA?t=7700">2:08:20</a> the Linux puzzle</p>
+<span class="step">What it is</span>
+<p>Every number type has a biggest value. One more, and it does not grow. It <b>jumps to the other end</b>. This is an <b>integer overflow</b>. Usually nobody gets an error.</p>
+<span class="step">A true story: the election that counted backwards</span>
+<p>Florida, November 2004. In Broward County the computer adds up votes. The number goes up and up. At about 32,000 it starts to go <b>down</b>. The mayor of the county said: “The software is not geared to count more than 32,000 votes in a precinct. So … the software starts counting backward.”</p>
+<figure class="fig">
+<svg viewBox="0 0 760 230" role="img" aria-label="A counter like a car odometer: 32766, 32767, then minus 32768">
+<defs><marker id="f11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="f11rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-blue" x="20" y="50" width="122" height="56" rx="8"/>
+<text class="tx" x="81.0" y="82.5" text-anchor="middle">32,766</text>
+<path class="ln" d="M142 78H166" marker-end="url(#f11)"/>
+<rect class="bx-blue" x="168" y="50" width="122" height="56" rx="8"/>
+<text class="tx" x="229.0" y="82.5" text-anchor="middle">32,767</text>
+<path class="ln ln-rose" d="M290 78H314" marker-end="url(#f11rose)"/>
+<rect class="bx-rose" x="316" y="50" width="122" height="56" rx="8"/>
+<text class="tx" x="377.0" y="82.5" text-anchor="middle">−32,768</text>
+<path class="ln" d="M438 78H462" marker-end="url(#f11)"/>
+<rect class="bx-rose" x="464" y="50" width="122" height="56" rx="8"/>
+<text class="tx" x="525.0" y="82.5" text-anchor="middle">−32,767</text>
+<path class="ln" d="M586 78H610" marker-end="url(#f11)"/>
+<rect class="bx-rose" x="612" y="50" width="122" height="56" rx="8"/>
+<text class="tx" x="673.0" y="82.5" text-anchor="middle">−32,766</text>
+<text class="ts" x="229" y="36" text-anchor="middle">the biggest value</text>
+<text class="ts" x="303" y="132" text-anchor="middle">one more vote ↑</text>
+<text class="tx" x="20" y="195" text-anchor="start">Without the minus sign you see: 32,766 · 32,767 · 32,768 · 32,767 · 32,766</text>
+<text class="ts" x="20" y="215" text-anchor="start">“The computer is counting backwards!”</text>
+</svg>
+<figcaption>The number did not turn around. It fell off the end and started again <b>at the very bottom</b>.</figcaption>
+</figure>
+<p>When the professor read this, he “about fell over laughing”. He knew at once what it was: a 16-bit number ends at <b>32,767</b>. Somebody thought: “A polling place has 100 people, maybe 200. That is more than enough.” Then the machine was used for tens of thousands. He laughed with sympathy: “I could totally imagine making this mistake in my code.”</p>
+<p>No attacker, only a bug. But it broke the result, until people saw it.</p>
+<div class="tip"><span class="box-t">Checked after the lecture</span>
+Reports from that week: it was the software that added up <b>absentee ballots</b> (votes by mail), and only some questions on the ballot. The number type is the professor's explanation, and it fits very well. But he did not see the code. The election office also spoke of a human error with the settings.</div>
+<span class="step">The same bug as an attack</span>
+<figure class="fig">
+<svg viewBox="0 0 760 200" role="img" aria-label="Length plus two wraps around to 1, so a buffer of one byte is made and 4 billion bytes are copied">
+<defs><marker id="f12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="f12rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-blue" x="12" y="50" width="170" height="70" rx="8"/>
+<text class="tx" x="97.0" y="81.0" text-anchor="middle">length =</text>
+<text class="ts" x="97.0" y="98.0" text-anchor="middle">4,294,967,295</text>
+<path class="ln" d="M182 85H226" marker-end="url(#f12)"/>
+<rect class="bx-rose" x="228" y="50" width="150" height="70" rx="8"/>
+<text class="tx" x="303.0" y="81.0" text-anchor="middle">length + 2</text>
+<text class="ts" x="303.0" y="98.0" text-anchor="middle">= 1 (!)</text>
+<path class="ln" d="M378 85H422" marker-end="url(#f12)"/>
+<rect class="bx-amber" x="424" y="50" width="140" height="70" rx="8"/>
+<text class="tx" x="494.0" y="81.0" text-anchor="middle">make a buffer</text>
+<text class="ts" x="494.0" y="98.0" text-anchor="middle">of 1 byte</text>
+<path class="ln ln-rose" d="M564 85H606" marker-end="url(#f12rose)"/>
+<rect class="bx-rose" x="608" y="50" width="140" height="70" rx="8"/>
+<text class="tx" x="678.0" y="81.0" text-anchor="middle">copy</text>
+<text class="ts" x="678.0" y="98.0" text-anchor="middle">4,294,967,295 bytes</text>
+<text class="ts" x="303" y="34" text-anchor="middle">too big for 32 bits</text>
+<text class="ts" x="380" y="165" text-anchor="middle">The plan was good: “always make it 2 bytes bigger than the text”</text>
+</svg>
+<figcaption>One small addition, and the “big enough” buffer has one byte.</figcaption>
+</figure>
+<p>The professor: perhaps this one only crashes. But too often he said “I can't see any way to exploit it”, and “then someone found some crazy way”. So he does not think about it for long. <b>Out of bounds? Fix it.</b></p>
+<div class="design"><span class="box-t">The Linux puzzle he left for you</span>
+<p>In January 2022 a bug in the heart of Linux let a normal user become administrator (CVE-2022-0185). The repair was <b>one line</b>:</p>
+<ul><li>Before: is <code>length</code> more than <code>page − 2 − used</code>?</li><li>After: is <code>used + length + 2</code> more than <code>page</code>?</li></ul>
+<p>In school mathematics both are the same. Why not here? <i>Think first, and then open the answer.</i></p>
+<details class="q"><summary>The answer</summary><p class="a">These numbers cannot be negative. When “used” is almost as big as the page, <code>page − 2 − used</code> should be below zero. It falls off the lower end and becomes a <b>giant</b> number. No length is bigger than that, so the check always says “fine”. The new line only adds small numbers, so nothing falls off.</p></details></div>
+<div class="design"><span class="box-t">System design</span>
+<b>In Java</b> it is the same, and just as quiet: 50,000 pieces × 50,000 cents as <code>int</code> gives <b>−1,794,967,296</b>. No error. Java has methods that throw an error instead (<code>Math.multiplyExact</code>), and bigger types. Ask the agent for them where money or amounts are counted.</div>
+<div class="analogy"><span class="box-t">Analogy</span>
+An old car shows kilometres with only six digits. After 999,999 comes 000,000. The car is not new. The counter is too small.</div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>“This number will never get so big.”</b> Symptoms: a total that is suddenly negative, a counter that starts again, an ID that repeats after some years.</div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">Every number type has an end. Ask what happens one step after it.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. How do you see quickly that the election story is an integer overflow?</summary><p class="a">32,000 is very close to 32,767, the end of a signed 16-bit number.</p></details>
+<details class="q"><summary>Q2. Two ways to repair the counter?</summary><p class="a">A bigger type, or a check before adding (or both).</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p04-t8"> I understood this topic</label>
+</section>
+
+<section class="topic" id="qa">
+<h2><span class="num">💬</span>Side notes from the lecture</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/CqAOqTA54IA?t=4445">1:14:05</a> the old EBP · <a href="https://youtu.be/CqAOqTA54IA?t=5546">1:32:26</a> no end of line · <a href="https://youtu.be/CqAOqTA54IA?t=7205">2:00:05</a> does it really copy everything?</p>
+<ul>
+<li><b>The old EBP is destroyed too. Does this disturb the attacker?</b> A little. They write their code so that it does not need it. Or they put in a good value.</li>
+<li><b>What if the input never ends its line?</b> Then <code>gets</code> waits and reads on. The attacker ends the line, because the function must <b>return</b> to start the attack.</li>
+<li><b>Is exploiting always so easy?</b> No. The lecture shows the easy road. In real programs it is a puzzle with many limits. Sometimes the pieces fit, sometimes not.</li>
+<li><b>A copy of 4 billion bytes: does it finish?</b> Probably not. It crashes on the way. Still a bug, and the service is down.</li>
+<li><b>Overwriting a password?</b> A student idea for the heap: write your own word over the stored admin password, and then log in with it. “That'd be awesome.”</li>
+<li><b>“Memory leak” is something else.</b> There the program forgets to give memory back. It is a different problem from writing out of bounds.</li>
+<li><b>His rule for his own code:</b> do not prove that a bug is harmless. Repair it. “I don't own enough aspirin.”</li>
+</ul>
+<label class="got"><input type="checkbox" data-key="p04-qa"> I read the side notes</label>
+</section>
+
+<section class="topic" id="lab">
+<h2><span class="num">🧪</span>Lab 4: the name that is too long</h2>
+<div class="lab"><span class="box-t">Goal</span>
+See a neighbour change, see a program die, and see three protections. The agent writes tiny programs, <b>only on your own machine</b>, with invented data. We do not build an attack: only the letter A is used. You <b>predict</b>, and then you <b>judge</b>.</div>
+<h3>Step 1: write down your predictions</h3>
+<ol>
+  <li>A name has 20 bytes, and right after it sits “admin = 0”. How many letters must you type to change it?</li>
+  <li>A function copies 24 letters into 20 bytes on the stack. Does it crash? And 32?</li>
+  <li>The same program with the protection of the compiler: what is different?</li>
+  <li>A length is −1. Does the check “more than 64?” stop it?</li>
+  <li>Java: 50,000 × 50,000 as a normal <code>int</code>. What is the result?</li>
+</ol>
+<h3>Step 2: give this prompt to your agent</h3>
+<pre class="prompt">Run a small experiment for me, to understand buffer overflows and integer overflows.
+Work only on this machine, with your own tiny programs and invented data.
+Do not build an exploit: use only the letter A as input, no addresses and no shellcode.
+Do not change any file in the repo: put temporary files outside it.
+
+1. C: one block of global data with a name (20 bytes) and, right after it, "admin = 0".
+   Copy a text into the name WITHOUT a length check. Try 12, 19, 20, 21 and 24 letters.
+   Show the value of admin each time.
+2. C, compiled without optimisation: a function copies a text into a local buffer of
+   20 bytes. Try 19, 24, 32 and 60 letters, in four versions:
+   a) stack protection turned off   b) stack protection turned on
+   c) with AddressSanitizer         d) repaired, with a limit
+   Show a table: letters x version = ok, silent, crash, or stopped with a message.
+3. Take the length -1. Does the check "more than 64" stop it? Which number is it,
+   when it is read as unsigned 32 bit? Only print it, do not copy anything.
+4. A signed 16-bit counter: count up from 32766, four steps. Do it in C and in Java.
+5. Java: write one place after the end of an array. Then 50000 * 50000 as int,
+   first the normal way, and then with Math.multiplyExact.
+
+Show the real results in short tables and explain each step in one simple sentence.
+Do not explain the code. If a result is different from what you expected, say it.
+Delete the temporary files at the end.</pre>
+<h3>Step 3: compare</h3>
+<details class="q"><summary>Open after you have the agent's result</summary><div class="a">
+<p>This is what we got on one small Linux machine (64-bit, gcc, Java 21). Your numbers in part 2 can be different. Look at the pattern.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Letters (part 1)</th><th>admin</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td class="k">12, 19</td><td>0</td><td>Normal user</td></tr>
+<tr><td class="k">20</td><td>0</td><td>Looks fine. But the invisible end mark (a 0) already went into the neighbour, and wrote a 0 over a 0</td></tr>
+<tr><td class="k"><b>21</b></td><td><b>65</b></td><td><b>Admin!</b> 65 is the letter A</td></tr>
+<tr><td class="k">24</td><td>1,094,795,585</td><td>Admin. Four letters, read as one number</td></tr>
+</tbody>
+</table></div>
+<div class="tablewrap"><table>
+<thead><tr><th>Letters (part 2)</th><th>No protection</th><th>Stack protection</th><th>AddressSanitizer</th><th>Repaired</th></tr></thead>
+<tbody>
+<tr><td class="k">19</td><td>ok</td><td>ok</td><td>ok</td><td>ok</td></tr>
+<tr><td class="k">24</td><td><b>silent</b>: no message</td><td><b>silent</b></td><td><b>stopped</b>, says where</td><td>keeps 19, ok</td></tr>
+<tr><td class="k">32</td><td>crash</td><td>stopped: “stack smashing detected”</td><td>stopped</td><td>keeps 19, ok</td></tr>
+<tr><td class="k">60</td><td>crash</td><td>stopped: “stack smashing detected”</td><td>stopped</td><td>keeps 19, ok</td></tr>
+</tbody>
+</table></div>
+<div class="tablewrap"><table>
+<thead><tr><th>Part</th><th>Result</th><th>What it proves</th></tr></thead>
+<tbody>
+<tr><td class="k">3. Length −1</td><td>The check does not stop it. Read as unsigned: 4,294,967,295</td><td>A correct check, asked only in one direction</td></tr>
+<tr><td class="k">4. Counter</td><td>32766, 32767, −32768, −32767. The same in C and Java</td><td>This is the election</td></tr>
+<tr><td class="k">5. Java array</td><td><code>Index 20 out of bounds for length 20</code></td><td>Java protects the <b>memory</b></td></tr>
+<tr><td class="k">5. Java numbers</td><td>−1,794,967,296 without any error. <code>multiplyExact</code>: “integer overflow”</td><td>Java does <b>not</b> protect your numbers, if you do not ask</td></tr>
+</tbody>
+</table></div>
+<p>The most important line is <b>24 letters</b>. The bug is there, and the program says nothing. Without the special tool you would never see it. So “it works in the test” does not prove much here.</p>
+</div></details>
+<label class="got"><input type="checkbox" data-key="p04-lab"> I predicted, ran it and compared</label>
+</section>
+
+<section class="topic" id="agent">
+<h2><span class="num">🤖</span>Practice: write the prompt yourself</h2>
+<p>Read the case, then write your own prompt <b>before</b> you open the example.</p>
+<div class="design"><span class="box-t">The case</span>
+Your Spring Boot shop gets a new feature: wholesale orders. A customer sends a list of products with quantities, and a logo to print on them. The agent writes the total price as <code>int</code> in cents, checks “quantity not more than 100,000”, and uses a small C library to resize the logo. It says: “Java is memory safe, so there is no overflow problem.”</div>
+<p>Find at least one risk for each: <b>a negative number, a number that is too big, the native library</b>. What is wrong in the last sentence of the agent? Then write the prompt.</p>
+<details class="q"><summary>See an example prompt</summary>
+<pre class="prompt">Before you build the wholesale orders, answer these questions. Do not write code yet.
+
+1. Numbers from outside: list every number the customer can send. For each one give
+   the lowest and the highest allowed value. What happens with -1 and with 0?
+2. Total price: what is the biggest total we allow, and does it fit into the type?
+   Show the calculation for 100,000 pieces of our most expensive product.
+   I want an error when a calculation gets too big, never a silent wrong number.
+3. The logo library: in which language is it written, who maintains it, and when was
+   the last security update? Is there an option in pure Java?
+4. If we keep the C library: run it separately, with few rights, with limits for
+   file size, picture size and time. Which secrets can it reach if it is taken over?
+5. You said "Java is memory safe, so there is no overflow problem". Which overflow
+   does Java stop, and which one does it not stop?
+
+Give me the simple solution first, and say what it does not protect against.
+After I approve, build it, and show me tests for -1, 0, the maximum, the maximum
+plus 1, and a total that is too big.</pre>
+<p>Notice question 5. The agent's sentence was <b>half</b> true. You could see it, because you know the two kinds of overflow.</p>
+</details>
+<div class="agent"><span class="box-t">Check the agent's answer</span>
+<ul>
+  <li>☐ Every number from outside has a lowest <b>and</b> a highest value.</li>
+  <li>☐ The check is on the server, not only in the browser (lesson 2: complete mediation).</li>
+  <li>☐ A too big total gives a clean error. There is a test for it.</li>
+  <li>☐ It says clearly that the logo library is native code, and which risk this brings.</li>
+  <li>☐ The native part runs separately and with few rights.</li>
+  <li>☐ It says what is <b>not</b> protected.</li>
+</ul></div>
+<label class="got"><input type="checkbox" data-key="p04-agent"> I wrote my own prompt</label>
+</section>
+
+<section class="topic" id="recap">
+<h2><span class="num">✔</span>Lesson 4 recap</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Term</th><th>What it is</th><th>When you think about it</th></tr></thead>
+<tbody>
+<tr><td class="k">Buffer overflow</td><td>Writing past the end of a place</td><td>C / C++ code that reads input</td></tr>
+<tr><td class="k">Bounds check</td><td>“Does it still fit?”</td><td>Every copy, every index</td></tr>
+<tr><td class="k">Stack smashing</td><td>The overflow changes the way back</td><td>A crash with long input</td></tr>
+<tr><td class="k">Shellcode</td><td>The attacker's code, sent as data</td><td>“What can this process reach?”</td></tr>
+<tr><td class="k">Heap overflow</td><td>The same bug, other neighbours</td><td>“But it is not on the stack …”</td></tr>
+<tr><td class="k">Signed / unsigned</td><td>−1 can be read as 4 billion</td><td>A length or amount from outside</td></tr>
+<tr><td class="k">Integer overflow</td><td>A number falls off the end</td><td>Totals, counters, length + something</td></tr>
+<tr><td class="k">Memory-safe language</td><td>The language checks for you</td><td>Choosing a language or a library</td></tr>
+</tbody>
+</table></div>
+<div class="remember"><span class="box-t">The whole lesson in one sentence</span>
+<p class="mem">A program trusted the length of an input. The input wrote over its neighbour, and the neighbour was the way back.</p></div>
+<p style="margin-top:14px"><b>Next lesson:</b> <b>more memory bugs</b> (lecture 4). A print function that reads secrets and even writes, only because the user could choose the text.
+When you are done here, tell the agent: <i>“I finished lesson 4. Read Security/Berkeley/learning/ROADMAP.md and build lesson 5.”</i></p>
+</section>
+
+<section class="topic" id="sources">
+<h2><span class="num">📚</span>Sources</h2>
+<p class="note">Only if you want to check a fact. You do not need to read them.</p>
+<ul>
+<li>The lecture: <a href="https://youtu.be/CqAOqTA54IA?t=2485">CS 161 Fall 2025, Lectures 3-4</a>, from 0:41:25 to 2:09:30. Prof. David Wagner, UC Berkeley · <a href="https://docs.google.com/presentation/d/1XEozaiqg7FXG_0Fic61pwe0mfd9WxQhBTORA3lS6i1k/edit">slides</a> · <a href="https://textbook.cs161.org/memory-safety/vulnerabilities.html">free textbook, chapter 3</a></li>
+<li>The lists of dangerous mistakes: <a href="https://cwe.mitre.org/top25/archive/2023/2023_top25_list.html">2023</a> · <a href="https://cwe.mitre.org/top25/archive/2025/2025_top25_list.html">2025</a></li>
+<li>True stories: <a href="https://en.wikipedia.org/wiki/Morris_worm">Morris worm</a> · <a href="https://en.wikipedia.org/wiki/Code_Red_(computer_worm)">Code Red</a> · <a href="https://votersunite.org/article.asp?id=3711">votes in Broward County, 2004</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2022-0185">CVE-2022-0185 in Linux</a></li>
+</ul>
+<p class="note">The pictures were drawn for this lesson. The notes about Java and the shop are ours, not from the lecture.</p>
+</section>
+
+</main>
+</body>
+</html>

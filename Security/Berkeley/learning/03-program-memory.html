@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3 · How a program uses memory</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js"></script>
+</head>
+<body>
+<main>
+
+<p class="eyebrow">Lesson 3 · Berkeley CS 161, lecture 2</p>
+<h1>How a program uses memory</h1>
+<p class="lede">This lesson has <b>one main idea</b>: while a program runs, <b>your data</b> and <b>the note that says where to go next</b> sit side by side in the same memory. The computer trusts that note and never asks who wrote it.
+This is not an attack yet. It is the map you need before lesson 4, where somebody writes on that note.</p>
+
+<div class="goals">
+  <span class="box-t" style="color:var(--blue)">By the end of this lesson you can</span>
+  <ul>
+    <li>Say what is in the four areas of memory, and which one matters most for attacks.</li>
+    <li>Explain a pointer, a register and the stack to a friend, without code.</li>
+    <li>Follow a function call in pictures: go there, do the work, come back to the right place.</li>
+    <li>Say why the “return address” is so interesting for an attacker.</li>
+  </ul>
+  <div class="meta"><span>⏱ about 75 minutes (the video parts are about 80 minutes)</span><span>🧩 8 topics + 1 lab the agent runs</span><span>🧠 nothing to memorise</span></div>
+</div>
+<div class="tip"><span class="box-t">Good to know before you start</span>
+<p>This is the most technical lecture at the start of the course. The professor says many times that it is confusing, and that it trips him up too. <b>Read it slowly and trust the pictures.</b></p>
+<p>He did not finish these slides in lecture 2. He explained the function call at the start of the <b>next video</b>. We put it here (topic 3.8), so the whole idea is in one lesson.</p>
+<p>You know Java? Good. Java hides all of this from you, but it is still there. Each topic says where you already met it.</p></div>
+<section class="topic" id="words">
+<h2><span class="num">🔤</span>Words you need first, and the map</h2>
+<p>Read this once. Come back when a word is not clear.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 330" role="img" aria-label="One picture of the lesson: the CPU with three special registers on the left, memory with four areas on the right">
+<defs><marker id="f1amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-amber" d="M0 0L10 5L0 10z"/></marker><marker id="f1blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-blue" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-blue" x="12" y="40" width="250" height="250" rx="8"/>
+<text class="tx" x="137" y="66" text-anchor="middle">CPU (does the work)</text>
+<rect class="bx" x="30" y="84" width="214" height="54" rx="8"/>
+<text class="tx" x="137.0" y="107.0" text-anchor="middle">EIP</text>
+<text class="ts" x="137.0" y="124.0" text-anchor="middle">which line am I on?</text>
+<rect class="bx" x="30" y="150" width="214" height="54" rx="8"/>
+<text class="tx" x="137.0" y="173.0" text-anchor="middle">EBP</text>
+<text class="ts" x="137.0" y="190.0" text-anchor="middle">where does my frame start?</text>
+<rect class="bx" x="30" y="216" width="214" height="54" rx="8"/>
+<text class="tx" x="137.0" y="239.0" text-anchor="middle">ESP</text>
+<text class="ts" x="137.0" y="256.0" text-anchor="middle">where does it end?</text>
+<rect class="bx-amber" x="470" y="20" width="180" height="48"/>
+<text class="tx" x="560.0" y="48.5" text-anchor="middle">Stack</text>
+<rect class="bx" x="470" y="68" width="180" height="48"/>
+<rect class="bx" x="470" y="116" width="180" height="48"/>
+<rect class="bx-green" x="470" y="164" width="180" height="48"/>
+<text class="tx" x="560.0" y="192.5" text-anchor="middle">Heap</text>
+<rect class="bx" x="470" y="212" width="180" height="48"/>
+<text class="tx" x="560.0" y="240.5" text-anchor="middle">Data</text>
+<rect class="bx-blue" x="470" y="260" width="180" height="48"/>
+<text class="tx" x="560.0" y="288.5" text-anchor="middle">Code</text>
+<text class="ts" x="560" y="14" text-anchor="middle">high addresses</text>
+<text class="ts" x="462" y="303" text-anchor="end">low addresses</text>
+<text class="tx" x="560" y="97" text-anchor="middle">↓ grows down</text>
+<text class="tx" x="560" y="145" text-anchor="middle">↑ grows up</text>
+<path class="ln ln-blue" d="M244 105H330V284H468" marker-end="url(#f1blue)"/>
+<path class="ln ln-amber" d="M244 170H380V34H468" marker-end="url(#f1amber)"/>
+<path class="ln ln-amber" d="M244 240H410V60H468" marker-end="url(#f1amber)"/>
+<text class="ts" x="660" y="48" text-anchor="start">functions now</text>
+<text class="ts" x="660" y="193" text-anchor="start">new objects</text>
+<text class="ts" x="660" y="240" text-anchor="start">global values</text>
+<text class="ts" x="660" y="287" text-anchor="start">instructions</text>
+</svg>
+<figcaption>The whole lesson in one picture. If you can explain it at the end, you are done.</figcaption>
+</figure>
+<div class="tablewrap"><table>
+<thead><tr><th>Word</th><th>What it means</th><th>Where</th></tr></thead>
+<tbody>
+<tr><td class="k">Bit / byte</td><td>A 0 or a 1 / a group of 8 bits</td><td>3.1</td></tr>
+<tr><td class="k">Hex</td><td>A short way to write bytes. It starts with <code>0x</code></td><td>3.1</td></tr>
+<tr><td class="k">Compiler</td><td>Translates the code of a human into instructions for the CPU</td><td>3.2</td></tr>
+<tr><td class="k">Address</td><td>The number of a place in memory, like a house number</td><td>3.3</td></tr>
+<tr><td class="k">Pointer</td><td>A value that <b>is</b> an address: “the thing is over there”</td><td>3.3</td></tr>
+<tr><td class="k">Register</td><td>A very small, very fast place inside the CPU itself</td><td>3.6</td></tr>
+<tr><td class="k">Stack / heap</td><td>Memory for functions that are running / memory for objects</td><td>3.5</td></tr>
+<tr><td class="k">Stack frame</td><td>The part of the stack that belongs to <b>one</b> function call</td><td>3.7</td></tr>
+<tr><td class="k">Caller / callee</td><td>The function that calls / the function that is called</td><td>3.8</td></tr>
+<tr><td class="k">Return address</td><td>The note: “when you finish, continue <b>here</b>”</td><td>3.8</td></tr>
+</tbody>
+</table></div>
+<label class="got"><input type="checkbox" data-key="p03-words"> I know these words well enough to start</label>
+</section>
+
+<section class="topic" id="t1">
+<h2><span class="num">3.1</span>Everything is bytes</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/2IluqgnUdI4?t=7617">2:06:57</a> bits, bytes, hex</p>
+<span class="step">What it is</span>
+<p>In a computer everything is <b>bits</b>: 0 or 1. Eight bits are one <b>byte</b>. Your name, a photo, a price, and the program itself: all bytes.</p>
+<p>Long rows of 0 and 1 are hard to read. So people write bytes in <b>hex</b>: every 4 bits become one character. In front we write <code>0x</code>, to say “this is hex” (and <code>0b</code> to say “these are bits”).</p>
+<figure class="fig">
+<svg viewBox="0 0 760 190" role="img" aria-label="The byte 11000110 is split into two groups of four bits: C and 6, written 0xC6">
+<defs><marker id="f2amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-amber" d="M0 0L10 5L0 10z"/></marker><marker id="f2blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-blue" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-blue" x="150" y="20" width="36" height="40" rx="8"/>
+<text class="tx" x="168.0" y="44.5" text-anchor="middle">1</text>
+<rect class="bx-blue" x="190" y="20" width="36" height="40" rx="8"/>
+<text class="tx" x="208.0" y="44.5" text-anchor="middle">1</text>
+<rect class="bx-blue" x="230" y="20" width="36" height="40" rx="8"/>
+<text class="tx" x="248.0" y="44.5" text-anchor="middle">0</text>
+<rect class="bx-blue" x="270" y="20" width="36" height="40" rx="8"/>
+<text class="tx" x="288.0" y="44.5" text-anchor="middle">0</text>
+<rect class="bx-amber" x="330" y="20" width="36" height="40" rx="8"/>
+<text class="tx" x="348.0" y="44.5" text-anchor="middle">0</text>
+<rect class="bx-amber" x="370" y="20" width="36" height="40" rx="8"/>
+<text class="tx" x="388.0" y="44.5" text-anchor="middle">1</text>
+<rect class="bx-amber" x="410" y="20" width="36" height="40" rx="8"/>
+<text class="tx" x="428.0" y="44.5" text-anchor="middle">1</text>
+<rect class="bx-amber" x="450" y="20" width="36" height="40" rx="8"/>
+<text class="tx" x="468.0" y="44.5" text-anchor="middle">0</text>
+<text class="ts" x="135" y="45" text-anchor="end">one byte</text>
+<path class="ln ln-blue" d="M230 62V98" marker-end="url(#f2blue)"/>
+<path class="ln ln-amber" d="M410 62V98" marker-end="url(#f2amber)"/>
+<rect class="bx-blue" x="180" y="100" width="100" height="42" rx="8"/>
+<text class="tx" x="230.0" y="125.5" text-anchor="middle">C</text>
+<rect class="bx-amber" x="360" y="100" width="100" height="42" rx="8"/>
+<text class="tx" x="410.0" y="125.5" text-anchor="middle">6</text>
+<text class="ts" x="172" y="126" text-anchor="end">8 + 4 = 12 →</text>
+<text class="ts" x="468" y="126" text-anchor="start">← 4 + 2 = 6</text>
+<rect class="bx-green" x="590" y="100" width="150" height="42" rx="8"/>
+<text class="tx" x="665.0" y="125.5" text-anchor="middle">0xC6</text>
+<text class="tx" x="560" y="126" text-anchor="middle">=</text>
+<text class="ts" x="320" y="172" text-anchor="middle">every 4 bits become one character</text>
+</svg>
+<figcaption>Same byte, shorter name. Hex counts 0 to 9, and then A, B, C, D, E, F for 10 to 15.</figcaption>
+</figure>
+<span class="step">The important part</span>
+<p>A byte has <b>no label</b>. The byte 0x41 can be the number 65, the letter A, or a piece of an instruction. The program decides how to read it. Many attacks start here: the attacker sends something as <b>data</b>, and makes the computer read it as something else.</p>
+<div class="analogy"><span class="box-t">Analogy</span>
+A paper with “10 12” on it. A date? A time? Two prices? The paper does not know. Only the reader knows, or <b>thinks</b> they know.</div>
+<div class="design"><span class="box-t">System design</span>
+You see hex every day: colours (<code>#FF0000</code>), an ID in a log, a hash of a file. You do not need to calculate it. Only know: it is bytes, written shorter.</div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">Bytes have no label. The reader decides what they mean.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. What is 0x at the start of a number?</summary><p class="a">A sign that says: “this is written in hex”.</p></details>
+<details class="q"><summary>Q2. Can you see from a byte if it is text or a number?</summary><p class="a">No. It depends on who reads it, and how.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p03-t1"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t2">
+<h2><span class="num">3.2</span>From your code to a running program</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/2IluqgnUdI4?t=7678">2:07:58</a> compiler and assembler · <a href="https://youtu.be/2IluqgnUdI4?t=7739">2:08:59</a> linker and loader</p>
+<span class="step">What it is</span>
+<p>The CPU does not understand C or Java. It understands only <b>machine code</b>: bytes that mean “add”, “copy”, “jump”. So your code is translated.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 230" role="img" aria-label="Code goes through compiler and assembler to machine code, then linker and loader put it into memory">
+<defs><marker id="f3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-blue" x="12" y="60" width="130" height="80" rx="8"/>
+<text class="tx" x="77.0" y="87.5" text-anchor="middle">Your code</text>
+<text class="ts" x="77.0" y="104.5" text-anchor="middle">a human</text>
+<text class="ts" x="77.0" y="121.5" text-anchor="middle">can read it</text>
+<rect class="bx" x="208" y="60" width="130" height="80" rx="8"/>
+<text class="tx" x="273.0" y="87.5" text-anchor="middle">Assembly</text>
+<text class="ts" x="273.0" y="104.5" text-anchor="middle">the same steps,</text>
+<text class="ts" x="273.0" y="121.5" text-anchor="middle">very small</text>
+<rect class="bx-amber" x="404" y="60" width="130" height="80" rx="8"/>
+<text class="tx" x="469.0" y="96.0" text-anchor="middle">Machine code</text>
+<text class="ts" x="469.0" y="113.0" text-anchor="middle">only bytes</text>
+<rect class="bx-green" x="600" y="60" width="130" height="80" rx="8"/>
+<text class="tx" x="665.0" y="96.0" text-anchor="middle">In memory</text>
+<text class="ts" x="665.0" y="113.0" text-anchor="middle">running</text>
+<path class="ln" d="M142 100H206" marker-end="url(#f3)"/>
+<text class="ts" x="175" y="40" text-anchor="middle">compiler</text>
+<path class="ln" d="M338 100H402" marker-end="url(#f3)"/>
+<text class="ts" x="371" y="40" text-anchor="middle">assembler</text>
+<path class="ln" d="M534 100H598" marker-end="url(#f3)"/>
+<text class="ts" x="567" y="40" text-anchor="middle">linker, loader</text>
+<text class="ts" x="77" y="170" text-anchor="middle">add one to a</text>
+<text class="ts" x="273" y="170" text-anchor="middle">read a</text>
+<text class="ts" x="273" y="188" text-anchor="middle">add 1</text>
+<text class="ts" x="273" y="206" text-anchor="middle">give it back</text>
+<text class="ts" x="469" y="170" text-anchor="middle">0x55 0x89 0xe5 …</text>
+<text class="ts" x="665" y="170" text-anchor="middle">the CPU does it</text>
+</svg>
+<figcaption>Every step is a translation. At the end the CPU sees only bytes.</figcaption>
+</figure>
+<div class="tablewrap"><table>
+<thead><tr><th>Who</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td class="k">Compiler</td><td>Translates your code into <b>assembly</b>: very small steps, that a human can still read</td></tr>
+<tr><td class="k">Assembler</td><td>Turns assembly into machine code: only bytes</td></tr>
+<tr><td class="k">Linker</td><td>Joins your program with the libraries it uses. (“You can ignore this part”, say the slides.)</td></tr>
+<tr><td class="k">Loader</td><td>Puts the program into memory and starts it</td></tr>
+</tbody>
+</table></div>
+<div class="analogy"><span class="box-t">Analogy</span>
+A recipe from your grandmother. The compiler turns “make the sauce” into tiny steps: take the pan, turn on the fire, wait. The assembler writes the steps in a code for a kitchen robot. The loader puts the paper in front of the robot and presses start.</div>
+<div class="design"><span class="box-t">System design</span>
+<b>In Java</b> there is one more station: <code>javac</code> makes bytecode, and the JVM turns it into machine code while the program runs. The end is the same: bytes in memory that the CPU does.</div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>The bytes are not your code.</b> You review the source, but the bytes are what runs. Symptom: a library or a program file from an unknown place, and nobody knows from which source it was built.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Ask: <i>“Which parts of this project arrive already compiled (libraries, native files, container images)? Where does each one come from, and how do we check that nobody changed it?”</i></div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">You write words. The CPU runs bytes.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. Why do security people read assembly?</summary><p class="a">Because often they have only the program, not its source. Assembly is the closest form that a human can read.</p></details>
+<details class="q"><summary>Q2. Where is the program itself when it runs?</summary><p class="a">In memory, as bytes, like all the other data.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p03-t2"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t3">
+<h2><span class="num">3.3</span>Memory is one long street</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/2IluqgnUdI4?t=7800">2:10:00</a> 32-bit memory · <a href="https://youtu.be/2IluqgnUdI4?t=7862">2:11:02</a> the vertical drawing · <a href="https://youtu.be/2IluqgnUdI4?t=9570">2:39:30</a> pointers</p>
+<span class="step">What it is</span>
+<p>When a program starts, it gets a big block of memory. Think of a street with a very long row of houses. Each house has a number (the <b>address</b>) and holds <b>one byte</b>.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 130" role="img" aria-label="Memory as a street of houses with one byte in each">
+<defs></defs>
+<rect class="bx" x="20" y="30" width="82" height="46" rx="8"/>
+<text class="tx" x="61.0" y="57.5" text-anchor="middle">0x11</text>
+<text class="ts" x="61" y="96" text-anchor="middle">house 0</text>
+<rect class="bx" x="108" y="30" width="82" height="46" rx="8"/>
+<text class="tx" x="149.0" y="57.5" text-anchor="middle">0x22</text>
+<text class="ts" x="149" y="96" text-anchor="middle">house 1</text>
+<rect class="bx" x="196" y="30" width="82" height="46" rx="8"/>
+<text class="tx" x="237.0" y="57.5" text-anchor="middle">0x33</text>
+<text class="ts" x="237" y="96" text-anchor="middle">house 2</text>
+<rect class="bx" x="284" y="30" width="82" height="46" rx="8"/>
+<text class="tx" x="325.0" y="57.5" text-anchor="middle">0x44</text>
+<text class="ts" x="325" y="96" text-anchor="middle">house 3</text>
+<rect class="bx" x="372" y="30" width="82" height="46" rx="8"/>
+<text class="tx" x="413.0" y="57.5" text-anchor="middle">0xEF</text>
+<text class="ts" x="413" y="96" text-anchor="middle">house 4</text>
+<rect class="bx" x="460" y="30" width="82" height="46" rx="8"/>
+<text class="tx" x="501.0" y="57.5" text-anchor="middle">0xBE</text>
+<text class="ts" x="501" y="96" text-anchor="middle">house 5</text>
+<text class="tx" x="570" y="58" text-anchor="middle">· · ·</text>
+<rect class="bx" x="620" y="30" width="120" height="46" rx="8"/>
+<text class="tx" x="680.0" y="57.5" text-anchor="middle">0x07</text>
+<text class="ts" x="680" y="96" text-anchor="middle">last house</text>
+<text class="ts" x="680" y="113" text-anchor="middle">0xFFFFFFFF</text>
+<text class="ts" x="61" y="113" text-anchor="middle">0x00000000</text>
+</svg>
+<figcaption>One long street. In every house lives exactly one byte. The house number is the <b>address</b>.</figcaption>
+</figure>
+<p>In this course an address has 32 bits. So there are 2<sup>32</sup> houses, about 4 billion, which is 4 GB. Four bytes together are called a <b>word</b>.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 240" role="img" aria-label="The same memory drawn vertically, four bytes in a row, low addresses at the bottom">
+<defs></defs>
+<text class="ts" x="250" y="24" text-anchor="middle">high addresses, 0xFFFFFFFF</text>
+<rect class="bx" x="110" y="40" width="66" height="46" rx="8"/>
+<text class="tx" x="143.0" y="67.5" text-anchor="middle">·</text>
+<rect class="bx" x="180" y="40" width="66" height="46" rx="8"/>
+<text class="tx" x="213.0" y="67.5" text-anchor="middle">·</text>
+<rect class="bx" x="250" y="40" width="66" height="46" rx="8"/>
+<text class="tx" x="283.0" y="67.5" text-anchor="middle">·</text>
+<rect class="bx" x="320" y="40" width="66" height="46" rx="8"/>
+<text class="tx" x="353.0" y="67.5" text-anchor="middle">·</text>
+<rect class="bx" x="110" y="92" width="66" height="46" rx="8"/>
+<text class="tx" x="143.0" y="119.5" text-anchor="middle">EF</text>
+<rect class="bx" x="180" y="92" width="66" height="46" rx="8"/>
+<text class="tx" x="213.0" y="119.5" text-anchor="middle">BE</text>
+<rect class="bx" x="250" y="92" width="66" height="46" rx="8"/>
+<text class="tx" x="283.0" y="119.5" text-anchor="middle">AD</text>
+<rect class="bx" x="320" y="92" width="66" height="46" rx="8"/>
+<text class="tx" x="353.0" y="119.5" text-anchor="middle">DE</text>
+<rect class="bx-amber" x="110" y="144" width="66" height="46" rx="8"/>
+<text class="tx" x="143.0" y="171.5" text-anchor="middle">11</text>
+<rect class="bx-amber" x="180" y="144" width="66" height="46" rx="8"/>
+<text class="tx" x="213.0" y="171.5" text-anchor="middle">22</text>
+<rect class="bx-amber" x="250" y="144" width="66" height="46" rx="8"/>
+<text class="tx" x="283.0" y="171.5" text-anchor="middle">33</text>
+<rect class="bx-amber" x="320" y="144" width="66" height="46" rx="8"/>
+<text class="tx" x="353.0" y="171.5" text-anchor="middle">44</text>
+<text class="ts" x="100" y="68" text-anchor="end">…</text>
+<text class="ts" x="100" y="120" text-anchor="end">address 4</text>
+<text class="ts" x="100" y="172" text-anchor="end">address 0</text>
+<text class="ts" x="250" y="218" text-anchor="middle">low addresses, 0x00000000</text>
+<text class="ts" x="438" y="172" text-anchor="start">← one row = 4 bytes = one “word”</text>
+<text class="ts" x="438" y="120" text-anchor="start">← the next row is 4 higher</text>
+<text class="ts" x="438" y="68" text-anchor="start">← up = bigger numbers</text>
+</svg>
+<figcaption>The same street, cut into rows of 4 and drawn from the <b>bottom to the top</b>. All later pictures look like this.</figcaption>
+</figure>
+<span class="step">A pointer</span>
+<p>A <b>pointer</b> is a value that is an address. It does not hold the thing. It says <b>where</b> the thing is. When the program follows it, it goes to that house and reads or writes there.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 150" role="img" aria-label="A pointer drawn as an arrow, and what it really is: a number that is an address">
+<defs><marker id="f6blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-blue" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-blue" x="12" y="45" width="130" height="54" rx="8"/>
+<text class="tx" x="77.0" y="76.5" text-anchor="middle">pointer</text>
+<rect class="bx-green" x="240" y="45" width="130" height="54" rx="8"/>
+<text class="tx" x="305.0" y="76.5" text-anchor="middle">the thing</text>
+<path class="ln ln-blue" d="M142 72H238" marker-end="url(#f6blue)"/>
+<text class="ts" x="190" y="130" text-anchor="middle">how we draw it</text>
+<rect class="bx-blue" x="420" y="45" width="140" height="54" rx="8"/>
+<text class="tx" x="490.0" y="68.0" text-anchor="middle">0xbffff320</text>
+<text class="ts" x="490.0" y="85.0" text-anchor="middle">the pointer</text>
+<rect class="bx-green" x="610" y="45" width="138" height="54" rx="8"/>
+<text class="tx" x="679.0" y="76.5" text-anchor="middle">the thing</text>
+<text class="ts" x="679" y="34" text-anchor="middle">lives at 0xbffff320</text>
+<text class="ts" x="585" y="130" text-anchor="middle">what is really there: only a number</text>
+</svg>
+<figcaption>An arrow is only for humans. The computer stores a number: the address.</figcaption>
+</figure>
+<div class="analogy"><span class="box-t">Analogy</span>
+A pointer is a paper with an address, not the house. If somebody changes the paper, you walk to the wrong house. The house did not move, and you see nothing strange.</div>
+<div class="design"><span class="box-t">System design</span>
+<b>In Java</b> a variable of type <code>User</code> is really a hidden pointer to an object. Java never lets you change it by hand and always checks it. In C you can write any number there, and the CPU goes to that place.</div>
+<div class="tip"><span class="box-t">Checked after the lecture</span>
+Your laptop today uses <b>64-bit</b> addresses. The professor uses 32 bits because the pictures are simpler and the ideas are the same. Also, every program gets <b>its own street</b> from the operating system. Address 100 in your browser and address 100 in your bank app are two different places.</div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>A wrong address.</b> The program reads or writes a house that is not its own. Symptom in C: a crash called “segmentation fault”. Worse: <b>no</b> crash, only wrong data, or a secret that goes out.</div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">A pointer is not the thing. It is the address of the thing.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. What does an address tell you, and what does it not tell you?</summary><p class="a">It tells where. It does not tell what is there, or to whom it belongs.</p></details>
+<details class="q"><summary>Q2. In our pictures, is the address higher at the top or at the bottom?</summary><p class="a">At the top. Zero is at the bottom.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p03-t3"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t4">
+<h2><span class="num">3.4</span>Which end comes first?</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/2IluqgnUdI4?t=7984">2:13:04</a> the dates · <a href="https://youtu.be/2IluqgnUdI4?t=8167">2:16:07</a> is 51 big or little? · <a href="https://youtu.be/2IluqgnUdI4?t=8230">2:17:10</a> bytes in memory</p>
+<span class="step">The story</span>
+<p>You want to send dates to a friend, but you may write only numbers: no dots, no names. You can write year-month-day, or day-month-year. Americans and Europeans also write dates in different orders. No order is “better”. You only have to <b>agree</b>.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 200" role="img" aria-label="A date written with the big part first or the small part first">
+<defs></defs>
+<rect class="bx-blue" x="20" y="15" width="340" height="160" rx="8"/>
+<text class="tx" x="190" y="42" text-anchor="middle">Big end first</text>
+<rect class="bx" x="70" y="60" width="76" height="44" rx="8"/>
+<text class="tx" x="108.0" y="86.5" text-anchor="middle">25</text>
+<rect class="bx" x="154" y="60" width="76" height="44" rx="8"/>
+<text class="tx" x="192.0" y="86.5" text-anchor="middle">03</text>
+<rect class="bx" x="238" y="60" width="76" height="44" rx="8"/>
+<text class="tx" x="276.0" y="86.5" text-anchor="middle">13</text>
+<text class="ts" x="190" y="130" text-anchor="middle">year, month, day</text>
+<text class="ts" x="190" y="154" text-anchor="middle">= 13 March 2025</text>
+<rect class="bx-amber" x="400" y="15" width="340" height="160" rx="8"/>
+<text class="tx" x="570" y="42" text-anchor="middle">Little end first</text>
+<rect class="bx" x="450" y="60" width="76" height="44" rx="8"/>
+<text class="tx" x="488.0" y="86.5" text-anchor="middle">13</text>
+<rect class="bx" x="534" y="60" width="76" height="44" rx="8"/>
+<text class="tx" x="572.0" y="86.5" text-anchor="middle">03</text>
+<rect class="bx" x="618" y="60" width="76" height="44" rx="8"/>
+<text class="tx" x="656.0" y="86.5" text-anchor="middle">25</text>
+<text class="ts" x="570" y="130" text-anchor="middle">day, month, year</text>
+<text class="ts" x="570" y="154" text-anchor="middle">= 13 March 2025</text>
+</svg>
+<figcaption>The same date, the same three numbers, two orders. Both are right, if you and your friend <b>agree</b>.</figcaption>
+</figure>
+<span class="step">The same thing in a computer</span>
+<p>A number like 0x44332211 needs 4 houses. Which part goes into the first house? <b>Big-endian</b>: the big part first. <b>Little-endian</b>: the small part first. The computers in this course are little-endian.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 190" role="img" aria-label="The number 0x44332211 is stored with byte 11 first at address 0">
+<defs><marker id="f8amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-amber" d="M0 0L10 5L0 10z"/></marker></defs>
+<text class="tx" x="20" y="45" text-anchor="start">We write the number:</text>
+<rect class="bx-blue" x="260" y="20" width="60" height="40" rx="8"/>
+<text class="tx" x="290.0" y="44.5" text-anchor="middle">44</text>
+<path class="ln ln-amber" d="M290 62L560 116" marker-end="url(#f8amber)"/>
+<rect class="bx-blue" x="350" y="20" width="60" height="40" rx="8"/>
+<text class="tx" x="380.0" y="44.5" text-anchor="middle">33</text>
+<path class="ln ln-amber" d="M380 62L470 116" marker-end="url(#f8amber)"/>
+<rect class="bx-blue" x="440" y="20" width="60" height="40" rx="8"/>
+<text class="tx" x="470.0" y="44.5" text-anchor="middle">22</text>
+<path class="ln ln-amber" d="M470 62L380 116" marker-end="url(#f8amber)"/>
+<rect class="bx-blue" x="530" y="20" width="60" height="40" rx="8"/>
+<text class="tx" x="560.0" y="44.5" text-anchor="middle">11</text>
+<path class="ln ln-amber" d="M560 62L290 116" marker-end="url(#f8amber)"/>
+<text class="tx" x="20" y="143" text-anchor="start">It sits in memory as:</text>
+<rect class="bx-amber" x="260" y="118" width="60" height="40" rx="8"/>
+<text class="tx" x="290.0" y="142.5" text-anchor="middle">11</text>
+<text class="ts" x="290" y="178" text-anchor="middle">address 0</text>
+<rect class="bx-amber" x="350" y="118" width="60" height="40" rx="8"/>
+<text class="tx" x="380.0" y="142.5" text-anchor="middle">22</text>
+<text class="ts" x="380" y="178" text-anchor="middle">address 1</text>
+<rect class="bx-amber" x="440" y="118" width="60" height="40" rx="8"/>
+<text class="tx" x="470.0" y="142.5" text-anchor="middle">33</text>
+<text class="ts" x="470" y="178" text-anchor="middle">address 2</text>
+<rect class="bx-amber" x="530" y="118" width="60" height="40" rx="8"/>
+<text class="tx" x="560.0" y="142.5" text-anchor="middle">44</text>
+<text class="ts" x="560" y="178" text-anchor="middle">address 3</text>
+</svg>
+<figcaption>On most computers today the <b>smallest</b> part goes first, so the bytes look reversed.</figcaption>
+</figure>
+<p>The professor asked: “This year I turned <b>51</b>. Is that big or little endian?” It is big: we write the 5 (tens) first. He is not 15.</p>
+<div class="analogy"><span class="box-t">Analogy</span>
+Two people carry a sofa through a door. Left end first or right end first, both work. But if they do not agree, there is a problem.</div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>Two sides read in a different order.</b> Symptom: a number arrives and is completely wrong, for example 1 becomes 16,777,216. It is a very old bug between two systems.</div>
+<div class="design"><span class="box-t">System design</span>
+You need this for only one reason: when you or an agent look at raw memory or a file, and a number looks <b>reversed</b>, it is not an attack and not a bug. It is little-endian.</div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">Bytes look reversed? That is little-endian, not a bug.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. Is 2026-12-31 written big end first or little end first?</summary><p class="a">Big end first: the year is the biggest part.</p></details>
+<details class="q"><summary>Q2. The bytes in memory are 78 56 34 12. Which number is it on our computer?</summary><p class="a">0x12345678.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p03-t4"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t5">
+<h2><span class="num">3.5</span>The four areas of memory</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/2IluqgnUdI4?t=8595">2:23:15</a> code and data · <a href="https://youtu.be/2IluqgnUdI4?t=8656">2:24:16</a> heap · <a href="https://youtu.be/2IluqgnUdI4?t=8717">2:25:17</a> stack · <a href="https://youtu.be/CqAOqTA54IA?t=981">0:16:21</a> why the stack grows down (next video)</p>
+<span class="step">What it is</span>
+<p>The street has four neighbourhoods. Each one has a different job.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 350" role="img" aria-label="The four areas of memory: stack on top growing down, heap growing up, data and code at the bottom">
+<defs><marker id="f9amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-amber" d="M0 0L10 5L0 10z"/></marker><marker id="f9green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-amber" x="240" y="15" width="230" height="70" rx="8"/>
+<text class="tx" x="355.0" y="46.0" text-anchor="middle">Stack</text>
+<text class="ts" x="355.0" y="63.0" text-anchor="middle">functions that run now</text>
+<rect class="bx" x="240" y="85" width="230" height="90" rx="8"/>
+<rect class="bx-green" x="240" y="175" width="230" height="60" rx="8"/>
+<text class="tx" x="355.0" y="201.0" text-anchor="middle">Heap</text>
+<text class="ts" x="355.0" y="218.0" text-anchor="middle">objects you create</text>
+<rect class="bx" x="240" y="235" width="230" height="45" rx="8"/>
+<text class="tx" x="355.0" y="253.5" text-anchor="middle">Data</text>
+<text class="ts" x="355.0" y="270.5" text-anchor="middle">global values</text>
+<rect class="bx-blue" x="240" y="280" width="230" height="50" rx="8"/>
+<text class="tx" x="355.0" y="301.0" text-anchor="middle">Code</text>
+<text class="ts" x="355.0" y="318.0" text-anchor="middle">the program itself</text>
+<path class="ln ln-amber" d="M310 87V122" marker-end="url(#f9amber)"/>
+<path class="ln ln-green" d="M400 173V138" marker-end="url(#f9green)"/>
+<text class="ts" x="355" y="114" text-anchor="middle">free</text>
+<text class="ts" x="228" y="30" text-anchor="end">high addresses</text>
+<text class="ts" x="228" y="325" text-anchor="end">low addresses</text>
+<text class="ts" x="485" y="45" text-anchor="start">grows and shrinks with every call</text>
+<text class="ts" x="485" y="63" text-anchor="start">cleaned automatically</text>
+<text class="ts" x="485" y="200" text-anchor="start">grows when you ask for more</text>
+<text class="ts" x="485" y="218" text-anchor="start">somebody must clean it</text>
+<text class="ts" x="485" y="262" text-anchor="start">same place the whole time</text>
+<text class="ts" x="485" y="310" text-anchor="start">the instructions, as bytes</text>
+</svg>
+<figcaption>Stack and heap grow <b>towards each other</b>. So the free place in the middle can be used by the one that needs it.</figcaption>
+</figure>
+<div class="tablewrap"><table>
+<thead><tr><th>Area</th><th>What lives there</th><th>In your Java app</th></tr></thead>
+<tbody>
+<tr><td class="k">Code</td><td>The instructions of the program</td><td>Your compiled methods</td></tr>
+<tr><td class="k">Data</td><td>Global values. They live as long as the program</td><td>The nearest thing is a <code>static</code> value</td></tr>
+<tr><td class="k">Heap</td><td>Things made while the program runs, of any size, for any time</td><td>Everything you make with <code>new</code></td></tr>
+<tr><td class="k">Stack</td><td>What each running function needs: its local values and its notes</td><td>Local variables, the calls that are open now</td></tr>
+</tbody>
+</table></div>
+<p>Why is one called the heap? The professor: “I don't know why, it just is.” And why does the stack grow <b>down</b>? Only an agreement. It could be the other way.</p>
+<div class="analogy"><span class="box-t">Analogy</span>
+A restaurant kitchen. <b>Code</b> = the recipe book. <b>Data</b> = the sign on the wall, always there. <b>Heap</b> = the store room: you take a shelf and give it back when you finish. <b>Stack</b> = the orders on the nail: the newest one is always done first.</div>
+<div class="tip"><span class="box-t">Checked after the lecture</span>
+Real programs have more areas than these four, for example for libraries. And today the operating system puts the areas at <b>random addresses</b> in every run, to make attacks harder. You will see it in the lab, and learn it in lesson 6.</div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>Two ways to run out.</b> A function that calls itself forever fills the <b>stack</b>: “stack overflow”. (The website got its name from this.) Objects that nobody cleans fill the <b>heap</b>: “out of memory”. An attacker can cause both on purpose, and then your service is down.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Ask: <i>“Where can input from a user make us use much more memory: deep nesting, huge files, long lists? Show me the limit for each one.”</i></div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">Code = the recipe. Heap = the store room. Stack = what we are doing right now.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. An order object must live after the function ends. Heap or stack?</summary><p class="a">Heap. The place on the stack is given back when the function ends.</p></details>
+<details class="q"><summary>Q2. Why is an endless recursion a security topic?</summary><p class="a">If a user can cause it, for example with very deep JSON, they can stop your service (availability).</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p03-t5"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t6">
+<h2><span class="num">3.6</span>Registers: the hands of the CPU</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/2IluqgnUdI4?t=8534">2:22:14</a> x86 and ARM · <a href="https://youtu.be/2IluqgnUdI4?t=8839">2:27:19</a> registers · <a href="https://youtu.be/2IluqgnUdI4?t=9023">2:30:23</a> the strange names · <a href="https://youtu.be/2IluqgnUdI4?t=9144">2:32:24</a> reading assembly</p>
+<span class="step">What it is</span>
+<p>A <b>register</b> is a tiny place <b>inside the CPU</b>. There are only a few. They are very fast, they have a <b>name</b> and not an address, and each one holds one word (4 bytes here). To work with something, the CPU usually takes it from memory into a register first.</p>
+<span class="step">Three registers you should know</span>
+<div class="tablewrap"><table>
+<thead><tr><th>Name</th><th>Its job</th><th>Think of it as</th></tr></thead>
+<tbody>
+<tr><td class="k"><b>EIP</b></td><td>The address of the instruction to do next</td><td>Your finger on the line you read</td></tr>
+<tr><td class="k"><b>ESP</b></td><td>The address of the <b>bottom</b> (the newest end) of the stack</td><td>The last paper on the pile</td></tr>
+<tr><td class="k"><b>EBP</b></td><td>The address of the <b>top</b> of the frame of this function</td><td>The first page of <i>my</i> part</td></tr>
+</tbody>
+</table></div>
+<p>The others (EAX, EBX, …) are free for anything: a number, a pointer. EAX also carries the <b>result</b> back when a function ends.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 190" role="img" aria-label="The CPU repeats three steps: read the instruction at EIP, do it, move EIP forward">
+<defs><marker id="f10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="f10blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-blue" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-blue" x="60" y="30" width="170" height="75" rx="8"/>
+<text class="tx" x="145.0" y="55.0" text-anchor="middle">Read</text>
+<text class="ts" x="145.0" y="72.0" text-anchor="middle">the instruction</text>
+<text class="ts" x="145.0" y="89.0" text-anchor="middle">at address EIP</text>
+<rect class="bx" x="300" y="30" width="170" height="75" rx="8"/>
+<text class="tx" x="385.0" y="63.5" text-anchor="middle">Do it</text>
+<text class="ts" x="385.0" y="80.5" text-anchor="middle">add, copy, jump …</text>
+<rect class="bx" x="540" y="30" width="170" height="75" rx="8"/>
+<text class="tx" x="625.0" y="63.5" text-anchor="middle">Move EIP</text>
+<text class="ts" x="625.0" y="80.5" text-anchor="middle">to the next one</text>
+<path class="ln" d="M230 67H298" marker-end="url(#f10)"/>
+<path class="ln" d="M470 67H538" marker-end="url(#f10)"/>
+<path class="ln ln-blue" d="M625 107V150H145V108" marker-end="url(#f10blue)"/>
+<text class="ts" x="385" y="168" text-anchor="middle">again and again, billions of times per second</text>
+</svg>
+<figcaption>The CPU has no doubts. It does what is at the address in EIP. <b>Who controls EIP controls the program.</b></figcaption>
+</figure>
+<span class="step">Why these strange names?</span>
+<p>History. The registers were 8 bits, then 16 bits and got a longer name (AX), then 32 bits: “E” for <b>extended</b> (EAX). Old programs had to keep working, so nobody could rename them. The professor: “If only people would rename these things and call them A, B, C, D!”</p>
+<span class="step">x86 and ARM</span>
+<p>A CPU family has its own language of instructions. <b>x86</b> (Intel, AMD) is in most Windows computers and servers. <b>ARM</b> is in phones, tablets and new Macs. The course teaches x86, but the ideas are the same everywhere.</p>
+<div class="tip"><span class="box-t">If you see assembly one day</span>
+<p>You do not need to write it. Know only how to look at one line: <code>add $0x8, %ebx</code> means “add 8 to EBX”.</p>
+<ul><li><code>%</code> = a register. <code>$</code> = a fixed number.</li><li><code>( )</code> = “go to this <b>address</b> in memory”. A number before it, like <code>8(%esp)</code>, means 8 bytes higher.</li><li>The thing that changes is written <b>last</b>. (Some tools use another style and write it first.)</li></ul>
+<p>An agent can explain any line to you. Ask it.</p></div>
+<div class="analogy"><span class="box-t">Analogy</span>
+You cook. The kitchen store (memory) is big and far. In your two hands (registers) you hold only a few things, but there you can really work with them.</div>
+<div class="tip"><span class="box-t">Checked after the lecture</span>
+The professor said from memory that this family started with the Z80. The Z80 (1976) was made by another company, <b>Zilog</b>, to be compatible with the Intel <b>8080</b>. Intel's 8086 came in 1978. On 64-bit computers the names start with R: RAX, RSP, RIP. <b>Careful:</b> in this course “RIP” means something else, see 3.8.</div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">EIP is the finger on the line. Move the finger, and you control the program.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. Why not keep everything in registers?</summary><p class="a">There are only a few of them, and each holds only one word. The rest must be in memory.</p></details>
+<details class="q"><summary>Q2. An attacker can change one register. Which one is the best for them?</summary><p class="a">EIP. It decides what the CPU does next.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p03-t6"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t7">
+<h2><span class="num">3.7</span>The stack: one frame for each function</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/2IluqgnUdI4?t=9386">2:36:26</a> stack frames · <a href="https://youtu.be/2IluqgnUdI4?t=9508">2:38:28</a> ESP and EBP · <a href="https://youtu.be/2IluqgnUdI4?t=9632">2:40:32</a> push and pop · <a href="https://youtu.be/2IluqgnUdI4?t=9754">2:42:34</a> nothing is erased · <a href="https://youtu.be/2IluqgnUdI4?t=9816">2:43:36</a> variables and structs</p>
+<span class="step">What it is</span>
+<p>When a function starts, it needs a place for its local values. So it gets a <b>stack frame</b>. When it ends, the frame is given back. The newest frame is always finished first, like a pile of plates.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 290" role="img" aria-label="Three moments of the stack: only main, then foo is called, then foo has returned">
+<defs><marker id="f11rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<text class="tx" x="125" y="28" text-anchor="middle">1. main runs</text>
+<rect class="bx-blue" x="30" y="45" width="190" height="62"/>
+<text class="tx" x="125.0" y="80.5" text-anchor="middle">main</text>
+<rect class="bx" x="30" y="107" width="190" height="62"/>
+<rect class="bx" x="30" y="169" width="190" height="62"/>
+<text class="tx" x="375" y="28" text-anchor="middle">2. main called foo</text>
+<rect class="bx-blue" x="280" y="45" width="190" height="62"/>
+<text class="tx" x="375.0" y="80.5" text-anchor="middle">main</text>
+<rect class="bx-amber" x="280" y="107" width="190" height="62"/>
+<text class="tx" x="375.0" y="142.5" text-anchor="middle">foo</text>
+<rect class="bx" x="280" y="169" width="190" height="62"/>
+<text class="tx" x="625" y="28" text-anchor="middle">3. foo is finished</text>
+<rect class="bx-blue" x="530" y="45" width="190" height="62"/>
+<text class="tx" x="625.0" y="80.5" text-anchor="middle">main</text>
+<rect class="bx" x="530" y="107" width="190" height="62"/>
+<text class="tx" x="625.0" y="142.5" text-anchor="middle">(old foo)</text>
+<rect class="bx" x="530" y="169" width="190" height="62"/>
+<path class="ln ln-rose" d="M8 107H28" marker-end="url(#f11rose)"/>
+<path class="ln ln-rose" d="M258 169H278" marker-end="url(#f11rose)"/>
+<path class="ln ln-rose" d="M508 107H528" marker-end="url(#f11rose)"/>
+<text class="ts" x="125" y="255" text-anchor="middle">red arrow = ESP, end of the used part</text>
+<text class="ts" x="375" y="255" text-anchor="middle">a new frame, lower</text>
+<text class="ts" x="625" y="255" text-anchor="middle">the frame is “gone”</text>
+<text class="ts" x="625" y="273" text-anchor="middle">but the bytes are still there</text>
+</svg>
+<figcaption>Call = a new frame at the bottom. Return = the frame is given back. Nobody cleans the bytes.</figcaption>
+</figure>
+<p>Two registers mark the frame of the function that runs now: <b>EBP</b> its top, <b>ESP</b> its bottom. The program finds its local values between them.</p>
+<span class="step">Push and pop</span>
+<figure class="fig">
+<svg viewBox="0 0 760 250" role="img" aria-label="Push moves ESP down and writes a value. Pop reads it and moves ESP up; the value stays in memory">
+<defs><marker id="f12rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<text class="tx" x="145" y="28" text-anchor="middle">before</text>
+<rect class="bx" x="60" y="45" width="170" height="40"/>
+<text class="tx" x="145.0" y="69.5" text-anchor="middle">…</text>
+<rect class="bx-blue" x="60" y="85" width="170" height="40"/>
+<text class="tx" x="145.0" y="109.5" text-anchor="middle">frame</text>
+<rect class="bx" x="60" y="125" width="170" height="40"/>
+<rect class="bx" x="60" y="165" width="170" height="40"/>
+<path class="ln ln-rose" d="M20 125H58" marker-end="url(#f12rose)"/>
+<text class="ts" x="36" y="117" text-anchor="middle">ESP</text>
+<text class="tx" x="390" y="28" text-anchor="middle">push: move down, write</text>
+<rect class="bx" x="305" y="45" width="170" height="40"/>
+<text class="tx" x="390.0" y="69.5" text-anchor="middle">…</text>
+<rect class="bx-blue" x="305" y="85" width="170" height="40"/>
+<text class="tx" x="390.0" y="109.5" text-anchor="middle">frame</text>
+<rect class="bx-amber" x="305" y="125" width="170" height="40"/>
+<text class="tx" x="390.0" y="149.5" text-anchor="middle">7</text>
+<rect class="bx" x="305" y="165" width="170" height="40"/>
+<path class="ln ln-rose" d="M265 165H303" marker-end="url(#f12rose)"/>
+<text class="ts" x="281" y="157" text-anchor="middle">ESP</text>
+<text class="tx" x="635" y="28" text-anchor="middle">pop: read, move up</text>
+<rect class="bx" x="550" y="45" width="170" height="40"/>
+<text class="tx" x="635.0" y="69.5" text-anchor="middle">…</text>
+<rect class="bx-blue" x="550" y="85" width="170" height="40"/>
+<text class="tx" x="635.0" y="109.5" text-anchor="middle">frame</text>
+<rect class="bx" x="550" y="125" width="170" height="40"/>
+<text class="tx" x="635.0" y="149.5" text-anchor="middle">7</text>
+<rect class="bx" x="550" y="165" width="170" height="40"/>
+<path class="ln ln-rose" d="M510 125H548" marker-end="url(#f12rose)"/>
+<text class="ts" x="526" y="117" text-anchor="middle">ESP</text>
+<text class="ts" x="635" y="228" text-anchor="middle">the 7 is still there, but ignored</text>
+</svg>
+<figcaption>Push and pop are small steps. “Delete” only means: the arrow moved.</figcaption>
+</figure>
+<span class="step">Nothing is erased</span>
+<p>This is a small remark in the lecture, but important for security. When a frame is given back, the old bytes <b>stay in memory</b> until something writes over them. A good program ignores them. A program with a bug can <b>read</b> them. If there was a password, it is still there.</p>
+<span class="step">Where exactly?</span>
+<p>A function has three local values: <b>a</b>, then <b>b</b> (a “struct”: one thing with several parts), then <b>c</b>. One row is 4 bytes. Part 1 of b is bigger, so it takes two rows.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 300" role="img" aria-label="Local variables in a frame: the first is at the top, the parts of a struct go from low to high">
+<defs><marker id="f13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="f13amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-amber" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-blue" x="330" y="30" width="170" height="36"/>
+<text class="tx" x="415.0" y="52.5" text-anchor="middle">a</text>
+<rect class="bx-amber" x="330" y="66" width="170" height="36"/>
+<text class="tx" x="415.0" y="88.5" text-anchor="middle">b, part 3</text>
+<rect class="bx-amber" x="330" y="102" width="170" height="36"/>
+<text class="tx" x="415.0" y="124.5" text-anchor="middle">b, part 2</text>
+<rect class="bx-amber" x="330" y="138" width="170" height="36"/>
+<text class="tx" x="415.0" y="160.5" text-anchor="middle">b, part 1</text>
+<rect class="bx-amber" x="330" y="174" width="170" height="36"/>
+<text class="tx" x="415.0" y="196.5" text-anchor="middle">b, part 1</text>
+<rect class="bx-green" x="330" y="210" width="170" height="36"/>
+<text class="tx" x="415.0" y="232.5" text-anchor="middle">c</text>
+<text class="ts" x="320" y="52" text-anchor="end">first variable, highest</text>
+<text class="ts" x="320" y="234" text-anchor="end">last variable, lowest</text>
+<path class="ln ln-amber" d="M530 208V72" marker-end="url(#f13amber)"/>
+<text class="ts" x="545" y="130" text-anchor="start">inside one thing we fill</text>
+<text class="ts" x="545" y="148" text-anchor="start">from low to high: up</text>
+<path class="ln" d="M150 62V212" marker-end="url(#f13)"/>
+<text class="ts" x="140" y="130" text-anchor="end">new variables</text>
+<text class="ts" x="140" y="148" text-anchor="end">go down</text>
+<text class="ts" x="415" y="272" text-anchor="middle">the stack grows down, but data is written up</text>
+</svg>
+<figcaption>Look at the two arrows. They go in <b>opposite</b> directions. In lesson 4 this is the reason why the attack works.</figcaption>
+</figure>
+<div class="analogy"><span class="box-t">Analogy</span>
+A hotel room. You check out, and the room is “free”. But nobody cleaned it. The next guest finds your papers on the table.</div>
+<div class="design"><span class="box-t">System design</span>
+<b>In Java</b> you see the frames in every error: the “stack trace” is the <b>list of frames</b> that are open now, the newest first. Java also does not let you read a local value before you wrote it. C lets you do it.</div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>Secrets in old memory.</b> Symptom: a password, a token or customer data appears in a crash file, a heap dump or a log, long after you “finished” with it.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Ask: <i>“When this service crashes, or we take a heap dump, which secrets are inside the file? Who can open it, where is it stored, and when is it deleted?”</i></div>
+<div class="tip"><span class="box-t">Checked after the lecture</span>
+The order of the variables is a simple rule for learning. Real compilers are free to change it, and they do it also for security.</div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">Given back does not mean erased.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. main calls A, and A calls B. How many frames are open, and which one ends first?</summary><p class="a">Three. B ends first.</p></details>
+<details class="q"><summary>Q2. What does “delete” mean on the stack?</summary><p class="a">Only that ESP moved up. The bytes are still there until somebody writes over them.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p03-t7"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t8">
+<h2><span class="num">3.8</span>A function call: go there and come back</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/2IluqgnUdI4?t=9937">2:45:37</a> the agreement · <a href="https://youtu.be/2IluqgnUdI4?t=10059">2:47:39</a> moving the frame</p>
+<p class="note">🎬 In the next video: <a href="https://youtu.be/CqAOqTA54IA?t=125">0:02:05</a> call in pictures · <a href="https://youtu.be/CqAOqTA54IA?t=491">0:08:11</a> how do we come back? · <a href="https://youtu.be/CqAOqTA54IA?t=859">0:14:19</a> the steps · <a href="https://youtu.be/CqAOqTA54IA?t=1419">0:23:39</a> with instructions · <a href="https://youtu.be/CqAOqTA54IA?t=1850">0:30:50</a> the way back</p>
+<span class="step">The problem</span>
+<p><code>main</code> calls <code>foo</code> in the middle of its work. The CPU jumps to the code of foo. When foo is finished, the CPU must return to <b>exactly the right line</b> of main. But EIP has a new value now. How do we find the way back?</p>
+<p>A student said: save the old EIP. Correct! But <b>where</b>? The class tried it out:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Idea</th><th>Does it work?</th></tr></thead>
+<tbody>
+<tr><td class="k">In another register</td><td>No. If foo calls a third function, you need one more, and one more …</td></tr>
+<tr><td class="k">In a global value</td><td>No, the same problem: there is only one</td></tr>
+<tr><td class="k"><b>On the stack</b></td><td><b>Yes.</b> Every call has its own frame, so every call has its own note</td></tr>
+</tbody>
+</table></div>
+<span class="step">The answer</span>
+<figure class="fig">
+<svg viewBox="0 0 760 330" role="img" aria-label="Function call flow between main and foo in seven steps">
+<defs><marker id="f15" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="f15blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-blue" d="M0 0L10 5L0 10z"/></marker><marker id="f15rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-blue" x="20" y="15" width="300" height="300" rx="8"/>
+<text class="tx" x="170" y="40" text-anchor="middle">main (the caller)</text>
+<rect class="bx-amber" x="440" y="15" width="300" height="300" rx="8"/>
+<text class="tx" x="590" y="40" text-anchor="middle">foo (the callee)</text>
+<rect class="bx" x="40" y="58" width="260" height="44" rx="8"/>
+<text class="tx" x="170.0" y="84.5" text-anchor="middle">Put the inputs on the stack</text>
+<rect class="bx" x="40" y="118" width="260" height="44" rx="8"/>
+<text class="tx" x="170.0" y="144.5" text-anchor="middle">Write the note: “come back here”</text>
+<rect class="bx" x="460" y="118" width="260" height="44" rx="8"/>
+<text class="tx" x="590.0" y="144.5" text-anchor="middle">Save the old EBP, make my frame</text>
+<rect class="bx" x="460" y="178" width="260" height="44" rx="8"/>
+<text class="tx" x="590.0" y="204.5" text-anchor="middle">Do the work</text>
+<rect class="bx" x="460" y="238" width="260" height="44" rx="8"/>
+<text class="tx" x="590.0" y="264.5" text-anchor="middle">Put EBP back, follow the note</text>
+<rect class="bx" x="40" y="238" width="260" height="44" rx="8"/>
+<text class="tx" x="170.0" y="264.5" text-anchor="middle">Throw the inputs away, continue</text>
+<path class="ln" d="M170 102V117" marker-end="url(#f15)"/>
+<path class="ln ln-blue" d="M300 140H458" marker-end="url(#f15blue)"/>
+<path class="ln" d="M590 162V177" marker-end="url(#f15)"/>
+<path class="ln" d="M590 222V237" marker-end="url(#f15)"/>
+<path class="ln ln-rose" d="M460 260H302" marker-end="url(#f15rose)"/>
+<circle class="dot" cx="40" cy="58" r="11"/><text class="dn" x="40" y="62.5" text-anchor="middle">1</text>
+<circle class="dot" cx="40" cy="118" r="11"/><text class="dn" x="40" y="122.5" text-anchor="middle">2</text>
+<circle class="dot" cx="460" cy="118" r="11"/><text class="dn" x="460" y="122.5" text-anchor="middle">3</text>
+<circle class="dot" cx="460" cy="178" r="11"/><text class="dn" x="460" y="182.5" text-anchor="middle">4</text>
+<circle class="dot" cx="460" cy="238" r="11"/><text class="dn" x="460" y="242.5" text-anchor="middle">5</text>
+<circle class="dot" cx="40" cy="238" r="11"/><text class="dn" x="40" y="242.5" text-anchor="middle">6</text>
+<text class="ts" x="380" y="128" text-anchor="middle">jump</text>
+<text class="ts" x="380" y="282" text-anchor="middle">jump back</text>
+</svg>
+<figcaption>Step 2 writes the note. Step 5 <b>believes</b> it. Between them, foo works with data that may come from a stranger.</figcaption>
+</figure>
+<p>This order is an <b>agreement</b> between all functions, called the <b>calling convention</b>. Another order would also work, but everybody must use the same one. The compiler writes these steps into every function for you.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 345" role="img" aria-label="The full stack picture during a call: frame of main, arguments, return address, saved EBP, local values">
+<defs><marker id="f14rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-blue" x="300" y="20" width="220" height="42"/>
+<text class="tx" x="410.0" y="45.5" text-anchor="middle">frame of main</text>
+<rect class="bx" x="300" y="62" width="220" height="42"/>
+<text class="tx" x="410.0" y="87.5" text-anchor="middle">argument 2</text>
+<rect class="bx" x="300" y="104" width="220" height="42"/>
+<text class="tx" x="410.0" y="129.5" text-anchor="middle">argument 1</text>
+<rect class="bx-rose" x="300" y="146" width="220" height="42"/>
+<text class="tx" x="410.0" y="171.5" text-anchor="middle">return address (RIP)</text>
+<rect class="bx" x="300" y="188" width="220" height="42"/>
+<text class="tx" x="410.0" y="213.5" text-anchor="middle">old EBP (SFP)</text>
+<rect class="bx-amber" x="300" y="230" width="220" height="42"/>
+<text class="tx" x="410.0" y="255.5" text-anchor="middle">local values of foo</text>
+<rect class="bx" x="300" y="272" width="220" height="42"/>
+<text class="ts" x="535" y="109" text-anchor="start">what foo gets as input</text>
+<text class="ts" x="535" y="172" text-anchor="start">“continue here when you finish”</text>
+<text class="ts" x="535" y="214" text-anchor="start">“the frame of main started here”</text>
+<text class="ts" x="535" y="256" text-anchor="start">the data of foo</text>
+<path class="ln ln-rose" d="M225 209H298" marker-end="url(#f14rose)"/>
+<text class="ts" x="217" y="213" text-anchor="end">EBP</text>
+<path class="ln ln-rose" d="M225 272H298" marker-end="url(#f14rose)"/>
+<text class="ts" x="217" y="276" text-anchor="end">ESP</text>
+<text class="ts" x="410" y="336" text-anchor="middle">lower addresses</text>
+</svg>
+<figcaption>The most important picture of this lesson. The data of foo sits <b>just below</b> the note that says where to continue.</figcaption>
+</figure>
+<div class="tablewrap"><table>
+<thead><tr><th>Two notes on the stack</th><th>Professor's name</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td class="k"><b>Old EIP = return address</b></td><td>RIP (return instruction pointer)</td><td>Where to continue in the code of main</td></tr>
+<tr><td class="k">Old EBP</td><td>SFP (saved frame pointer)</td><td>Where the frame of main was</td></tr>
+</tbody>
+</table></div>
+<p>ESP is not saved. It comes back by itself, because every step down is undone with a step up. And why is the name SFP and not “SBP”? “I don't know. Sorry. There is absolutely no reason.”</p>
+<div class="analogy"><span class="box-t">Analogy</span>
+You read a book. In the middle there is “see page 200”. You put a <b>bookmark</b> in your page, read page 200, and then go back to the bookmark. Now imagine that somebody <b>moved your bookmark</b>. You continue on the wrong page, and you do not notice.</div>
+<div class="design"><span class="box-t">Why a security course teaches this</span>
+<p>Put three facts from this lesson together:</p>
+<ol><li>Input from a stranger can be in the local values of foo.</li><li>The return address is a little <b>higher</b>, in the same memory.</li><li>Data is written <b>from low to high</b>, so in the direction of the return address.</li></ol>
+<p>What happens if the input is <b>longer</b> than its place, and nobody checks? That is lesson 4: the <b>buffer overflow</b>.</p></div>
+<div class="tip"><span class="box-t">Checked after the lecture</span>
+On 64-bit computers the first inputs usually travel in registers, not on the stack. On ARM the return address is first in a register, and goes to the stack when the function calls another one. The main idea does not change: <b>the way back is often stored next to data</b>.</div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>The note is damaged.</b> The CPU does not check who wrote it. Symptom: a strange crash at an address that is not in your program. Or no crash at all, and the program does something it was never written to do.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Ask: <i>“Which parts of our system are written in C or C++, or use a native library, and read input from outside? For each one: is there a safe alternative, and is it separated from the rest?”</i></div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">The way back is written in memory, next to the data. The computer believes it.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. Why does one global value for the return address not work?</summary><p class="a">Functions call functions. There can be many open calls, and each one needs its own note.</p></details>
+<details class="q"><summary>Q2. Who writes the return address, and who uses it?</summary><p class="a">The caller's call writes it. The callee uses it at the end to go back.</p></details>
+<details class="q"><summary>Q3. What is the difference between “stack overflow” and “buffer overflow”?</summary><p class="a">Stack overflow: too many frames, no place left. Buffer overflow: <b>one</b> value is too long and writes over its neighbours. That is the next lesson.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p03-t8"> I understood this topic</label>
+</section>
+
+<section class="topic" id="qa">
+<h2><span class="num">💬</span>Questions and side notes from the lectures</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/2IluqgnUdI4?t=8412">2:20:12</a> it trips me up too · <a href="https://youtu.be/2IluqgnUdI4?t=9754">2:42:34</a> simple layout</p>
+<p class="note">🎬 In the next video: <a href="https://youtu.be/CqAOqTA54IA?t=431">0:07:11</a> parents · <a href="https://youtu.be/CqAOqTA54IA?t=1358">0:22:38</a> no place left · <a href="https://youtu.be/CqAOqTA54IA?t=2031">0:33:51</a> inside push</p>
+<ul>
+<li><b>Does a frame know its parent?</b> Yes. The saved EBP points to the frame of the caller, and that one to its caller. It is a chain, back to main.</li>
+<li><b>How big is a frame?</b> The compiler counts it: the notes, plus the place for all local values.</li>
+<li><b>Can the stack meet the heap?</b> It can run out of place. Usually the operating system has a guard there, so the program crashes. That is better than writing over the heap without a word. (Fail-safe, lesson 2!)</li>
+<li><b>What else must be saved?</b> The values that main had in the registers. Global values do not need it: there is only one of each, always at the same place.</li>
+<li><b>Which line does the note point to?</b> The line <b>after</b> the call. If not, main would call foo again and again.</li>
+<li><b>Is push one step or two?</b> For us one instruction. Inside the CPU it is made of smaller steps that nobody outside can program.</li>
+<li><b>Does the note belong to main's frame or to foo's frame?</b> The professor was not sure: “You found some limits in my knowledge.” It does not matter for us.</li>
+</ul>
+<label class="got"><input type="checkbox" data-key="p03-qa"> I read the questions</label>
+</section>
+
+<section class="topic" id="lab">
+<h2><span class="num">🧪</span>Lab 3: look inside the memory of a program</h2>
+<div class="lab"><span class="box-t">Goal</span>
+See the street, the frames and the notes with your own eyes. The agent writes two tiny programs, only on your own machine. You <b>predict</b>, and then you <b>judge</b>.</div>
+<h3>Step 1: write down your predictions</h3>
+<ol>
+  <li>Function 1 calls 2, and 2 calls 3. Is the local value of 3 at a higher or a lower address than the one of 1?</li>
+  <li>We store the number 0x44332211. In which order do we see the bytes?</li>
+  <li>The same function is called from two lines. Is the return address the same?</li>
+  <li>A function writes a secret in its local values and ends. Another function looks at the same place without writing. What does it see?</li>
+  <li>A function calls itself forever. What happens in C, and what in Java?</li>
+</ol>
+<h3>Step 2: give this prompt to your agent</h3>
+<pre class="prompt">Run a small experiment for me, to understand how a program uses memory.
+Do not change any file in the repo: put temporary files outside it.
+Use one tiny C program (compiled WITHOUT optimisation) and one tiny Java program.
+
+1. Print the address of: the code of main, a global value, two heap objects, and one
+   local value in each of three nested calls. Sort them. Which way does the stack grow?
+   Run it twice: are the addresses the same?
+2. Store the number 0x44332211 and print its 4 bytes, from the lowest address up.
+3. Call the same function from two different lines. Print its return address each time.
+4. One function fills its local values with a fake secret (4242) and ends. Then another
+   function of the same shape reads its own local values without writing first.
+   How many times does it find 4242? Check also before the secret was written.
+5. A function that calls itself forever: after about how many calls does it stop,
+   and how does it end? Do it in C and in Java.
+
+Show the real results in a short table, and explain each step in one simple sentence.
+Do not explain the code. If a result is different from what you expected, say it.
+Delete the temporary files at the end.</pre>
+<h3>Step 3: compare</h3>
+<details class="q"><summary>Open after you have the agent's result</summary><div class="a">
+<p>This is what we got on one small Linux machine (x86, 64-bit). Your numbers will be different. Look at the pattern.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Step</th><th>Result</th><th>What it proves</th></tr></thead>
+<tbody>
+<tr><td class="k">1. Addresses</td><td>Code, global, heap, and far above them the stack. The three local values: …ba4, …b74, …b44, always 48 bytes <b>lower</b></td><td>The four areas, and the stack grows down</td></tr>
+<tr><td class="k">1b. Second run</td><td>All addresses are <b>different</b></td><td>The system places the areas at random. It is a defence (lesson 6)</td></tr>
+<tr><td class="k">2. Bytes</td><td>11 22 33 44</td><td>Little-endian: the small end first</td></tr>
+<tr><td class="k">3. Return address</td><td><b>Different</b> for each line, and both are inside the code of main</td><td>The note points to the place that called</td></tr>
+<tr><td class="k">4. Old secret</td><td>Before: 0 of 64. After: <b>64 of 64</b></td><td>Given back does not mean erased</td></tr>
+<tr><td class="k">5. Endless calls</td><td>C: more than 50,000 calls, then the system killed it (segmentation fault). Java: 21,833 calls, then <code>StackOverflowError</code>, and the program <b>could continue</b></td><td>Both have a limit. Java notices it in a controlled way</td></tr>
+</tbody>
+</table></div>
+<p class="note">Step 4 reads values that were never written. C does not promise any result there, so with other settings you can get another number. This is exactly why it is a dangerous bug.</p>
+</div></details>
+<label class="got"><input type="checkbox" data-key="p03-lab"> I predicted, ran it and compared</label>
+</section>
+
+<section class="topic" id="agent">
+<h2><span class="num">🤖</span>Practice: write the prompt yourself</h2>
+<p>Read the case, then write your own prompt <b>before</b> you open the example.</p>
+<div class="design"><span class="box-t">The case</span>
+Your Spring Boot shop lets customers upload a photo of a product, and write comments with answers inside answers inside answers. The agent says: “For small preview pictures I will use a native C library. It is faster.” When the service crashes, it saves a heap dump to a shared folder, so that the team can look at it.</div>
+<p>Find at least one risk for each: <b>the stack, the heap, native code, old secrets</b>. Then write the prompt.</p>
+<details class="q"><summary>See an example prompt</summary>
+<pre class="prompt">Before you build the picture upload and the comments, answer these questions.
+Do not write code yet.
+
+1. Native code: which library reads the uploaded file, and in which language is it
+   written? Is there a pure Java option, and how much slower is it for our size?
+2. If we keep the native library: how do we keep it separate from the main service,
+   so that a bug there cannot reach our database passwords? Who updates it?
+3. Stack: how deep can answers inside answers go? What happens with 100,000 levels?
+   Give me a limit and a clean error.
+4. Heap: what is the biggest file and the biggest picture (width x height) we accept?
+   What happens when 50 people upload the biggest one at the same time?
+5. Heap dumps: which secrets and customer data are inside? Who can open the folder,
+   is it encrypted, and when are the files deleted?
+
+Give me the simple solution first, and say what it does not protect against.
+After I approve, build it, and show me tests for questions 3 and 4.</pre>
+<p>Notice: you did not write one line of C. You only knew where the danger lives.</p>
+</details>
+<div class="agent"><span class="box-t">Check the agent's answer</span>
+<ul>
+  <li>☐ It says clearly which parts are native code (C / C++).</li>
+  <li>☐ The part that reads strange files is separated and has few rights (least privilege, lesson 2).</li>
+  <li>☐ There is a limit for depth, file size <b>and</b> picture size. A small file can become a huge picture.</li>
+  <li>☐ A test sends too much, and gets a clean error, not a crash.</li>
+  <li>☐ Heap dumps are treated like secret data.</li>
+  <li>☐ It says what is <b>not</b> protected.</li>
+</ul></div>
+<label class="got"><input type="checkbox" data-key="p03-agent"> I wrote my own prompt</label>
+</section>
+
+<section class="topic" id="recap">
+<h2><span class="num">✔</span>Lesson 3 recap</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Term</th><th>Its role</th><th>When you think about it</th></tr></thead>
+<tbody>
+<tr><td class="k">Address / pointer</td><td>Where something is</td><td>Crashes, “segmentation fault”</td></tr>
+<tr><td class="k">Little-endian</td><td>Small end first</td><td>Bytes that look reversed</td></tr>
+<tr><td class="k">Heap</td><td>Objects, for any time</td><td>Out of memory, heap dumps</td></tr>
+<tr><td class="k">Stack</td><td>The functions that are open now</td><td>Endless recursion, stack traces</td></tr>
+<tr><td class="k">Stack frame</td><td>The part of one function call</td><td>“Which data sits next to which?”</td></tr>
+<tr><td class="k">EIP</td><td>The next instruction</td><td>Who controls it controls the program</td></tr>
+<tr><td class="k">Return address (RIP)</td><td>The way back to the caller</td><td>The famous target of attackers</td></tr>
+<tr><td class="k">Calling convention</td><td>The agreement for every call</td><td>Only know that it exists</td></tr>
+</tbody>
+</table></div>
+<div class="remember"><span class="box-t">The whole lesson in one sentence</span>
+<p class="mem">Your data and the way back live side by side in memory, and the computer believes what is written there.</p></div>
+<p style="margin-top:14px"><b>Next lesson:</b> <b>memory safety bugs</b> (lecture 3). A passenger types a name that is too long, and gets a first-class ticket. The same trick, one step further, takes over a whole computer.
+When you are done here, tell the agent: <i>“I finished lesson 3. Read Security/Berkeley/learning/ROADMAP.md and build lesson 4.”</i></p>
+</section>
+
+<section class="topic" id="sources">
+<h2><span class="num">📚</span>Sources</h2>
+<p class="note">Only if you want to check a fact. You do not need to read them.</p>
+<ul>
+<li>The lecture: <a href="https://youtu.be/2IluqgnUdI4?t=7550">CS 161 Fall 2025, Lectures 1-2</a>, from 2:05:50, and the first 36 minutes of <a href="https://www.youtube.com/watch?v=CqAOqTA54IA">Lectures 3-4</a>. Prof. David Wagner, UC Berkeley · <a href="https://docs.google.com/presentation/d/11-AQr9T04TikHhcyijJTv7AjNy5_5cTvkn_mEw1Q4A4/edit">slides</a> · <a href="https://textbook.cs161.org/memory-safety/x86.html">free textbook, chapter 2</a></li>
+<li>History and today: <a href="https://en.wikipedia.org/wiki/Zilog_Z80">Zilog Z80</a> · <a href="https://en.wikipedia.org/wiki/Intel_8086">Intel 8086</a> · <a href="https://en.wikipedia.org/wiki/Calling_convention">Calling conventions</a> on 64-bit x86 and ARM</li>
+</ul>
+<p class="note">The pictures were drawn for this lesson. The notes about Java are ours, not from the lecture.</p>
+</section>
+
+</main>
+</body>
+</html>

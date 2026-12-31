@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2 · Security principles</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js"></script>
+</head>
+<body>
+<main>
+
+<p class="eyebrow">Lesson 2 · Berkeley CS 161, lecture 1</p>
+<h1>Security principles: 11 questions for every design</h1>
+<p class="lede">This lesson has <b>one main idea</b>: security is not a feature that you add. It is a way of <b>asking questions</b> about a design: who could attack it, what can they reach, and what happens when something fails?
+People made the same mistakes for many years, and the lessons became <b>11 principles</b>. Each one is a simple story and a question you can ask an agent.</p>
+
+<div class="goals">
+  <span class="box-t" style="color:var(--blue)">By the end of this lesson you can</span>
+  <ul>
+    <li>Say what “security” means, and which five things we protect.</li>
+    <li>Describe your attacker before you choose a protection.</li>
+    <li>Look at any design and see which principle is broken.</li>
+    <li>Turn each principle into a question for an agent.</li>
+  </ul>
+  <div class="meta"><span>⏱ about 75 minutes (this part of the video is about 2 hours)</span><span>🧩 8 topics + 1 lab the agent runs</span><span>🧠 nothing to memorise</span></div>
+</div>
+<div class="tip"><span class="box-t">Good to know before you start</span>
+This is the <b>first</b> lecture of the course, so you need nothing from before. You already met three of these principles in lesson 1: threat model, least privilege and defence in depth. The video has two lectures. This lesson covers the first one, up to 2:01:30. The rest (how a program uses memory) is lesson 3.</div>
+<section class="topic" id="words">
+<h2><span class="num">🔤</span>Words you need first, and the map</h2>
+<p>Read this once. Come back when a word is not clear.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 300" role="img" aria-label="Map of the 11 principles in four groups: know, prevent, limit, and when it fails">
+<defs></defs>
+<rect class="bx-blue" x="12" y="15" width="174" height="46" rx="8"/>
+<text class="tx" x="99.0" y="42.5" text-anchor="middle">Before you build</text>
+<rect class="bx" x="20" y="75" width="158" height="44" rx="8"/>
+<text class="tx" x="99.0" y="101.5" text-anchor="middle">Threat model</text>
+<rect class="bx" x="20" y="129" width="158" height="44" rx="8"/>
+<text class="tx" x="99.0" y="155.5" text-anchor="middle">Human factors</text>
+<rect class="bx" x="20" y="183" width="158" height="44" rx="8"/>
+<text class="tx" x="99.0" y="209.5" text-anchor="middle">Economics</text>
+<rect class="bx" x="20" y="237" width="158" height="44" rx="8"/>
+<text class="tx" x="99.0" y="263.5" text-anchor="middle">Design it in early</text>
+<rect class="bx-green" x="199" y="15" width="174" height="46" rx="8"/>
+<text class="tx" x="286.0" y="42.5" text-anchor="middle">Keep them out</text>
+<rect class="bx" x="207" y="75" width="158" height="44" rx="8"/>
+<text class="tx" x="286.0" y="101.5" text-anchor="middle">Complete mediation</text>
+<rect class="bx" x="207" y="129" width="158" height="44" rx="8"/>
+<text class="tx" x="286.0" y="155.5" text-anchor="middle">No obscurity</text>
+<rect class="bx-amber" x="386" y="15" width="174" height="46" rx="8"/>
+<text class="tx" x="473.0" y="42.5" text-anchor="middle">Limit the damage</text>
+<rect class="bx" x="394" y="75" width="158" height="44" rx="8"/>
+<text class="tx" x="473.0" y="101.5" text-anchor="middle">Defence in depth</text>
+<rect class="bx" x="394" y="129" width="158" height="44" rx="8"/>
+<text class="tx" x="473.0" y="155.5" text-anchor="middle">Least privilege</text>
+<rect class="bx" x="394" y="183" width="158" height="44" rx="8"/>
+<text class="tx" x="473.0" y="209.5" text-anchor="middle">Separate the power</text>
+<rect class="bx-rose" x="573" y="15" width="174" height="46" rx="8"/>
+<text class="tx" x="660.0" y="42.5" text-anchor="middle">When it goes wrong</text>
+<rect class="bx" x="581" y="75" width="158" height="44" rx="8"/>
+<text class="tx" x="660.0" y="101.5" text-anchor="middle">Detect + respond</text>
+<rect class="bx" x="581" y="129" width="158" height="44" rx="8"/>
+<text class="tx" x="660.0" y="155.5" text-anchor="middle">Fail-safe defaults</text>
+</svg>
+<figcaption>The 11 principles on one page. The professor teaches them one by one. The four groups are ours, to make them easier to remember.</figcaption>
+</figure>
+<div class="tablewrap"><table>
+<thead><tr><th>Word</th><th>What it means</th><th>Where</th></tr></thead>
+<tbody>
+<tr><td class="k">Attacker</td><td>A person who <b>tries on purpose</b> to break your system</td><td>everywhere</td></tr>
+<tr><td class="k">Vulnerability / exploit</td><td>The bug / the way to use the bug to attack</td><td>everywhere</td></tr>
+<tr><td class="k">Malware</td><td>A program written to harm you</td><td>2.1</td></tr>
+<tr><td class="k">Ransomware</td><td>Malware that locks your files and asks for money</td><td>2.5</td></tr>
+<tr><td class="k">Denial of service (DoS)</td><td>Sending so much traffic that real users cannot get in</td><td>2.1</td></tr>
+<tr><td class="k">Social engineering</td><td>Attacking the <b>person</b>: lies, pressure, a false friend</td><td>2.3</td></tr>
+<tr><td class="k">Authentication</td><td>Checking <b>who</b> you are (password, phone)</td><td>2.7</td></tr>
+<tr><td class="k">Authorization</td><td>Checking <b>what you may do</b></td><td>2.7</td></tr>
+<tr><td class="k">Two-factor (2FA)</td><td>Two different proofs: a password <b>and</b> your phone</td><td>2.6</td></tr>
+<tr><td class="k">Sandbox</td><td>A closed room for a program. It touches only what you put inside</td><td>2.6</td></tr>
+<tr><td class="k">Race condition</td><td>Two things happen at the same time, and the result is wrong</td><td>2.7</td></tr>
+</tbody>
+</table></div>
+<label class="got"><input type="checkbox" data-key="p02-words"> I know these words well enough to start</label>
+</section>
+
+<section class="topic" id="t1">
+<h2><span class="num">2.1</span>What is security, and why care?</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/2IluqgnUdI4?t=1369">0:22:49</a> Stuxnet · <a href="https://youtu.be/2IluqgnUdI4?t=1490">0:24:50</a> what is security · <a href="https://youtu.be/2IluqgnUdI4?t=1613">0:26:53</a> why it matters · <a href="https://youtu.be/2IluqgnUdI4?t=1857">0:30:57</a> what can be hacked</p>
+<span class="step">What it is</span>
+<p>Normal engineering asks: “does it work?”. Security asks: “does it still work when <b>somebody wants it to fail</b>?” Bad luck is random. An attacker is not. They look for your weakest place.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 250" role="img" aria-label="Security means keeping a property true while an attacker tries to break it. Five properties">
+<defs><marker id="f2rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-rose" x="12" y="95" width="120" height="60" rx="8"/>
+<text class="tx" x="72.0" y="121.0" text-anchor="middle">Attacker</text>
+<text class="ts" x="72.0" y="138.0" text-anchor="middle">tries on purpose</text>
+<rect class="bx" x="300" y="8" width="445" height="40" rx="8"/>
+<text class="tx" x="315" y="33" text-anchor="start">Confidentiality</text>
+<text class="ts" x="735" y="33" text-anchor="end">only the right people read it</text>
+<path class="ln ln-rose dash" d="M132 125L298 28" marker-end="url(#f2rose)"/>
+<rect class="bx" x="300" y="56" width="445" height="40" rx="8"/>
+<text class="tx" x="315" y="81" text-anchor="start">Integrity</text>
+<text class="ts" x="735" y="81" text-anchor="end">nobody changes or fakes it</text>
+<path class="ln ln-rose dash" d="M132 125L298 76" marker-end="url(#f2rose)"/>
+<rect class="bx" x="300" y="104" width="445" height="40" rx="8"/>
+<text class="tx" x="315" y="129" text-anchor="start">Authentication</text>
+<text class="ts" x="735" y="129" text-anchor="end">we know who this is</text>
+<path class="ln ln-rose dash" d="M132 125L298 124" marker-end="url(#f2rose)"/>
+<rect class="bx" x="300" y="152" width="445" height="40" rx="8"/>
+<text class="tx" x="315" y="177" text-anchor="start">Availability</text>
+<text class="ts" x="735" y="177" text-anchor="end">it works when you need it</text>
+<path class="ln ln-rose dash" d="M132 125L298 172" marker-end="url(#f2rose)"/>
+<rect class="bx" x="300" y="200" width="445" height="40" rx="8"/>
+<text class="tx" x="315" y="225" text-anchor="start">Privacy</text>
+<text class="ts" x="735" y="225" text-anchor="end">nobody spies on you</text>
+<path class="ln ln-rose dash" d="M132 125L298 220" marker-end="url(#f2rose)"/>
+</svg>
+<figcaption>Security = these things stay true <b>while somebody tries to break them</b>.</figcaption>
+</figure>
+<span class="step">Why it matters</span>
+<ul>
+<li><b>Your body.</b> A modern car has more than 100 computers. Researchers took over a car and turned off its brakes. Planes and pacemakers have computers too.</li>
+<li><b>Your privacy.</b> Companies lose our data all the time. One headline said hackers may have the social security number of <b>every</b> American.</li>
+<li><b>Your country.</b> The electric grid is run by computers, often very old ones.</li>
+<li><b>Money.</b> Attackers make a gambling site unreachable, then say: “pay us, and it will stop”.</li>
+</ul>
+<span class="step">What can be hacked? Any software</span>
+<p>Humans write software, humans make mistakes, and some mistakes can be used by an attacker. Berkeley was once attacked through an <b>oscilloscope</b> (a lab machine). Someone connected it to the network, only to print. Its software was old. An attacker on the other side of the world got in, and jumped from there to other computers. The slides tell the same story about a casino and a <b>fish tank thermometer</b>.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 160" role="img" aria-label="An attacker enters through a small forgotten device and jumps to the important systems in the same network">
+<defs><marker id="f3rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-rose" x="12" y="45" width="130" height="60" rx="8"/>
+<text class="tx" x="77.0" y="71.0" text-anchor="middle">Attacker</text>
+<text class="ts" x="77.0" y="88.0" text-anchor="middle">far away</text>
+<rect class="bx-amber" x="245" y="45" width="190" height="60" rx="8"/>
+<text class="tx" x="340.0" y="71.0" text-anchor="middle">Forgotten device</text>
+<text class="ts" x="340.0" y="88.0" text-anchor="middle">fish tank thermometer</text>
+<rect class="bx" x="560" y="10" width="185" height="55" rx="8"/>
+<text class="tx" x="652.5" y="42.0" text-anchor="middle">Other computers</text>
+<rect class="bx" x="560" y="90" width="185" height="55" rx="8"/>
+<text class="tx" x="652.5" y="122.0" text-anchor="middle">Important data</text>
+<path class="ln ln-rose" d="M142 75H243" marker-end="url(#f3rose)"/>
+<text class="ts" x="192" y="66" text-anchor="middle">old bug</text>
+<path class="ln ln-rose" d="M435 65L558 40" marker-end="url(#f3rose)"/>
+<path class="ln ln-rose" d="M435 85L558 115" marker-end="url(#f3rose)"/>
+<text class="ts" x="490" y="140" text-anchor="middle">same network</text>
+</svg>
+<figcaption>Nobody cares about the thermometer. The attacker does: it is a door to everything beside it.</figcaption>
+</figure>
+<div class="design"><span class="box-t">The story of Stuxnet (2010)</span>
+Malware made for one target: the machines (centrifuges) of Iran's nuclear programme. On other computers it did almost nothing. On the target it made them spin wrongly, so they broke, and the workers did not know why. Those computers were <b>not connected to the internet</b>. The best guess is a USB stick.
+<br><b>Two lessons:</b> “not on the internet” is not “safe”. And who is the attacker and who is the good one? The professor leaves that to you.</div>
+<div class="tip"><span class="box-t">Checked after the lecture</span>
+The lecture says the US and Israel made Stuxnet. Many journalists report this, but <b>neither country has openly admitted it</b>. It also did not only speed the machines up: later it slowed them down too.</div>
+<div class="tip"><span class="box-t">Ethics: the rule of the whole course</span>
+You learn attacks to be able to defend. Breaking into <b>your own</b> system is usually fine. Into another one: only with <b>clear permission</b>. Without permission it is wrong, and a serious crime.</div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>“Nobody will attack this small thing.”</b> Symptom: an old test server, a printer or a camera that nobody updates, in the same network as the database.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Ask: <i>“List everything that is connected to our network or runs our code, also the small and old things. Who updates each one? What can it reach?”</i></div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">Security = it stays true, even when someone tries to break it.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. Nobody can read your data, but an attacker changed a price from 100 to 1. Which property is broken?</summary><p class="a">Integrity. The data was changed.</p></details>
+<details class="q"><summary>Q2. The site is down because of a flood of fake traffic. Nothing was stolen. Is it a security problem?</summary><p class="a">Yes: availability.</p></details>
+<details class="q"><summary>Q3. Why would an attacker care about a thermometer?</summary><p class="a">It is an easy way into the network. From there they jump to better targets.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p02-t1"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t2">
+<h2><span class="num">2.2</span>Know your threat model</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/2IluqgnUdI4?t=2404">0:40:04</a> the bear · <a href="https://youtu.be/2IluqgnUdI4?t=2527">0:42:07</a> Fort Knox or arms race · <a href="https://youtu.be/2IluqgnUdI4?t=2769">0:46:09</a> personal example · <a href="https://youtu.be/2IluqgnUdI4?t=2829">0:47:09</a> assumptions · <a href="https://youtu.be/2IluqgnUdI4?t=3011">0:50:11</a> trusted computing base</p>
+<span class="step">The story</span>
+<p>Two people run from a bear. You do not need to be faster than the bear. You only need to be faster than <b>the other person</b>. Sometimes security is like this: if you are harder to attack than others, the attacker goes somewhere else. It is not always enough, but sometimes it is.</p>
+<span class="step">Principle 1: know your threat model</span>
+<p>A <b>threat model</b> is a picture of your attacker: <b>who</b> they are, <b>why</b> they attack, and <b>what they have</b> (money, time, skill, access). You need it first, because it decides how much protection is enough.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 270" role="img" aria-label="Four attackers with different goals. The question who and why leads to how much protection">
+<defs><marker id="f4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="f4blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-blue" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-rose" x="12" y="8" width="200" height="54" rx="8"/>
+<text class="tx" x="112.0" y="31.0" text-anchor="middle">Criminal</text>
+<text class="ts" x="112.0" y="48.0" text-anchor="middle">wants money</text>
+<rect class="bx" x="300" y="8" width="250" height="54" rx="8"/>
+<text class="tx" x="425.0" y="39.5" text-anchor="middle">stops when it costs too much</text>
+<path class="ln" d="M212 35H298" marker-end="url(#f4)"/>
+<path class="ln ln-blue" d="M550 35L608 105" marker-end="url(#f4blue)"/>
+<rect class="bx-rose" x="12" y="72" width="200" height="54" rx="8"/>
+<text class="tx" x="112.0" y="95.0" text-anchor="middle">Government</text>
+<text class="ts" x="112.0" y="112.0" text-anchor="middle">wants information</text>
+<rect class="bx" x="300" y="72" width="250" height="54" rx="8"/>
+<text class="tx" x="425.0" y="103.5" text-anchor="middle">has a lot of money and time</text>
+<path class="ln" d="M212 99H298" marker-end="url(#f4)"/>
+<path class="ln ln-blue" d="M550 99L608 122" marker-end="url(#f4blue)"/>
+<rect class="bx-rose" x="12" y="136" width="200" height="54" rx="8"/>
+<text class="tx" x="112.0" y="159.0" text-anchor="middle">Angry person</text>
+<text class="ts" x="112.0" y="176.0" text-anchor="middle">politics or revenge</text>
+<rect class="bx" x="300" y="136" width="250" height="54" rx="8"/>
+<text class="tx" x="425.0" y="167.5" text-anchor="middle">does not count the cost</text>
+<path class="ln" d="M212 163H298" marker-end="url(#f4)"/>
+<path class="ln ln-blue" d="M550 163L608 139" marker-end="url(#f4blue)"/>
+<rect class="bx-rose" x="12" y="200" width="200" height="54" rx="8"/>
+<text class="tx" x="112.0" y="223.0" text-anchor="middle">Someone close to you</text>
+<text class="ts" x="112.0" y="240.0" text-anchor="middle">jealous, suspicious</text>
+<rect class="bx" x="300" y="200" width="250" height="54" rx="8"/>
+<text class="tx" x="425.0" y="231.5" text-anchor="middle">can touch your phone</text>
+<path class="ln" d="M212 227H298" marker-end="url(#f4)"/>
+<path class="ln ln-blue" d="M550 227L608 156" marker-end="url(#f4blue)"/>
+<rect class="bx-blue" x="610" y="85" width="138" height="90" rx="8"/>
+<text class="tx" x="679.0" y="117.5" text-anchor="middle">How much</text>
+<text class="ts" x="679.0" y="134.5" text-anchor="middle">protection</text>
+<text class="ts" x="679.0" y="151.5" text-anchor="middle">do I need?</text>
+</svg>
+<figcaption>Different attackers need different protection. So first ask: who, why, and what can they do?</figcaption>
+</figure>
+<figure class="fig">
+<svg viewBox="0 0 760 190" role="img" aria-label="Fort Knox at one end, arms race at the other">
+<defs><marker id="f5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-green" x="12" y="40" width="250" height="75" rx="8"/>
+<text class="tx" x="137.0" y="65.0" text-anchor="middle">Fort Knox</text>
+<text class="ts" x="137.0" y="82.0" text-anchor="middle">no way in, for anyone</text>
+<text class="ts" x="137.0" y="99.0" text-anchor="middle">bank, secret state systems</text>
+<rect class="bx-amber" x="498" y="40" width="250" height="75" rx="8"/>
+<text class="tx" x="623.0" y="65.0" text-anchor="middle">Arms race</text>
+<text class="ts" x="623.0" y="82.0" text-anchor="middle">one step ahead of them</text>
+<text class="ts" x="623.0" y="99.0" text-anchor="middle">pay TV cards</text>
+<path class="ln" d="M380 77H496" marker-end="url(#f5)"/>
+<path class="ln" d="M380 77H264" marker-end="url(#f5)"/>
+<text class="ts" x="380" y="66" text-anchor="middle">a scale</text>
+<text class="ts" x="137" y="140" text-anchor="middle">very expensive</text>
+<text class="ts" x="623" y="140" text-anchor="middle">cheaper, but it never ends</text>
+<text class="ts" x="623" y="160" text-anchor="middle">and you train your attackers</text>
+</svg>
+<figcaption>Two ends of one scale. Most systems are somewhere in the middle.</figcaption>
+</figure>
+<p><b>The pay TV story.</b> In Europe people paid for TV with a smart card, and the cards were hacked in many ways. Perfect cards were too expensive. So the companies did two things: be a little harder than the competitor, and <b>change the system every 6 to 12 months</b>. A hack took months to find, and soon it was useless. The danger: every small new wall is an exercise for the attackers, so you <b>train them for free</b>.</p>
+<span class="step">What we always assume about the attacker</span>
+<div class="tablewrap"><table>
+<thead><tr><th>Assume that they…</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td class="k">know a lot and really want it</td><td>All the knowledge is on the internet</td></tr>
+<tr><td class="k">know your system: Windows or Mac, which version</td><td>It is easy to find out, or to guess</td></tr>
+<tr><td class="k">can try again and again</td><td>A chance of 1 in a million? They try a million times</td></tr>
+</tbody>
+</table></div>
+<p>Maybe your real attacker is weaker. That is fine: then you are on the safe side. If this level costs too much, you can choose a lower one. But choose it <b>on purpose</b>.</p>
+<span class="step">Side idea: the trusted computing base (TCB)</span>
+<p>The TCB is <b>the part that must be correct</b>, or the security of everything falls. For example, the operating system, or the small part that checks your password. It needs three things: it is <b>correct</b>, nobody can <b>go around it</b>, and nobody can <b>change it</b>. So keep it <b>small</b>: you can check a thousand lines well, but a million lines surely have bugs.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 215" role="img" aria-label="All programs must pass one small trusted part to reach the important thing">
+<defs><marker id="f6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="f6green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx" x="12" y="15" width="130" height="48" rx="8"/>
+<text class="tx" x="77.0" y="43.5" text-anchor="middle">App A</text>
+<path class="ln" d="M142 39L298 90" marker-end="url(#f6)"/>
+<rect class="bx" x="12" y="77" width="130" height="48" rx="8"/>
+<text class="tx" x="77.0" y="105.5" text-anchor="middle">App B</text>
+<path class="ln" d="M142 101L298 107" marker-end="url(#f6)"/>
+<rect class="bx" x="12" y="139" width="130" height="48" rx="8"/>
+<text class="tx" x="77.0" y="167.5" text-anchor="middle">App C</text>
+<path class="ln" d="M142 163L298 124" marker-end="url(#f6)"/>
+<rect class="bx-green" x="300" y="65" width="180" height="85" rx="8"/>
+<text class="tx" x="390.0" y="95.0" text-anchor="middle">Trusted part</text>
+<text class="ts" x="390.0" y="112.0" text-anchor="middle">small · correct</text>
+<text class="ts" x="390.0" y="129.0" text-anchor="middle">no way around it</text>
+<rect class="bx-blue" x="610" y="65" width="138" height="85" rx="8"/>
+<text class="tx" x="679.0" y="103.5" text-anchor="middle">The thing</text>
+<text class="ts" x="679.0" y="120.5" text-anchor="middle">we protect</text>
+<path class="ln ln-green" d="M480 107H608" marker-end="url(#f6green)"/>
+<text class="ts" x="390" y="185" text-anchor="middle">only this part must be perfect</text>
+</svg>
+<figcaption>If the trusted part is correct, the rest can have bugs and the important thing is still safe.</figcaption>
+</figure>
+<div class="analogy"><span class="box-t">Analogy</span>
+You buy a lock for your home. Against a curious neighbour, a normal lock is enough. Against a professional thief you want a better one. Against an army, no lock helps. Without the question “against whom?”, no answer is right.</div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>Protection without an attacker.</b> Symptom: a long list of security tools, and nobody can say who each one stops. Or: “our users would never do that.”</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Start with: <i>“Before you design, list the three most likely attackers of this system. For each: what do they want, what can they already access, and what is our answer?”</i></div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">First “against whom?”, then “how?”.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. A colleague says: “This API is secure.” What is your first question?</summary><p class="a">Secure against whom, and what are they trying to do?</p></details>
+<details class="q"><summary>Q2. Your token is hard to guess: one chance in 10,000. Is it enough?</summary><p class="a">No. The attacker can try 10,000 times. Use a much bigger number of possibilities, and limit the tries.</p></details>
+<details class="q"><summary>Q3. Why should the trusted part be small?</summary><p class="a">Less code means fewer bugs, and people can really review it.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p02-t2"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t3">
+<h2><span class="num">2.3</span>People: a system nobody can use is not secure</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/2IluqgnUdI4?t=3257">0:54:17</a> warning box · <a href="https://youtu.be/2IluqgnUdI4?t=3500">0:58:20</a> certificate warning · <a href="https://youtu.be/2IluqgnUdI4?t=3878">1:04:38</a> user testing · <a href="https://youtu.be/2IluqgnUdI4?t=3998">1:06:38</a> human factors · <a href="https://youtu.be/2IluqgnUdI4?t=4180">1:09:40</a> the key</p>
+<span class="step">Two bad warnings</span>
+<p><b>Old browsers, warning 1.</b> When you typed in a form, a box appeared: “others might see this information. Continue?” What could you do? You <i>wanted</i> to use the site. So everybody learned one thing: <b>click “Yes”, and tick “do not show again”</b>. The professor calls such a box a machine to <b>move the blame</b>: “we warned you, so it is your fault”.</p>
+<p><b>Warning 2</b> had a wall of difficult words about certificates. The professor: “How would my dad know?” It is like a mechanic asking <b>you</b> how to set a part of the engine.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 200" role="img" aria-label="What the developer wrote compared with what the user reads">
+<defs><marker id="f7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-blue" x="12" y="30" width="300" height="125" rx="8"/>
+<text class="tx" x="162.0" y="71.5" text-anchor="middle">The expert wrote:</text>
+<text class="ts" x="162.0" y="88.5" text-anchor="middle">“The identity of the certificate</text>
+<text class="ts" x="162.0" y="105.5" text-anchor="middle">authority could not be verified.</text>
+<text class="ts" x="162.0" y="122.5" text-anchor="middle">Accept this certificate?”</text>
+<rect class="bx-amber" x="448" y="30" width="300" height="125" rx="8"/>
+<text class="tx" x="598.0" y="80.0" text-anchor="middle">The user reads:</text>
+<text class="ts" x="598.0" y="97.0" text-anchor="middle">“Bla bla bla.</text>
+<text class="ts" x="598.0" y="114.0" text-anchor="middle">Do you want your burger?”</text>
+<path class="ln" d="M312 92H446" marker-end="url(#f7)"/>
+<text class="ts" x="598" y="180" text-anchor="middle">→ always clicks OK</text>
+</svg>
+<figcaption>The warning is true, but it is written for another expert. So it protects nobody.</figcaption>
+</figure>
+<span class="step">Principle 2: consider human factors</span>
+<div class="tablewrap"><table>
+<thead><tr><th>People…</th><th>So…</th></tr></thead>
+<tbody>
+<tr><td class="k">like easy things</td><td>If security is too hard, they go to another product, or turn it off</td></tr>
+<tr><td class="k">go around what annoys them</td><td>A door that is hard to open is held open with a chair, and then it protects nothing</td></tr>
+<tr><td class="k">trust others</td><td><b>Social engineering</b>: attackers lie to people. Design so that one lie is not enough</td></tr>
+<tr><td class="k">are programmers too</td><td>Developers are not security experts and they make mistakes. Good tools and APIs make the <b>safe way the easy way</b></td></tr>
+</tbody>
+</table></div>
+<span class="step">How do designers get it right?</span>
+<p>Not by guessing. They bring about <b>five</b> normal people, ask them to “order a burger on this site”, and <b>watch</b>. Where do they stop? What do they think? Then fix and repeat. Five people are often enough to find many problems.</p>
+<div class="analogy"><span class="box-t">Analogy</span>
+A very good example: the NSA had to give secret keys to people who do not know cryptography. They put the secret inside an object with the <b>shape of a real key</b>. Nobody needs a course: everybody knows how to look after a key.</div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>“The user should have been careful.”</b> Symptom: a popup asks a question that the user cannot answer. Or the team shares one password, because the correct way takes ten minutes.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Ask: <i>“Where do we ask the user to make a security decision? For each one: can a normal person answer it? If not, choose the safe answer for them.”</i></div>
+<div class="design"><span class="box-t">System design</span>
+This is also true for your own APIs. If a developer must <b>remember</b> to check something in every method, one day somebody forgets. Ask for a design where the safe behaviour comes without doing anything.</div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">If it is hard to use, people will go around it.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. Why were the old warning boxes harmful, and not only useless?</summary><p class="a">They trained people to click OK without reading. So a real warning is also ignored.</p></details>
+<details class="q"><summary>Q2. A rule says: change your password every week. What will people do?</summary><p class="a">Write it on paper, or use password1, password2… The rule looks strong, but the result is weaker.</p></details>
+<details class="q"><summary>Q3. Who are the “people” in this principle?</summary><p class="a">Users and also programmers.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p02-t3"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t4">
+<h2><span class="num">2.4</span>Security is economics</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/2IluqgnUdI4?t=4241">1:10:41</a> safes · <a href="https://youtu.be/2IluqgnUdI4?t=4424">1:13:44</a> why 15 minutes · <a href="https://youtu.be/2IluqgnUdI4?t=4605">1:16:45</a> the principle · <a href="https://youtu.be/2IluqgnUdI4?t=4665">1:17:45</a> iPhone exploits</p>
+<span class="step">The story</span>
+<p>The US government has a scale for safes. The question is not “can it be opened?”. <b>Every</b> safe can be opened. The question is “<b>how long</b> does it take, with which tools?”</p>
+<figure class="fig">
+<svg viewBox="0 0 760 235" role="img" aria-label="Four safes: the price goes up with the time the safe can resist">
+<defs></defs>
+<rect class="bx-amber" x="25" y="145" width="150" height="40" rx="8"/>
+<text class="tx" x="100" y="137" text-anchor="middle">$3,000</text>
+<text class="tx" x="100" y="203" text-anchor="middle">15 min</text>
+<text class="ts" x="100" y="221" text-anchor="middle">common tools</text>
+<rect class="bx-amber" x="209" y="123" width="150" height="62" rx="8"/>
+<text class="tx" x="284" y="115" text-anchor="middle">$4,500</text>
+<text class="tx" x="284" y="203" text-anchor="middle">30 min</text>
+<text class="ts" x="284" y="221" text-anchor="middle">common tools</text>
+<rect class="bx-amber" x="393" y="90" width="150" height="95" rx="8"/>
+<text class="tx" x="468" y="82" text-anchor="middle">$10,000</text>
+<text class="tx" x="468" y="203" text-anchor="middle">30 min</text>
+<text class="ts" x="468" y="221" text-anchor="middle">+ cutting torch</text>
+<rect class="bx-amber" x="577" y="35" width="150" height="150" rx="8"/>
+<text class="tx" x="652" y="27" text-anchor="middle">over $50,000</text>
+<text class="tx" x="652" y="203" text-anchor="middle">60 min</text>
+<text class="ts" x="652" y="221" text-anchor="middle">+ explosives</text>
+</svg>
+<figcaption>Safes are sold by <b>time</b>, not as “safe / not safe”. Bar heights are only a sketch.</figcaption>
+</figure>
+<figure class="fig">
+<svg viewBox="0 0 760 150" role="img" aria-label="The safe must resist longer than the guards need to arrive">
+<defs><marker id="f9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker></defs>
+<path class="ln" d="M20 75H745" marker-end="url(#f9)"/>
+<rect class="bx-blue" x="20" y="20" width="330" height="34" rx="8"/>
+<text class="tx" x="185.0" y="41.5" text-anchor="middle">guards need 10 minutes</text>
+<rect class="bx-green" x="20" y="95" width="500" height="34" rx="8"/>
+<text class="tx" x="270.0" y="116.5" text-anchor="middle">the safe resists 15 minutes</text>
+<text class="ts" x="560" y="117" text-anchor="start">guards arrive in time ✓</text>
+<text class="ts" x="690" y="65" text-anchor="middle">time</text>
+</svg>
+<figcaption>15 minutes are enough if help comes in 10. If help needs 30, buy the 30-minute safe.</figcaption>
+</figure>
+<span class="step">Principle 3: security is economics</span>
+<ul>
+<li><b>More security usually costs more.</b> Money, time, and patience of the users.</li>
+<li>If the attacker wants money, the attack must <b>cost more than it brings</b>.</li>
+<li>Do not spend more than the thing is worth. No $500 lock for a $150 bike.</li>
+<li><b>But look at what is behind it.</b> A $1 thing can be the door to something expensive. Remember the thermometer.</li>
+<li>You can be <b>too secure</b> also. Then you paid too much, or you slowed everybody down.</li>
+</ul>
+<p><b>Attackers also count.</b> An exploit that opens any iPhone with one message sells for about <b>a million dollars</b> or more. Each use can reveal it, and then Apple fixes it. So they keep it for a very important target, and not for you or me. For protecting a normal bank account, the iPhone is strong enough. The weak point is probably somewhere else.</p>
+<div class="analogy"><span class="box-t">Analogy</span>
+Nobody hires a guard for a bag of tomatoes. But if the key of the shop is <b>inside</b> the bag, that changes everything.</div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>Same protection for everything.</b> Symptom: three approvals to change a colour on the site, and the backup with all customer data is open to every employee.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Ask: <i>“Give me three levels: cheap, medium, strong. For each: what it costs us, what it stops, and what it does not stop. Then recommend one for the value of this data.”</i></div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">Not “is it safe?”, but “how long, against whom, and for how much?”</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. Every safe can be opened. So why buy one?</summary><p class="a">It gives time. Time for the guards to come.</p></details>
+<details class="q"><summary>Q2. Why would an attacker not use a million-dollar iPhone exploit on you?</summary><p class="a">Each use can reveal it. They would lose more than they win.</p></details>
+<details class="q"><summary>Q3. An internal tool has no important data. Can we skip security?</summary><p class="a">First ask what it can reach. If it has a database password or sits in the main network, it is valuable to an attacker.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p02-t4"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t5">
+<h2><span class="num">2.5</span>Detect what you cannot prevent, and respond</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/2IluqgnUdI4?t=4787">1:19:47</a> burglar alarms · <a href="https://youtu.be/2IluqgnUdI4?t=4920">1:22:00</a> the principle · <a href="https://youtu.be/2IluqgnUdI4?t=5041">1:24:01</a> ideas from the class · <a href="https://youtu.be/2IluqgnUdI4?t=5173">1:26:13</a> Bitcoin</p>
+<span class="step">The story</span>
+<p>You can put a lock on your door, but a thief can break a window. A house without windows is safe, but who wants to live there? So people buy an <b>alarm</b>. It does not stop the thief. It <b>tells you</b>, and the police come. And the thief sees the sign on the house and maybe goes away.</p>
+<p>Two problems of alarms, the same in software:</p>
+<ul><li><b>Too many false alarms.</b> The cat jumps, the alarm rings. After a while nobody comes.</li><li><b>Only the sign.</b> Some people buy the sign without the alarm. It may scare some thieves, but it detects nothing.</li></ul>
+<span class="step">Principle 4: detect if you cannot prevent</span>
+<figure class="fig">
+<svg viewBox="0 0 760 175" role="img" aria-label="Timeline: deterrence, prevention, attack, detection, response">
+<defs><marker id="f10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker></defs>
+<path class="ln" d="M15 125H745" marker-end="url(#f10)"/>
+<rect class="bx-blue" x="12" y="20" width="174" height="85" rx="8"/>
+<text class="tx" x="99.0" y="50.0" text-anchor="middle">Deterrence</text>
+<text class="ts" x="99.0" y="67.0" text-anchor="middle">they are afraid</text>
+<text class="ts" x="99.0" y="84.0" text-anchor="middle">to try</text>
+<rect class="bx-green" x="199" y="20" width="174" height="85" rx="8"/>
+<text class="tx" x="286.0" y="50.0" text-anchor="middle">Prevention</text>
+<text class="ts" x="286.0" y="67.0" text-anchor="middle">they try, and</text>
+<text class="ts" x="286.0" y="84.0" text-anchor="middle">it fails</text>
+<rect class="bx-amber" x="386" y="20" width="174" height="85" rx="8"/>
+<text class="tx" x="473.0" y="50.0" text-anchor="middle">Detection</text>
+<text class="ts" x="473.0" y="67.0" text-anchor="middle">we know that</text>
+<text class="ts" x="473.0" y="84.0" text-anchor="middle">it happened</text>
+<rect class="bx-rose" x="573" y="20" width="174" height="85" rx="8"/>
+<text class="tx" x="660.0" y="50.0" text-anchor="middle">Response</text>
+<text class="ts" x="660.0" y="67.0" text-anchor="middle">stop it, repair,</text>
+<text class="ts" x="660.0" y="84.0" text-anchor="middle">go back to normal</text>
+<text class="ts" x="99" y="150" text-anchor="middle">before</text>
+<text class="ts" x="286" y="150" text-anchor="middle">during</text>
+<text class="ts" x="473" y="150" text-anchor="middle">after</text>
+<text class="ts" x="660" y="150" text-anchor="middle">after</text>
+</svg>
+<figcaption>Four moments to act. Most teams think only about the second one.</figcaption>
+</figure>
+<p><b>Detection without response is useless.</b> And you must prepare the response <b>before</b> the bad day. The professor compares it to earthquakes: keep water and food for a week <b>now</b>.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>What the class suggested</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td class="k">An email when someone logs in from a new place</td><td>Detection</td></tr>
+<tr><td class="k">Anti-virus software</td><td>Detection</td></tr>
+<tr><td class="k">Turn the computer off, or cut the internet</td><td>Response: stop it now</td></tr>
+<tr><td class="k">Change the password</td><td>Response. In Google, it also <b>logs out everybody</b> who is inside. They designed it like this on purpose</td></tr>
+<tr><td class="k"><b>Backups</b></td><td>Response to ransomware. You lose a day or two, not everything. Keep a copy in another place</td></tr>
+</tbody>
+</table></div>
+<div class="design"><span class="box-t">When there is no way back: Bitcoin</span>
+A Bitcoin payment cannot be reversed. If somebody steals it, you can <b>see</b> it, but you can do nothing. Exchanges keep the money of many people, so they are attacked a lot. If you cannot respond, your <b>prevention</b> must be excellent.</div>
+<div class="analogy"><span class="box-t">Analogy</span>
+A smoke detector does not stop a fire. But it wakes you up, and that is why you also need a fire extinguisher and an exit.</div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>“We found it in the logs three months later.”</b> Symptom: there are logs, but nobody gets an alert. Or there are 500 alerts a day and everybody ignores them. Or there is a backup that nobody ever tried to restore.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Ask: <i>“Suppose an attacker has one employee account now. How do we notice, who gets the alert, how do we log them out everywhere, and how do we restore the data? Test the restore and show me the result.”</i></div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">You cannot stop everything. Know it fast, and have a way back.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. You have perfect logs, but nobody looks at them. Which step is missing?</summary><p class="a">Detection is not really there, and so there is also no response.</p></details>
+<details class="q"><summary>Q2. Which actions need work before the attack?</summary><p class="a">Backups, alerts, and a way to log out all sessions. On the bad day it is too late.</p></details>
+<details class="q"><summary>Q3. A payment in your app cannot be cancelled. What does that change?</summary><p class="a">You must check more <b>before</b> it: limits, a second approval, a waiting time.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p02-t5"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t6">
+<h2><span class="num">2.6</span>Limit the damage: three principles</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/2IluqgnUdI4?t=5236">1:27:16</a> castle walls · <a href="https://youtu.be/2IluqgnUdI4?t=5356">1:29:16</a> defence in depth · <a href="https://youtu.be/2IluqgnUdI4?t=5417">1:30:17</a> the torrent program · <a href="https://youtu.be/2IluqgnUdI4?t=5778">1:36:18</a> least privilege · <a href="https://youtu.be/2IluqgnUdI4?t=6030">1:40:30</a> the missile bunker · <a href="https://youtu.be/2IluqgnUdI4?t=6214">1:43:34</a> separation</p>
+<span class="step">Principle 5: defence in depth</span>
+<figure class="fig">
+<svg viewBox="0 0 760 170" role="img" aria-label="Attacker must pass the moat, the outer wall, an empty space and the inner wall to reach the city">
+<defs><marker id="f11rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-rose" x="12" y="55" width="105" height="60" rx="8"/>
+<text class="tx" x="64.5" y="89.5" text-anchor="middle">Attacker</text>
+<rect class="bx-blue" x="150" y="35" width="112" height="100" rx="8"/>
+<text class="tx" x="206.0" y="81.0" text-anchor="middle">Moat</text>
+<text class="ts" x="206.0" y="98.0" text-anchor="middle">water</text>
+<rect class="bx-amber" x="272" y="35" width="112" height="100" rx="8"/>
+<text class="tx" x="328.0" y="89.5" text-anchor="middle">Outer wall</text>
+<rect class="bx-rose" x="394" y="35" width="112" height="100" rx="8"/>
+<text class="tx" x="450.0" y="81.0" text-anchor="middle">Empty space</text>
+<text class="ts" x="450.0" y="98.0" text-anchor="middle">arrows from above</text>
+<rect class="bx-amber" x="516" y="35" width="112" height="100" rx="8"/>
+<text class="tx" x="572.0" y="81.0" text-anchor="middle">Inner wall</text>
+<text class="ts" x="572.0" y="98.0" text-anchor="middle">even bigger</text>
+<rect class="bx-green" x="638" y="35" width="112" height="100" rx="8"/>
+<text class="tx" x="694.0" y="89.5" text-anchor="middle">City</text>
+<path class="ln ln-rose" d="M117 85H148" marker-end="url(#f11rose)"/>
+</svg>
+<figcaption>Constantinople. After one wall, there is another one. You need to break <b>all</b> of them.</figcaption>
+</figure>
+<p>Use <b>several different</b> protections, so that one mistake is not the end. Two-factor login is the everyday example. Someone guessed the password? They do not have your phone. Someone stole the phone? They do not know the password.</p>
+<p>But remember topic 2.4: every wall costs something. Ten walls are not always better than two good ones.</p>
+<span class="step">Principle 6: least privilege</span>
+<p>The professor installs an old program to download music (uTorrent). What could it do on the computer? <b>Everything the user can do.</b> What does it need? Very little.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 265" role="img" aria-label="The program could touch everything of the user but needs only a little. The gap is the risk">
+<defs><marker id="f12blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-blue" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-rose" x="12" y="12" width="460" height="240" rx="8"/>
+<text class="tx" x="242" y="36" text-anchor="middle">What the program COULD do</text>
+<text class="ts" x="30" y="64" text-anchor="start">read all your files</text>
+<text class="ts" x="30" y="86" text-anchor="start">delete everything</text>
+<text class="ts" x="30" y="108" text-anchor="start">send spam from your mail</text>
+<text class="ts" x="30" y="130" text-anchor="start">use your computer for Bitcoin</text>
+<rect class="bx-green" x="255" y="70" width="200" height="165" rx="8"/>
+<text class="tx" x="355.0" y="131.5" text-anchor="middle">What it NEEDS</text>
+<text class="ts" x="355.0" y="148.5" text-anchor="middle">one window</text>
+<text class="ts" x="355.0" y="165.5" text-anchor="middle">its own music folder</text>
+<text class="ts" x="355.0" y="182.5" text-anchor="middle">some internet connections</text>
+<text class="ts" x="130" y="205" text-anchor="middle">all of this</text>
+<text class="ts" x="130" y="223" text-anchor="middle">is extra risk</text>
+<rect class="bx-blue" x="530" y="75" width="218" height="110" rx="8"/>
+<text class="tx" x="639.0" y="117.5" text-anchor="middle">Least privilege</text>
+<text class="ts" x="639.0" y="134.5" text-anchor="middle">make the red box as small</text>
+<text class="ts" x="639.0" y="151.5" text-anchor="middle">as the green one</text>
+<path class="ln ln-blue" d="M528 130H474" marker-end="url(#f12blue)"/>
+</svg>
+<figcaption>You pay for the big box also when the program is honest: one bug in it, and the attacker has everything.</figcaption>
+</figure>
+<p>Give a program or a person <b>only what the job needs</b>, and nothing more. It helps in two cases: the program is <b>bad</b>, or it is honest but <b>gets hacked</b>.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Example</th><th>Good or bad?</th></tr></thead>
+<tbody>
+<tr><td class="k">A desktop program sees all your files</td><td>Bad. Computers were designed long ago</td></tr>
+<tr><td class="k">A phone app must ask for the camera</td><td>Better. Phones came later and learned the lesson. An unknown phone app is much less risky than an unknown desktop program</td></tr>
+<tr><td class="k">A Google Doc shared with three people</td><td>Good</td></tr>
+<tr><td class="k">A key card that opens only your building</td><td>Good</td></tr>
+<tr><td class="k">Government secrets: you see only what your job needs</td><td>Good</td></tr>
+</tbody>
+</table></div>
+<span class="step">Principle 7: separation of responsibility</span>
+<p>In a bunker for nuclear missiles nobody is ever alone. A launch needs <b>two officers with two keys</b>. But what if one steals the key of the other while they sleep? They thought about it too: the two locks are <b>too far apart</b> for one person.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 165" role="img" aria-label="Two officers with two keys far apart. Both must turn">
+<defs><marker id="f13amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-amber" d="M0 0L10 5L0 10z"/></marker><marker id="f13blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-blue" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-blue" x="12" y="20" width="140" height="50" rx="8"/>
+<text class="tx" x="82.0" y="41.0" text-anchor="middle">Officer 1</text>
+<text class="ts" x="82.0" y="58.0" text-anchor="middle">key 1</text>
+<rect class="bx-blue" x="12" y="95" width="140" height="50" rx="8"/>
+<text class="tx" x="82.0" y="116.0" text-anchor="middle">Officer 2</text>
+<text class="ts" x="82.0" y="133.0" text-anchor="middle">key 2</text>
+<rect class="bx" x="330" y="20" width="110" height="50" rx="8"/>
+<text class="tx" x="385.0" y="49.5" text-anchor="middle">Lock 1</text>
+<rect class="bx" x="330" y="95" width="110" height="50" rx="8"/>
+<text class="tx" x="385.0" y="124.5" text-anchor="middle">Lock 2</text>
+<rect class="bx-rose" x="600" y="50" width="148" height="65" rx="8"/>
+<text class="tx" x="674.0" y="87.0" text-anchor="middle">Launch</text>
+<path class="ln ln-blue" d="M152 45H328" marker-end="url(#f13blue)"/>
+<path class="ln ln-blue" d="M152 120H328" marker-end="url(#f13blue)"/>
+<path class="ln ln-amber" d="M440 45L598 72" marker-end="url(#f13amber)"/>
+<path class="ln ln-amber" d="M440 120L598 92" marker-end="url(#f13amber)"/>
+<text class="ts" x="385" y="87" text-anchor="middle">over 3 metres apart</text>
+<text class="ts" x="520" y="150" text-anchor="middle">both, together</text>
+</svg>
+<figcaption>One person alone cannot do it, even with both keys.</figcaption>
+</figure>
+<p>For very dangerous actions, ask for <b>two people</b>. One bad person is possible. Two bad people who agree with each other are much less likely. Example: big payments need two signatures.</p>
+<p><b>The cinema.</b> One person sells the ticket and <b>another</b> one takes it at the door. Why two? The number of tickets and the money must match. One person alone could keep the $10 and let you in.</p>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>One key for everything.</b> Symptom: the app connects to the database as administrator. The same person can write code, approve it and put it in production. An AI agent has your full cloud account “to make it easier”.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Ask: <i>“For each service, user and AI agent: list what it can do and what it really needs. Remove the difference. Which actions should need a second person?”</i></div>
+<div class="design"><span class="box-t">System design</span>
+This is very practical when you work with agents. An agent reads text from outside, and that text can try to trick it. So give it a small box: only this folder, a test database, and your approval before anything that cannot be undone.</div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">Many walls, small permissions, two people for the dangerous button.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. Which principle: the reporting service gets a read-only database user?</summary><p class="a">Least privilege.</p></details>
+<details class="q"><summary>Q2. Which principle: password, then a code on the phone?</summary><p class="a">Defence in depth.</p></details>
+<details class="q"><summary>Q3. Which principle: the person who asks for a payment cannot approve it?</summary><p class="a">Separation of responsibility.</p></details>
+<details class="q"><summary>Q4. We trust this program 100%. Why still limit it?</summary><p class="a">It can have a bug. Then the attacker gets everything the program had.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p02-t6"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t7">
+<h2><span class="num">2.7</span>Complete mediation: no way around the check</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/2IluqgnUdI4?t=6334">1:45:34</a> the gate · <a href="https://youtu.be/2IluqgnUdI4?t=6394">1:46:34</a> the principle · <a href="https://youtu.be/2IluqgnUdI4?t=6455">1:47:35</a> the two ATMs · <a href="https://youtu.be/2IluqgnUdI4?t=6699">1:51:39</a> check and use</p>
+<span class="step">The story</span>
+<figure class="fig">
+<svg viewBox="0 0 760 205" role="img" aria-label="The gate is closed but there is an open field beside it">
+<defs><marker id="f14" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="f14rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-amber" x="12" y="75" width="120" height="55" rx="8"/>
+<text class="tx" x="72.0" y="107.0" text-anchor="middle">Car</text>
+<rect class="bx-green" x="330" y="75" width="130" height="55" rx="8"/>
+<text class="tx" x="395.0" y="98.5" text-anchor="middle">Gate</text>
+<text class="ts" x="395.0" y="115.5" text-anchor="middle">needs a card</text>
+<rect class="bx-blue" x="610" y="75" width="138" height="55" rx="8"/>
+<text class="tx" x="679.0" y="107.0" text-anchor="middle">Inside</text>
+<path class="ln" d="M132 102H328" marker-end="url(#f14)"/>
+<path class="ln" d="M460 102H608" marker-end="url(#f14)"/>
+<path class="ln ln-rose dash" d="M100 75C200 22 520 22 650 73" marker-end="url(#f14rose)"/>
+<text class="ts" x="385" y="24" text-anchor="middle">over the grass: no check at all</text>
+<text class="ts" x="395" y="165" text-anchor="middle">the gate works perfectly…</text>
+<text class="ts" x="395" y="185" text-anchor="middle">…and nobody has to use it</text>
+</svg>
+<figcaption>Drawn from a real photo in the lecture: tyre marks in the snow, around the closed gate.</figcaption>
+</figure>
+<span class="step">Principle 8: ensure complete mediation</span>
+<p>“Mediation” here means: <b>something stands in the middle and checks</b>. “Complete” means: <b>every time, on every way in</b>. The strongest form is one single checkpoint for everything, called a <b>reference monitor</b>. It is part of the trusted base from topic 2.2, so the same three rules: correct, no way around it, nobody can change it.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 215" role="img" aria-label="Every way in goes through one check point">
+<defs><marker id="f15" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="f15green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx" x="12" y="15" width="140" height="50" rx="8"/>
+<text class="tx" x="82.0" y="44.5" text-anchor="middle">Web page</text>
+<path class="ln" d="M152 40L308 90" marker-end="url(#f15)"/>
+<rect class="bx" x="12" y="81" width="140" height="50" rx="8"/>
+<text class="tx" x="82.0" y="110.5" text-anchor="middle">Mobile app</text>
+<path class="ln" d="M152 106L308 107" marker-end="url(#f15)"/>
+<rect class="bx" x="12" y="147" width="140" height="50" rx="8"/>
+<text class="tx" x="82.0" y="176.5" text-anchor="middle">Internal job</text>
+<path class="ln" d="M152 172L308 124" marker-end="url(#f15)"/>
+<rect class="bx-green" x="310" y="60" width="190" height="95" rx="8"/>
+<text class="tx" x="405.0" y="95.0" text-anchor="middle">One checkpoint</text>
+<text class="ts" x="405.0" y="112.0" text-anchor="middle">who are you?</text>
+<text class="ts" x="405.0" y="129.0" text-anchor="middle">may you do this?</text>
+<rect class="bx-blue" x="610" y="72" width="138" height="70" rx="8"/>
+<text class="tx" x="679.0" y="111.5" text-anchor="middle">Data</text>
+<path class="ln ln-green" d="M500 107H608" marker-end="url(#f15green)"/>
+</svg>
+<figcaption>Like airport security: a few gates, and <b>nobody</b> gets to the plane without passing one.</figcaption>
+</figure>
+<span class="step">A hidden way around: time</span>
+<p>You have <b>$5</b>. You and a friend use two ATMs at the same moment. The code of the ATM is simple: read the balance, check that it is enough, write the new balance, give the money.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 330" role="img" aria-label="Two ATMs read the same balance before either one writes. Each gives 5 dollars from an account with 5">
+<defs><marker id="f16" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="f16rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-blue" x="12" y="10" width="200" height="42" rx="8"/>
+<text class="tx" x="112.0" y="35.5" text-anchor="middle">ATM 1 (you)</text>
+<rect class="bx-amber" x="280" y="10" width="200" height="42" rx="8"/>
+<text class="tx" x="380.0" y="35.5" text-anchor="middle">Account</text>
+<rect class="bx-blue" x="548" y="10" width="200" height="42" rx="8"/>
+<text class="tx" x="648.0" y="35.5" text-anchor="middle">ATM 2 (friend)</text>
+<path class="ln dash" d="M112 52V322"/>
+<path class="ln dash" d="M380 52V322"/>
+<path class="ln dash" d="M648 52V322"/>
+<path class="ln" d="M112 85H378" marker-end="url(#f16)"/>
+<text class="ts" x="245" y="77" text-anchor="middle">balance? → $5 ✓</text>
+<path class="ln" d="M648 125H382" marker-end="url(#f16)"/>
+<text class="ts" x="515" y="117" text-anchor="middle">balance? → $5 ✓</text>
+<path class="ln ln-rose" d="M648 180H382" marker-end="url(#f16rose)"/>
+<text class="ts" x="515" y="172" text-anchor="middle">set balance to $0</text>
+<text class="ts" x="700" y="205" text-anchor="middle">gives $5</text>
+<path class="ln ln-rose" d="M112 250H378" marker-end="url(#f16rose)"/>
+<text class="ts" x="245" y="242" text-anchor="middle">set balance to $0</text>
+<text class="ts" x="60" y="275" text-anchor="middle">gives $5</text>
+<rect class="bx-rose" x="285" y="275" width="190" height="42" rx="8"/>
+<text class="tx" x="380.0" y="300.5" text-anchor="middle">$10 paid from $5</text>
+</svg>
+<figcaption>Each ATM did a correct check. But when it <b>used</b> the answer, the answer was old.</figcaption>
+</figure>
+<p>This is called <b>time of check to time of use</b> (TOCTOU). It is a race condition with a security result. The code is correct for one machine, and wrong for two. The fix as an idea: the check and the change must be <b>one step</b> that nobody can enter in the middle.</p>
+<div class="analogy"><span class="box-t">Analogy</span>
+You look in the fridge: there is one cola. You tell a friend “yes, there is one”. When you go back, somebody has already taken it. Your check was true, but only <b>then</b>.</div>
+<div class="tip"><span class="box-t">Checked after the lecture</span>
+Broken access control (a missing or wrong check of what a user may do) is <b>number 1</b> in the OWASP Top 10 of 2025, the best-known list of web application risks. So this principle is broken very often in real life.</div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>The check is only in the screen.</b> Symptom: the “Delete” button is hidden for normal users, but the API behind it works for everyone. Or: change <code>/orders/17</code> to <code>/orders/18</code> and you see the order of another person. For the race: a coupon was used twice, only on busy days.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Ask: <i>“List every way to reach this data: web, mobile, admin, jobs, direct API calls. Show me where each one is checked. Then test it: call each one as the wrong user. And where do we check something and use it later? What happens with two requests at the same moment?”</i></div>
+<div class="design"><span class="box-t">System design</span>
+You know this from Spring: <b>Spring Security</b> puts a chain of filters in front of the controllers, so requests pass one place. It still needs rules for “is this <b>your</b> order?”. For the ATM problem, the database does the check and the change together (a conditional update, or a lock).</div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">A check that can be skipped is not a check.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. The admin page is not linked anywhere. Is it protected?</summary><p class="a">No. Someone can type the address. The server must check every request.</p></details>
+<details class="q"><summary>Q2. In the ATM story, was the check wrong?</summary><p class="a">No, it was right at that moment. The problem is the time between the check and the use.</p></details>
+<details class="q"><summary>Q3. Will a normal test with one user find the ATM bug?</summary><p class="a">No. You need several requests at the same moment. Tell the agent to test exactly that.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p02-t7"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t8">
+<h2><span class="num">2.8</span>Hidden is not safe, fail well, and start early</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/2IluqgnUdI4?t=6760">1:52:40</a> road signs · <a href="https://youtu.be/2IluqgnUdI4?t=6883">1:54:43</a> obscurity · <a href="https://youtu.be/2IluqgnUdI4?t=6944">1:55:44</a> the locked door · <a href="https://youtu.be/2IluqgnUdI4?t=7137">1:58:57</a> fail-safe · <a href="https://youtu.be/2IluqgnUdI4?t=7200">2:00:00</a> from the start</p>
+<span class="step">Principle 9: do not rely on obscurity</span>
+<p>Workers put electronic signs beside the road. To change the text you need a password. Most signs kept the <b>default password</b>, and it is written in the manual, and the manual is on the internet. So one day drivers read: <b>“CAUTION! ZOMBIES AHEAD!!!”</b> (Funny, but the slide says: do not <b>ever</b> do this.)</p>
+<figure class="fig">
+<svg viewBox="0 0 760 200" role="img" aria-label="What the attacker knows and the only things that stay secret">
+<defs></defs>
+<rect class="bx" x="12" y="20" width="440" height="150" rx="8"/>
+<text class="tx" x="232" y="44" text-anchor="middle">Assume the attacker knows all this</text>
+<rect class="bx-amber" x="30" y="60" width="128" height="42" rx="8"/>
+<text class="tx" x="94.0" y="85.5" text-anchor="middle">the code</text>
+<rect class="bx-amber" x="168" y="60" width="128" height="42" rx="8"/>
+<text class="tx" x="232.0" y="85.5" text-anchor="middle">the manual</text>
+<rect class="bx-amber" x="306" y="60" width="128" height="42" rx="8"/>
+<text class="tx" x="370.0" y="85.5" text-anchor="middle">the version</text>
+<rect class="bx-amber" x="30" y="112" width="128" height="42" rx="8"/>
+<text class="tx" x="94.0" y="137.5" text-anchor="middle">the design</text>
+<rect class="bx-amber" x="168" y="112" width="128" height="42" rx="8"/>
+<text class="tx" x="232.0" y="137.5" text-anchor="middle">the defences</text>
+<rect class="bx-amber" x="306" y="112" width="128" height="42" rx="8"/>
+<text class="tx" x="370.0" y="137.5" text-anchor="middle">the address</text>
+<rect class="bx-green" x="530" y="55" width="218" height="85" rx="8"/>
+<text class="tx" x="639.0" y="85.0" text-anchor="middle">Secret</text>
+<text class="ts" x="639.0" y="102.0" text-anchor="middle">only keys and passwords,</text>
+<text class="ts" x="639.0" y="119.0" text-anchor="middle">and you can change them</text>
+</svg>
+<figcaption>“The enemy knows the system.” It must be safe even then.</figcaption>
+</figure>
+<p>“Obscurity” means you hope that <b>nobody knows how it works</b>. One person finds it, writes it in a forum, and it is over. This rule is called <b>Shannon's maxim</b>. You saw it in lesson 1 with the secret phone algorithm.</p>
+<p>So can we have no secrets at all? We can, but only small ones, like a password or a key. <b>Never the default</b>, and <b>easy to change</b> when it leaks.</p>
+<span class="step">Principle 10: use fail-safe defaults</span>
+<p>Everything fails one day. The question is <b>in which direction</b>. A door at Berkeley opens with an electronic card. What should it do when the power goes out?</p>
+<figure class="fig">
+<svg viewBox="0 0 760 215" role="img" aria-label="When the power fails, a router closet stays locked and an emergency exit opens">
+<defs><marker id="f18" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-rose" x="300" y="10" width="160" height="48" rx="8"/>
+<text class="tx" x="380.0" y="38.5" text-anchor="middle">Power goes out</text>
+<rect class="bx-amber" x="60" y="100" width="270" height="85" rx="8"/>
+<text class="tx" x="195.0" y="130.0" text-anchor="middle">Closet with routers</text>
+<text class="ts" x="195.0" y="147.0" text-anchor="middle">stays LOCKED (fail closed)</text>
+<text class="ts" x="195.0" y="164.0" text-anchor="middle">protect the equipment</text>
+<rect class="bx-green" x="430" y="100" width="270" height="85" rx="8"/>
+<text class="tx" x="565.0" y="130.0" text-anchor="middle">Emergency exit</text>
+<text class="ts" x="565.0" y="147.0" text-anchor="middle">OPENS (fail open)</text>
+<text class="ts" x="565.0" y="164.0" text-anchor="middle">protect the people</text>
+<path class="ln" d="M350 58L200 98" marker-end="url(#f18)"/>
+<path class="ln" d="M410 58L560 98" marker-end="url(#f18)"/>
+</svg>
+<figcaption>Same failure, two right answers. Somebody must <b>choose before</b> it happens.</figcaption>
+</figure>
+<p>In software it is the same: the permission service does not answer. Do we let the user in, or not? Usually for security: <b>no</b>. But “no” also stops real users. The professor says there is no single answer. You look at each case and decide <b>before</b> it happens.</p>
+<span class="step">Principle 11: design security in from the start</span>
+<p>Email was made for a small group of scientists who trusted each other: no encryption, and no check of who sent it. Today the whole world uses it, and it is very hard to add security later. The internet itself has the same story.</p>
+<p>So ask the ten questions <b>while you design</b>, not after the first attack.</p>
+<div class="tip"><span class="box-t">Checked after the lecture</span>
+Email did get protection later: encryption between mail servers, and checks of the sender (SPF, DKIM, DMARC). But these are extra parts, and not everybody uses them well. It proves the point: adding it later is slow and never complete. Also: the OWASP Top 10 of 2025 has a category for this principle, <b>Insecure Design</b> (number 6), and one for errors that are handled badly (number 10).</div>
+<div class="analogy"><span class="box-t">Analogy</span>
+You can add a bathroom to a finished house. But you will break walls, it will cost much more, and it will never be in the best place.</div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>“Nobody will find this URL.”</b> Symptoms: admin/admin still works. A check has an error, the code writes a log line and <b>continues</b>. Security is one ticket at the end of the project, called “hardening”.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Ask: <i>“Suppose the attacker has our source code and our documentation. What can they do? And for each check: what happens when it throws an error or times out? Show me a test.”</i></div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">They know your system. It will fail. Decide now what happens then.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. Should our code be secret, so that we are safer?</summary><p class="a">You may keep it private. But the system must stay safe when it leaks. Do not <b>depend</b> on it.</p></details>
+<details class="q"><summary>Q2. The fraud check service is down. Should the shop accept orders?</summary><p class="a">It is a choice, not a formula. For example: accept small orders and hold big ones. The bad answer is “nobody thought about it”.</p></details>
+<details class="q"><summary>Q3. Why is fixing security at the end so expensive?</summary><p class="a">The weak part is often the design itself, and other things are already built on it.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p02-t8"> I understood this topic</label>
+</section>
+
+<section class="topic" id="cheat">
+<h2><span class="num">🧭</span>The 11 questions (keep this)</h2>
+<p>This is the page to come back to. Take any design from an agent, and ask these questions one by one.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Principle</th><th>The question</th><th>The story</th></tr></thead>
+<tbody>
+<tr><td class="k">1. Threat model</td><td>Against whom? What do they want?</td><td>The bear</td></tr>
+<tr><td class="k">2. Human factors</td><td>Can a normal person use it correctly?</td><td>The burger and the certificate</td></tr>
+<tr><td class="k">3. Economics</td><td>Is the protection worth its price?</td><td>The safes</td></tr>
+<tr><td class="k">4. Detect and respond</td><td>How will we know, and how do we go back?</td><td>The burglar alarm</td></tr>
+<tr><td class="k">5. Defence in depth</td><td>If this wall breaks, what is behind it?</td><td>Constantinople</td></tr>
+<tr><td class="k">6. Least privilege</td><td>What can it do that it does not need?</td><td>The music program</td></tr>
+<tr><td class="k">7. Separation of responsibility</td><td>Can one person alone do the worst thing?</td><td>The two missile keys</td></tr>
+<tr><td class="k">8. Complete mediation</td><td>Is there a way around the check?</td><td>The gate and the grass</td></tr>
+<tr><td class="k">9. No obscurity</td><td>Is it safe if they know everything?</td><td>The zombie sign</td></tr>
+<tr><td class="k">10. Fail-safe defaults</td><td>When it breaks, does it open or close?</td><td>Closet and fire exit</td></tr>
+<tr><td class="k">11. Design it in early</td><td>Did we ask this before we built it?</td><td>Email</td></tr>
+</tbody>
+</table></div>
+<div class="design"><span class="box-t">The principles need each other</span>
+In 1453 Constantinople fell, although it had the best walls of its time. One old account says a <b>small gate was left open by mistake</b>, and soldiers came in there. Great defence in depth, but no complete mediation. (This part is not from the lecture.)</div>
+<label class="got"><input type="checkbox" data-key="p02-cheat"> I tried the 11 questions on a system I know</label>
+</section>
+
+<section class="topic" id="qa">
+<h2><span class="num">💬</span>Questions and side notes from the lecture</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/2IluqgnUdI4?t=553">0:09:13</a> temptations · <a href="https://youtu.be/2IluqgnUdI4?t=1002">0:16:42</a> AI for learning · <a href="https://youtu.be/2IluqgnUdI4?t=1917">0:31:57</a> old software · <a href="https://youtu.be/2IluqgnUdI4?t=2159">0:35:59</a> jobs · <a href="https://youtu.be/2IluqgnUdI4?t=7320">2:02:00</a> CTF</p>
+<ul>
+<li><b>Is old software less secure?</b> Often. New bugs are found all the time and the fix comes in an update. If you are 17 updates behind, everybody knows your bugs. Also, old systems were often made without thinking of attackers. The professor's joke: with vibe coding, we can now make <b>new</b> software even more vulnerable than the old one.</li>
+<li><b>Which jobs are there?</b> A normal developer who also knows security. A developer in a security company. A security team in a big company (training, tools, reviewing designs and code). And teams that fight fraud, bots and fake accounts, often with machine learning.</li>
+<li><b>Do companies teach you?</b> Many do. Practice before is a plus. A fun way is <b>CTF</b> (capture the flag): legal hacking puzzles on systems made for that.</li>
+<li><b>Is it OK to hack gambling sites?</b> The professor does not decide your ethics for you, but it “sounds pretty dodgy”. The slides are clear: without permission it is wrong and a crime.</li>
+<li><b>AI for learning?</b> A student said: use it to explain what you do not understand, like a teacher who is always there. Not to give you the answer.</li>
+<li><b>Temptations.</b> The class made an honest list: skipping lectures, waiting until the last minute, copying, trying answers until one is right, and also learning too many details. Know yours before it comes.</li>
+<li>The slides even use this lesson on cheating: a cheater is an “attacker” who counts benefit, cost and the chance to be caught.</li>
+</ul>
+<label class="got"><input type="checkbox" data-key="p02-qa"> I read the questions</label>
+</section>
+
+<section class="topic" id="lab">
+<h2><span class="num">🧪</span>Lab 2: take $10 from an account with $5</h2>
+<div class="lab"><span class="box-t">Goal</span>
+See topics 2.7 and 2.8 really happen. A <b>fake bank</b> made by the agent, only on your own machine. You <b>predict</b>, and then you <b>judge</b> the result.</div>
+<h3>Step 1: write down your predictions</h3>
+<ol>
+  <li>The account has $5. Two withdrawals of $5, one after the other. How much money comes out?</li>
+  <li>The same two at the same moment. How much? And with twenty?</li>
+  <li>The bug needs perfect timing. How often will it happen in 200 tries: almost never, half, or almost always?</li>
+  <li>The permission service is down. A stranger asks for access. What does the system answer?</li>
+</ol>
+<h3>Step 2: give this prompt to your agent</h3>
+<pre class="prompt">Run a small security experiment for me, only with a fake bank that you create.
+Do not change any file in the repo: put temporary files outside it. Use a short script
+and a small local database.
+
+1. Account with $5. The withdraw code reads the balance, checks it, then writes the new
+   balance. Do two withdrawals of $5, one after the other. How much was paid?
+2. The same, but at the same moment, with a very small delay between check and write.
+   Try 2 and then 20 at the same time. How much was paid, and what is the balance?
+3. Remove the delay. Repeat the 2 withdrawals 200 times. How often is the result wrong?
+4. FIX: make the check and the change one single step in the database.
+   Repeat 200 rounds with 20 at the same time. How much was paid in each round?
+5. A permission check calls a service that is down. Show the result when the code
+   "fails open" and when it "fails closed", for a stranger and for a real user.
+
+Show the real numbers in a short table, and explain each step in one simple sentence.
+Do not explain the code. Delete the temporary files at the end.</pre>
+<h3>Step 3: compare</h3>
+<details class="q"><summary>Open after you have the agent's result</summary><div class="a">
+<p>This is what we got on one small machine. Your numbers will be different, above all in step 3. Look at the pattern.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Step</th><th>Result</th><th>What it proves</th></tr></thead>
+<tbody>
+<tr><td class="k">1. One after the other</td><td><b>$5</b> paid</td><td>The code looks correct, and a simple test passes</td></tr>
+<tr><td class="k">2. At the same moment</td><td>2 → <b>$10</b> paid. 20 → <b>$100</b> paid. The balance says $0</td><td>The balance looks normal. You will not see the theft there</td></tr>
+<tr><td class="k">3. No delay</td><td>Wrong in <b>197 of 200</b> tries</td><td>It is not rare bad luck. An attacker can try many times anyway</td></tr>
+<tr><td class="k">4. One single step</td><td><b>$5</b> in all 200 rounds</td><td>Check + change together closes the gap</td></tr>
+<tr><td class="k">5. Service down</td><td>Fail open: the stranger <b>gets in</b>. Fail closed: denied, but the real user too</td><td>Both have a price. Choose before it happens</td></tr>
+</tbody>
+</table></div>
+</div></details>
+<label class="got"><input type="checkbox" data-key="p02-lab"> I predicted, ran it and compared</label>
+</section>
+
+<section class="topic" id="agent">
+<h2><span class="num">🤖</span>Practice: write the prompt yourself</h2>
+<p>Read the case, then write your own prompt <b>before</b> you open the example.</p>
+<div class="design"><span class="box-t">The case</span>
+A gym wants an app. Members book a class, and there are only 10 places in each class. Trainers see the names and phone numbers of their members. The manager can give money back. An AI agent answers questions of members by email.</div>
+<p>Find at least one risk for: <b>complete mediation, least privilege, separation of responsibility, detection</b>. Then write the prompt.</p>
+<details class="q"><summary>See an example prompt</summary>
+<pre class="prompt">Design a gym booking app. Do not write code yet.
+
+First write a short threat model: the 3 most likely attackers (think also of a member,
+a trainer and an angry former employee), what they want, and what they can access.
+
+Then answer for this design:
+1. List every way to reach member data. Where is each one checked?
+   Can member A see or cancel the booking of member B?
+2. What happens when 50 people book the last place at the same moment?
+3. For each role and for the AI email agent: what can it do, and what does it need?
+4. Which actions need a second person? Think about money.
+5. If a trainer's password is stolen, how do we notice, and how do we go back?
+6. If the login or permission service is down, what happens?
+
+Give me the cheap solution first, and tell me what it does not protect against.
+After I approve, build it, and show me tests for questions 1, 2 and 6.</pre>
+<p>Notice: every line is one of the 11 questions. You did not need to know how to build any of it.</p>
+</details>
+<div class="agent"><span class="box-t">Check the agent's answer</span>
+<ul>
+  <li>☐ It names real attackers, not only “hackers”.</li>
+  <li>☐ The checks are on the server, and there is a test with the <b>wrong user</b>.</li>
+  <li>☐ The last place is tested with many requests at the same moment.</li>
+  <li>☐ A trainer sees only their own members.</li>
+  <li>☐ The AI agent cannot give money back or read all members.</li>
+  <li>☐ A big refund needs a second person, and every refund is in a log.</li>
+  <li>☐ It says what is <b>not</b> protected.</li>
+</ul></div>
+<label class="got"><input type="checkbox" data-key="p02-agent"> I wrote my own prompt</label>
+</section>
+
+<section class="topic" id="recap">
+<h2><span class="num">✔</span>Lesson 2 recap</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Term</th><th>Its role</th><th>When you think about it</th></tr></thead>
+<tbody>
+<tr><td class="k">Threat model</td><td>Who, why, with what</td><td>First, always</td></tr>
+<tr><td class="k">Trusted computing base</td><td>The small part that must be correct</td><td>“What must never have a bug?”</td></tr>
+<tr><td class="k">Social engineering</td><td>Attack the person, not the machine</td><td>Support, email, phone calls</td></tr>
+<tr><td class="k">Detection and response</td><td>Know it, and go back to normal</td><td>“How will we notice?”</td></tr>
+<tr><td class="k">Least privilege</td><td>Only what the job needs</td><td>Every new user, service or AI agent</td></tr>
+<tr><td class="k">Complete mediation</td><td>Every way in is checked</td><td>Every API</td></tr>
+<tr><td class="k">TOCTOU</td><td>The check is old when you use it</td><td>Money, stock, bookings, coupons</td></tr>
+<tr><td class="k">Fail open / fail closed</td><td>The direction of a failure</td><td>Every check that can have an error</td></tr>
+</tbody>
+</table></div>
+<div class="remember"><span class="box-t">The whole lesson in one sentence</span>
+<p class="mem">Do not ask “is it secure?”. Ask against whom, what they can reach, and what happens when it fails.</p></div>
+<p style="margin-top:14px"><b>Next lesson:</b> the second half of this video (lecture 2): <b>how a program uses memory</b>. We learn only what we need to understand the most famous attack of all, the buffer overflow.
+When you are done here, tell the agent: <i>“I finished lesson 2. Read Security/Berkeley/learning/ROADMAP.md and build lesson 3.”</i></p>
+</section>
+
+<section class="topic" id="sources">
+<h2><span class="num">📚</span>Sources</h2>
+<p class="note">Only if you want to check a fact. You do not need to read them.</p>
+<ul>
+<li>The lecture: <a href="https://www.youtube.com/watch?v=2IluqgnUdI4">CS 161 Fall 2025, Lectures 1-2</a>, Prof. David Wagner, UC Berkeley · <a href="https://docs.google.com/presentation/d/1d1luAdT0T9vatXm2SGxUg3y8kVr7UQ0TetEsc_HQtZI/edit">slides</a> · <a href="https://textbook.cs161.org/principles/principles.html">free textbook, chapter 1</a></li>
+<li><a href="https://top10.owasp.org/2025">OWASP Top 10, 2025</a></li>
+<li>Stories: <a href="https://en.wikipedia.org/wiki/Stuxnet">Stuxnet</a> · <a href="https://en.wikipedia.org/wiki/Walls_of_Constantinople">Walls of Constantinople</a> · <a href="https://en.wikipedia.org/wiki/Two-person_rule">Two-person rule</a></li>
+</ul>
+<p class="note">The other stories, prices and numbers come from the lecture and its slides. The pictures were drawn for this lesson.</p>
+</section>
+
+</main>
+</body>
+</html>

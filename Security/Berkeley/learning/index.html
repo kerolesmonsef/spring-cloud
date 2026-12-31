@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security Learning Path · Berkeley CS 161</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js"></script>
+</head>
+<body>
+<main>
+
+<p class="eyebrow">Security · Berkeley CS 161 · Start here</p>
+<h1>Learn security by the ideas, not by the formulas</h1>
+<p class="lede">These lessons follow the course <b>CS 161: Computer Security</b> of UC Berkeley (Fall 2025, Prof. David Wagner).
+Each lesson turns one lecture into simple words, analogies and pictures.</p>
+<p>You will <b>not</b> memorise algorithms. The agent writes the code. Your job is to know <b>what can go wrong</b>, <b>which protection exists</b>,
+and <b>which question to ask</b>.</p>
+
+<div class="goals">
+  <span class="box-t" style="color:var(--blue)">How every lesson works</span>
+  <ol>
+    <li>Each lesson has <b>one main idea</b>, with an everyday analogy and pictures of the flow.</li>
+    <li>Every topic has links to the right minute in the video, if you want to hear the professor.</li>
+    <li><b>What goes wrong</b>, <b>Directing the agent</b>, a <b>memory sentence</b> and a <b>quiz</b> with hidden answers.</li>
+    <li><b>Checked after the lecture</b>: where something changed, or the lecture made it simpler than it is.</li>
+    <li>At the end: a <b>lab</b> (you predict, the agent runs it, you compare) and <b>practice</b> writing your own prompt.</li>
+  </ol>
+  <div class="meta"><span>📄 one lesson per session</span><span>💾 progress is saved in this browser</span></div>
+</div>
+
+<div class="tip"><span class="box-t">About the order</span>
+Lesson 1 is the <b>last</b> lecture of the course (27). It shows many ideas together in one real product. From lesson 2 we go in the normal order: lesson 2 = lecture 1, lesson 3 = lecture 2, and so on.</div>
+
+<h2 style="margin-top:36px">The lessons</h2>
+<div class="cards">
+  <a class="pcard" data-page="01-phone-security.html" href="01-phone-security.html"><div class="n">Lesson 1 · Start</div><div class="h">Phone security</div><div class="d">Safe even when someone gets in: keys, backups, private messages, app sandboxes, bugs, private cloud.</div><div class="s"></div></a>
+  <a class="pcard" data-page="02-security-principles.html" href="02-security-principles.html"><div class="n">Lesson 2 · Basics</div><div class="h">Security principles</div><div class="d">Threat models, least privilege, defence in depth: the rules behind every security decision.</div><div class="s"></div></a>
+  <a class="pcard" data-page="03-program-memory.html" href="03-program-memory.html"><div class="n">Lesson 3 · Basics</div><div class="h">How a program uses memory</div><div class="d">Only what you need to understand memory attacks: the stack, calls, return address.</div><div class="s"></div></a>
+  <a class="pcard" data-page="04-memory-bugs.html" href="04-memory-bugs.html"><div class="n">Lesson 4 · Basics</div><div class="h">Memory safety bugs</div><div class="d">Buffer overflow: how data becomes control.</div><div class="s"></div></a>
+  <a class="pcard" data-page="05-memory-bugs-2.html" href="05-memory-bugs-2.html"><div class="n">Lesson 5 · Basics</div><div class="h">More memory bugs</div><div class="d">The second part of memory safety vulnerabilities.</div><div class="s"></div></a>
+  <a class="pcard" data-page="06-memory-defences.html" href="06-memory-defences.html"><div class="n">Lesson 6 · Basics</div><div class="h">Defences for memory bugs</div><div class="d">The walls that make an attack expensive.</div><div class="s"></div></a>
+  <a class="pcard" data-page="07-intro-crypto.html" href="07-intro-crypto.html"><div class="n">Lesson 7 · Cryptography</div><div class="h">Introduction to cryptography</div><div class="d">What cryptography promises, and what it does not.</div><div class="s"></div></a>
+  <a class="pcard" data-page="08-block-ciphers.html" href="08-block-ciphers.html"><div class="n">Lesson 8 · Cryptography</div><div class="h">One-time pads &amp; block ciphers</div><div class="d">Locking data with one shared key.</div><div class="s"></div></a>
+  <a class="pcard" data-page="09-cipher-modes.html" href="09-cipher-modes.html"><div class="n">Lesson 9 · Cryptography</div><div class="h">Block cipher modes</div><div class="d">Locking long data without leaking patterns.</div><div class="s"></div></a>
+  <a class="pcard" data-page="10-hashes-macs.html" href="10-hashes-macs.html"><div class="n">Lesson 10 · Cryptography</div><div class="h">Hashes &amp; MACs</div><div class="d">Fingerprints of data: did somebody change it?</div><div class="s"></div></a>
+  <a class="pcard" data-page="11-key-exchange.html" href="11-key-exchange.html"><div class="n">Lesson 11 · Cryptography</div><div class="h">Randomness &amp; key exchange</div><div class="d">Good random numbers, and agreeing on a key in public.</div><div class="s"></div></a>
+  <a class="pcard" data-page="12-public-key.html" href="12-public-key.html"><div class="n">Lesson 12 · Cryptography</div><div class="h">Public keys &amp; signatures</div><div class="d">Lock for someone you never met, and prove who wrote it.</div><div class="s"></div></a>
+  <a class="pcard" data-page="13-certificates-passwords.html" href="13-certificates-passwords.html"><div class="n">Lesson 13 · Cryptography</div><div class="h">Certificates &amp; passwords</div><div class="d">Whose key is this? And how to store passwords.</div><div class="s"></div></a>
+  <a class="pcard" data-page="14-web-intro.html" href="14-web-intro.html"><div class="n">Lesson 14 · Web</div><div class="h">Introduction to the web</div><div class="d">The browser's basic security rules.</div><div class="s"></div></a>
+  <a class="pcard" data-page="15-cookies-csrf.html" href="15-cookies-csrf.html"><div class="n">Lesson 15 · Web</div><div class="h">Cookies &amp; CSRF</div><div class="d">Staying logged in, and how an attacker uses it.</div><div class="s"></div></a>
+  <a class="pcard" data-page="16-xss.html" href="16-xss.html"><div class="n">Lesson 16 · Web</div><div class="h">XSS &amp; UI attacks</div><div class="d">When a page runs the attacker's script.</div><div class="s"></div></a>
+  <a class="pcard" data-page="17-sql-injection.html" href="17-sql-injection.html"><div class="n">Lesson 17 · Web</div><div class="h">SQL injection &amp; CAPTCHAs</div><div class="d">When user input becomes a command.</div><div class="s"></div></a>
+  <a class="pcard" data-page="18-networking-intro.html" href="18-networking-intro.html"><div class="n">Lesson 18 · Network</div><div class="h">Introduction to networking</div><div class="d">The layers a message travels through.</div><div class="s"></div></a>
+  <a class="pcard" data-page="19-low-level-attacks.html" href="19-low-level-attacks.html"><div class="n">Lesson 19 · Network</div><div class="h">Low-level network attacks</div><div class="d">ARP, DHCP and Wi-Fi.</div><div class="s"></div></a>
+  <a class="pcard" data-page="20-tcp-udp.html" href="20-tcp-udp.html"><div class="n">Lesson 20 · Network</div><div class="h">BGP, TCP &amp; UDP</div><div class="d">Routing and connections, and their weak points.</div><div class="s"></div></a>
+  <a class="pcard" data-page="21-tls.html" href="21-tls.html"><div class="n">Lesson 21 · Network</div><div class="h">TLS</div><div class="d">What the lock icon in the browser really means.</div><div class="s"></div></a>
+  <a class="pcard" data-page="22-dns.html" href="22-dns.html"><div class="n">Lesson 22 · Network</div><div class="h">DNS</div><div class="d">The phone book of the internet, and lies in it.</div><div class="s"></div></a>
+  <a class="pcard" data-page="23-dnssec.html" href="23-dnssec.html"><div class="n">Lesson 23 · Network</div><div class="h">DNSSEC</div><div class="d">Signing the phone book.</div><div class="s"></div></a>
+  <a class="pcard" data-page="24-dos-firewalls.html" href="24-dos-firewalls.html"><div class="n">Lesson 24 · Network</div><div class="h">Denial of service &amp; firewalls</div><div class="d">Too much traffic, and who may come in.</div><div class="s"></div></a>
+  <a class="pcard" data-page="25-intrusion-detection.html" href="25-intrusion-detection.html"><div class="n">Lesson 25 · Network</div><div class="h">Intrusion detection</div><div class="d">Noticing an attacker who is inside.</div><div class="s"></div></a>
+  <a class="pcard" data-page="26-ai-security.html" href="26-ai-security.html"><div class="n">Lesson 26 · Special topics</div><div class="h">ML / AI security</div><div class="d">Attacks on models and agents, and how to limit them.</div><div class="s"></div></a>
+  <a class="pcard" data-page="27-anonymity-tor.html" href="27-anonymity-tor.html"><div class="n">Lesson 27 · Special topics</div><div class="h">Anonymity &amp; Tor</div><div class="d">Hiding who talks to whom.</div><div class="s"></div></a>
+</div>
+
+<div class="tip"><span class="box-t">How to ask for the next lesson</span>
+When you finish a lesson, tell the agent: <i>“I finished lesson N. Read <code>Security/Berkeley/learning/ROADMAP.md</code> and build lesson N+1.”</i></div>
+
+</main>
+</body>
+</html>
