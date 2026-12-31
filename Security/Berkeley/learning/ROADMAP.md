@@ -21,8 +21,8 @@
 |---|---|---|---|---|
 | 1 | `01-phone-security.html` | 27 · Phone security | `_li96Tgopco` | ✅ |
 | 2 | `02-security-principles.html` | 1 · Security principles (0:00–2:01:30) | `2IluqgnUdI4` | ✅ |
-| 3 | `03-program-memory.html` | 2 · How a program uses memory (from 2:06) | `2IluqgnUdI4` | ⏳ |
-| 4 | `04-memory-bugs.html` | 3 · Memory safety bugs | `CqAOqTA54IA` | ⬜ |
+| 3 | `03-program-memory.html` | 2 · How a program uses memory (from 2:06, plus 0:00–0:36 of the next video) | `2IluqgnUdI4` | ✅ |
+| 4 | `04-memory-bugs.html` | 3 · Memory safety bugs (from 0:41) | `CqAOqTA54IA` | ⏳ |
 | 5 | `05-memory-bugs-2.html` | 4 · More memory bugs | `CqAOqTA54IA` | ⬜ |
 | 6 | `06-memory-defences.html` | 5 · Defences for memory bugs | `Xw-CXkkOFHU` | ⬜ |
 | 7 | `07-intro-crypto.html` | 6 · Introduction to cryptography | `PRkCpVt34ig` | ⬜ |
@@ -75,3 +75,6 @@ Copy the structure of `01-phone-security.html`: goals → words you need first �
 - Stuxnet: neither the US nor Israel has openly admitted it; it sped the centrifuges up and later also slowed them down.
 - Lab 2 (Python + SQLite, one small machine): 2 withdrawals together pay $10 from $5, 20 pay $100; without added delay wrong in 197 of 200; one conditional update → $5 in all 200 rounds.
 - The professor says once that Bitcoin transactions are "reversible"; the slide says irreversible (a slip or a subtitle error).
+- Lab 3 (C with gcc and clang, no optimisation, Linux x86-64; Java 21): nested locals 48 bytes lower per call; 0x44332211 stored as 11 22 33 44; a finished function's 64 values are all still readable; endless recursion: C more than 50,000 calls then segmentation fault, Java 21,833 calls then StackOverflowError and it continues.
+- The professor says x86 started with the Z80. The Z80 (1976) is by Zilog, compatible with the Intel 8080; the 8086 is from 1978.
+- Lesson 3 already uses the names RIP (saved EIP) and SFP (saved EBP), and ends with "data is written from low to high, towards the return address". Lesson 4 starts from there.
