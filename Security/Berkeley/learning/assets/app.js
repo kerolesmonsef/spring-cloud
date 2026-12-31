@@ -3,7 +3,7 @@
 const PAGES = [
   { file: 'index.html', n: '', title: 'Start here', ready: true },
   { file: '01-phone-security.html', n: '1', title: 'Phone security', ready: true },
-  { file: '02-security-principles.html', n: '2', title: 'Security principles', ready: false },
+  { file: '02-security-principles.html', n: '2', title: 'Security principles', ready: true },
   { file: '03-program-memory.html', n: '3', title: 'How a program uses memory', ready: false },
   { file: '04-memory-bugs.html', n: '4', title: 'Memory safety bugs', ready: false },
   { file: '05-memory-bugs-2.html', n: '5', title: 'More memory bugs', ready: false },

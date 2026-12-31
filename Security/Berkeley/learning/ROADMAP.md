@@ -20,8 +20,8 @@
 | Lesson | File | Lecture | YouTube id | Status |
 |---|---|---|---|---|
 | 1 | `01-phone-security.html` | 27 · Phone security | `_li96Tgopco` | ✅ |
-| 2 | `02-security-principles.html` | 1 · Security principles | `2IluqgnUdI4` | ⏳ |
-| 3 | `03-program-memory.html` | 2 · How a program uses memory | `2IluqgnUdI4` | ⬜ |
+| 2 | `02-security-principles.html` | 1 · Security principles (0:00–2:01:30) | `2IluqgnUdI4` | ✅ |
+| 3 | `03-program-memory.html` | 2 · How a program uses memory (from 2:06) | `2IluqgnUdI4` | ⏳ |
 | 4 | `04-memory-bugs.html` | 3 · Memory safety bugs | `CqAOqTA54IA` | ⬜ |
 | 5 | `05-memory-bugs-2.html` | 4 · More memory bugs | `CqAOqTA54IA` | ⬜ |
 | 6 | `06-memory-defences.html` | 5 · Defences for memory bugs | `Xw-CXkkOFHU` | ⬜ |
@@ -71,3 +71,7 @@ Copy the structure of `01-phone-security.html`: goals → words you need first �
 - Private Cloud Compute: all program images are public, source code only for some parts.
 - Android 2018: out-of-bounds, use-after-free and integer overflow = 90% of high-severity bugs; most in media and Bluetooth.
 - Lab 1 (Python, one small machine): 1M SHA-256 guesses 0.44 s; PBKDF2 at 2M rounds 0.27 s per guess → 3.1 days; changing the passcode re-locks 60 bytes, 200 MB unchanged.
+- OWASP Top 10:2025 (top10.owasp.org/2025): 1 Broken Access Control, 6 Insecure Design, 10 Mishandling of Exceptional Conditions.
+- Stuxnet: neither the US nor Israel has openly admitted it; it sped the centrifuges up and later also slowed them down.
+- Lab 2 (Python + SQLite, one small machine): 2 withdrawals together pay $10 from $5, 20 pay $100; without added delay wrong in 197 of 200; one conditional update → $5 in all 200 rounds.
+- The professor says once that Bitcoin transactions are "reversible"; the slide says irreversible (a slip or a subtitle error).

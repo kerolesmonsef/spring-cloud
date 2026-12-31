@@ -6,7 +6,7 @@ Open `learning/index.html`. Tick a lesson after its topics, quizzes and lab.
 Next lesson: *"I finished lesson N. Read Security/Berkeley/learning/ROADMAP.md and build lesson N+1."*
 
 - [ ] **Lesson 1: Phone security** (lecture 27) · page ready
-- [ ] **Lesson 2: Security principles** (lecture 1)
+- [ ] **Lesson 2: Security principles** (lecture 1) · page ready
 - [ ] **Lesson 3: How a program uses memory** (lecture 2)
 - [ ] **Lesson 4: Memory safety bugs** (lecture 3)
 - [ ] **Lesson 5: More memory bugs** (lecture 4)
