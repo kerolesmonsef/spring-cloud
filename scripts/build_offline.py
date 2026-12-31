@@ -3,8 +3,9 @@
 
     python3 scripts/build_offline.py QuiskStartWso2/learning OUTPUT.html
     python3 scripts/build_offline.py Kafka/learning OUTPUT.html
+    python3 scripts/build_offline.py LearnGodot/learning OUTPUT.html
 
-Works for any folder shaped like those two: index.html, lesson pages, assets/app.js (PAGES list), assets/style.css.
+Works for any folder shaped like those: index.html, lesson pages, assets/app.js (PAGES list), assets/style.css.
 The lesson pages and assets/ stay the source of truth; never edit the output by hand.
 Links to files outside the folder (../kafka-notes.html …) become plain text: those files are not packed.
 """

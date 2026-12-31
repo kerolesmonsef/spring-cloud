@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3 · Scripts & signals</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js"></script>
+</head>
+<body>
+<main>
+
+<p class="eyebrow">Lesson 3 of 7 · Basics</p>
+<h1>Give nodes behaviour, and let them talk</h1>
+<p class="lede">This lesson has <b>one main idea</b>: a <b>script</b> says what a node does, and a <b>signal</b> lets a node tell the others without knowing them.</p>
+
+<div class="goals">
+  <span class="box-t" style="color:var(--blue)">By the end of this lesson you can</span>
+<ul>
+  <li>Say when Godot calls your code.</li>
+  <li>Explain why movement needs “delta”.</li>
+  <li>Choose: call, signal, or autoload.</li>
+  <li>See in the code of an agent when two parts know each other too much.</li>
+</ul>
+  <div class="meta"><span>⏱ about 40 minutes</span><span>🧩 5 topics + 1 lab the agent runs</span><span>🧠 nothing to memorise: no commands, no code</span></div>
+</div>
+
+<section class="topic" id="t1">
+<h2><span class="num">3.1</span>The script: Godot calls, you answer</h2>
+<span class="step">What it is</span>
+<p>A <b>script</b> is a text file that you attach to a node. It gives this node a behaviour. In lesson 1 you saw the loop. The script is where the loop <b>visits you</b>.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 225" role="img" aria-label="A script on the player answers three calls from Godot: ready, physics tick, and input">
+<defs><marker id="g1blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-blue" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-blue" x="20" y="30" width="190" height="165" rx="8"/><text class="tx" x="115" y="52" text-anchor="middle">Godot</text><text class="ts" x="115" y="69" text-anchor="middle">the loop</text>
+<rect class="bx-green" x="530" y="30" width="215" height="165" rx="8"/><text class="tx" x="637.5" y="52" text-anchor="middle">Script on the Player</text>
+<text class="ts" x="370" y="87" text-anchor="middle">“You are ready”</text>
+<path class="ln ln-blue" d="M210 95H528" marker-end="url(#g1blue)"/>
+<text class="ts" x="637" y="99" text-anchor="middle">set the lives to 3</text>
+<text class="ts" x="370" y="127" text-anchor="middle">“A physics tick!”</text>
+<path class="ln ln-blue" d="M210 135H528" marker-end="url(#g1blue)"/>
+<text class="ts" x="637" y="139" text-anchor="middle">move a little</text>
+<text class="ts" x="370" y="167" text-anchor="middle">“A key was pressed”</text>
+<path class="ln ln-blue" d="M210 175H528" marker-end="url(#g1blue)"/>
+<text class="ts" x="637" y="179" text-anchor="middle">jump</text>
+</svg>
+<figcaption>You do not call these functions. Godot calls them. You only write the answer.</figcaption>
+</figure>
+<div class="analogy"><span class="box-t">Analogy</span>
+“Do not call us, we will call you.” It is like a <b>controller</b> in Spring: you write the method, and the framework calls it when the request comes.</div>
+<span class="step">Which language?</span>
+<div class="tablewrap"><table>
+<thead><tr><th>Language</th><th>When</th></tr></thead>
+<tbody>
+<tr><td class="k"><b>GDScript</b></td><td>The normal choice. Made for Godot, simple like Python. We use it here</td></tr>
+<tr><td class="k"><b>C#</b></td><td>You already know C# well. In Godot 4 it <b>cannot</b> be exported to the web</td></tr>
+<tr><td class="k"><b>C++</b></td><td>Only for very heavy work. You do not need it now</td></tr>
+</tbody>
+</table></div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>The script is written, but it is not attached to the node.</b> Symptom: no error, and nothing happens at all.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+You do not need to write GDScript, but you can ask: <i>“Explain this script as a list: when Godot calls what, and what it does then.”</i> Then compare with what you wanted.</div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">The script is the behaviour. Godot decides when, you decide what.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. Who calls the “physics” function of the player?</summary><p class="a">Godot, on each physics tick. Not you.</p></details>
+<details class="q"><summary>Q2. You want to publish a game on a web page. Is C# a good choice?</summary><p class="a">No, not with Godot 4 today. Choose GDScript.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p03-t1"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t2">
+<h2><span class="num">3.2</span>Delta: the same speed on every computer</h2>
+<span class="step">What it is</span>
+<p><b>Delta</b> is the time since the last call, in seconds. Godot gives it to you each time. The rule is simple: <b>distance = speed × delta</b>.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 290" role="img" aria-label="With delta both computers reach the same place. Without delta the fast computer goes four times as far">
+<defs></defs>
+<rect class="bx" x="5" y="8" width="750" height="125" rx="8"/>
+<text class="tx" x="20" y="28" text-anchor="start">WITH delta: same place</text>
+<text class="tx" x="15" y="75" text-anchor="start">Slow (30)</text>
+<path class="ln" d="M190 70H735"/>
+<circle class="dot" cx="252.5" cy="70" r="4"/><circle class="dot" cx="315" cy="70" r="4"/><circle class="dot" cx="377.5" cy="70" r="4"/><circle class="dot" cx="440" cy="70" r="4"/><rect class="bx-green" x="425" y="38" width="30" height="22" rx="8"/>
+<text class="tx" x="15" y="120" text-anchor="start">Fast (120)</text>
+<path class="ln" d="M190 115H735"/>
+<circle class="dot" cx="205.625" cy="115" r="4"/><circle class="dot" cx="221.25" cy="115" r="4"/><circle class="dot" cx="236.875" cy="115" r="4"/><circle class="dot" cx="252.5" cy="115" r="4"/><circle class="dot" cx="268.125" cy="115" r="4"/><circle class="dot" cx="283.75" cy="115" r="4"/><circle class="dot" cx="299.375" cy="115" r="4"/><circle class="dot" cx="315" cy="115" r="4"/><circle class="dot" cx="330.625" cy="115" r="4"/><circle class="dot" cx="346.25" cy="115" r="4"/><circle class="dot" cx="361.875" cy="115" r="4"/><circle class="dot" cx="377.5" cy="115" r="4"/><circle class="dot" cx="393.125" cy="115" r="4"/><circle class="dot" cx="408.75" cy="115" r="4"/><circle class="dot" cx="424.375" cy="115" r="4"/><circle class="dot" cx="440" cy="115" r="4"/><rect class="bx-green" x="425" y="83" width="30" height="22" rx="8"/>
+<rect class="bx" x="5" y="150" width="750" height="130" rx="8"/>
+<text class="tx" x="20" y="170" text-anchor="start">WITHOUT delta: different places</text>
+<text class="tx" x="15" y="218" text-anchor="start">Slow (30)</text>
+<path class="ln" d="M190 213H735"/>
+<circle class="dot" cx="221.25" cy="213" r="4"/><circle class="dot" cx="252.5" cy="213" r="4"/><circle class="dot" cx="283.75" cy="213" r="4"/><circle class="dot" cx="315" cy="213" r="4"/><rect class="bx-rose" x="300" y="181" width="30" height="22" rx="8"/>
+<text class="tx" x="15" y="265" text-anchor="start">Fast (120)</text>
+<path class="ln" d="M190 260H735"/>
+<circle class="dot" cx="221.25" cy="260" r="4"/><circle class="dot" cx="252.5" cy="260" r="4"/><circle class="dot" cx="283.75" cy="260" r="4"/><circle class="dot" cx="315" cy="260" r="4"/><circle class="dot" cx="346.25" cy="260" r="4"/><circle class="dot" cx="377.5" cy="260" r="4"/><circle class="dot" cx="408.75" cy="260" r="4"/><circle class="dot" cx="440" cy="260" r="4"/><circle class="dot" cx="471.25" cy="260" r="4"/><circle class="dot" cx="502.5" cy="260" r="4"/><circle class="dot" cx="533.75" cy="260" r="4"/><circle class="dot" cx="565" cy="260" r="4"/><circle class="dot" cx="596.25" cy="260" r="4"/><circle class="dot" cx="627.5" cy="260" r="4"/><circle class="dot" cx="658.75" cy="260" r="4"/><circle class="dot" cx="690" cy="260" r="4"/><rect class="bx-rose" x="675" y="228" width="30" height="22" rx="8"/>
+</svg>
+<figcaption>Each dot is one step. The box is where the player is after the same time.</figcaption>
+</figure>
+<div class="analogy"><span class="box-t">Analogy</span>
+Two people walk to the same shop. A child makes many small steps, an adult makes a few big steps. With the right step size, both arrive together. Delta is the <b>step size</b>.</div>
+<span class="step">When you need it</span>
+<div class="tablewrap"><table>
+<thead><tr><th>Case</th><th>Multiply by delta?</th></tr></thead>
+<tbody>
+<tr><td class="k">You change a position yourself</td><td>Yes</td></tr>
+<tr><td class="k">A clock that counts seconds</td><td>Yes</td></tr>
+<tr><td class="k">Gravity (the speed itself grows)</td><td>Yes</td></tr>
+<tr><td class="k">You give a speed to the body and it slides (“move and slide”)</td><td>No. Godot already does it for you</td></tr>
+</tbody>
+</table></div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<ul>
+  <li><b>No delta.</b> Symptom: “on my computer it is good, on my friend's computer the player is too fast”.</li>
+  <li><b>Delta twice.</b> Symptom: the player almost does not move.</li>
+</ul></div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Ask for the proof: <i>“Run it at 30 and at 120 pictures per second and show me how far the player went in one second.”</i> The two numbers must be nearly the same.</div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">Speed is per second, not per picture.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. The game is too fast on a new computer. What do you think of first?</summary><p class="a">Somewhere the movement does not use delta.</p></details>
+<details class="q"><summary>Q2. Speed is 200 pixels per second. How far do you go in half a second at 30 pictures per second?</summary><p class="a">100 pixels. And at 120 pictures per second it is also 100.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p03-t2"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t3">
+<h2><span class="num">3.3</span>The signal: “something happened!”</h2>
+<span class="step">What it is</span>
+<p>A <b>signal</b> is a message that a node sends when something happens. Other nodes <b>connect</b> to it, and then they react. The sender does not know who listens.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 270" role="img" aria-label="The coin sends the signal collected. The score, the sound and the level listen. The coin does not know them">
+<defs><marker id="g3amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-amber" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-amber" x="30" y="95" width="170" height="70" rx="8"/><text class="tx" x="115" y="127" text-anchor="middle">Coin</text><text class="ts" x="115" y="144" text-anchor="middle">“I was collected!”</text>
+<rect class="bx-green" x="520" y="25" width="220" height="56" rx="8"/><text class="tx" x="630" y="50" text-anchor="middle">Score</text><text class="ts" x="630" y="67" text-anchor="middle">adds 1 point</text>
+<rect class="bx-green" x="520" y="105" width="220" height="56" rx="8"/><text class="tx" x="630" y="130" text-anchor="middle">Sound</text><text class="ts" x="630" y="147" text-anchor="middle">plays “ding”</text>
+<rect class="bx-green" x="520" y="185" width="220" height="56" rx="8"/><text class="tx" x="630" y="210" text-anchor="middle">Level</text><text class="ts" x="630" y="227" text-anchor="middle">was it the last coin?</text>
+<path class="ln ln-amber" d="M200 130L518 53" marker-end="url(#g3amber)"/>
+<path class="ln ln-amber" d="M200 130L518 133" marker-end="url(#g3amber)"/>
+<path class="ln ln-amber" d="M200 130L518 213" marker-end="url(#g3amber)"/>
+<text class="ts" x="330" y="55" text-anchor="middle">signal: collected</text>
+<text class="ts" x="115" y="190" text-anchor="middle">It does not know</text>
+<text class="ts" x="115" y="208" text-anchor="middle">who is listening.</text>
+</svg>
+<figcaption>One sender, many listeners. You can add a listener without touching the coin.</figcaption>
+</figure>
+<div class="analogy"><span class="box-t">Analogy</span>
+A school bell. The bell does not know the students. Each one hears it and does his own thing. You know this idea from <b>Kafka</b>: a producer does not know its consumers.</div>
+<span class="step">When to use it</span>
+<ul>
+  <li>A node must tell others: coin collected, player died, button pressed, time is over.</li>
+  <li><b>Not</b> for something you need as an answer. A signal gives news. It does not ask.</li>
+</ul><p>Many nodes have ready signals: a button has “pressed”, a timer has “timeout”, an area has “a body entered”.</p>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<ul>
+  <li><b>Nobody connected it.</b> Symptom: you touch the coin and nothing happens. No error.</li>
+  <li><b>It is connected two times.</b> Symptom: one coin gives 2 points, or an error says that it is already connected.</li>
+</ul></div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Say: <i>“The coin must not know the score. It only sends a signal.”</i> Then check: does the word “score” appear in the coin script? It should not.</div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">A signal says what happened, not what to do.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. You add a “ding” sound for each coin. Must you change the coin script?</summary><p class="a">No. The sound connects to the signal that already exists.</p></details>
+<details class="q"><summary>Q2. Which name is better: “collected” or “add_one_point”?</summary><p class="a">“collected”. It says what happened. The score decides about the points.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p03-t3"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t4">
+<h2><span class="num">3.4</span>Call down, signal up, autoload for all</h2>
+<span class="step">What it is</span>
+<p>Three ways to talk. This small rule makes most projects clean:</p>
+<figure class="fig">
+<svg viewBox="0 0 760 255" role="img" aria-label="Parent calls its child directly downward. The child sends a signal upward. An autoload is beside the tree and the level uses it">
+<defs><marker id="g4green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker><marker id="g4blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-blue" d="M0 0L10 5L0 10z"/></marker><marker id="g4amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-amber" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-blue" x="200" y="20" width="190" height="56" rx="8"/><text class="tx" x="295" y="52.5" text-anchor="middle">Level (parent)</text>
+<rect class="bx-amber" x="200" y="170" width="190" height="56" rx="8"/><text class="tx" x="295" y="202.5" text-anchor="middle">Coin (child)</text>
+<path class="ln ln-blue" d="M250 76V168" marker-end="url(#g4blue)"/>
+<path class="ln ln-amber dash" d="M340 168V78" marker-end="url(#g4amber)"/>
+<text class="ts" x="240" y="118" text-anchor="end">call: “hide!”</text>
+<text class="ts" x="352" y="118" text-anchor="start">signal: “collected!”</text>
+<rect class="bx-green" x="560" y="85" width="180" height="70" rx="8"/><text class="tx" x="650" y="117" text-anchor="middle">GameState</text><text class="ts" x="650" y="134" text-anchor="middle">autoload: total score</text>
+<path class="ln ln-green" d="M390 48L558 105" marker-end="url(#g4green)"/>
+</svg>
+<figcaption>Down: call. Up: signal. The level hears the coin, and puts the point in the autoload.</figcaption>
+</figure>
+<div class="tablewrap"><table>
+<thead><tr><th>Way</th><th>When</th><th>Example</th></tr></thead>
+<tbody>
+<tr><td class="k">Call</td><td>A parent wants something from its child</td><td>The level says to the coin: hide</td></tr>
+<tr><td class="k">Signal</td><td>A child has news for the others</td><td>The coin says: I was collected</td></tr>
+<tr><td class="k">Autoload</td><td>It must live in all levels</td><td>Total score, settings, music</td></tr>
+<tr><td class="k">Group</td><td>The same message to many nodes</td><td>All enemies: stop</td></tr>
+</tbody>
+</table></div>
+<div class="analogy"><span class="box-t">Analogy</span>
+A manager tells the employee what to do (call). The employee <b>reports</b> what happened (signal). The board on the wall is for everybody (autoload).</div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<ul>
+  <li><b>A child reaches up</b>: “my parent, then its parent, then the score”. Symptom: you move the coin to a new level, and it breaks.</li>
+  <li><b>Everything is in an autoload.</b> Symptom: a bug in the score, and 15 files that can change it.</li>
+</ul></div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Ask for a review: <i>“List each place where a node reaches up to its parent, or knows a far node by its path. For each one, tell me if a signal is better.”</i></div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">Call down. Signal up. Autoload only for what lives in the whole game.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. Where do you keep the total score, when the game has 5 levels?</summary><p class="a">In an autoload, because the levels are deleted when you change them.</p></details>
+<details class="q"><summary>Q2. Why is a coin that knows the score text by its path a bad idea?</summary><p class="a">It works only in a scene with exactly the same tree. You cannot use it in another place.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p03-t4"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t5">
+<h2><span class="num">3.5</span>What happens in order when a signal is sent</h2>
+<span class="step">What happens</span>
+<figure class="fig">
+<svg viewBox="0 0 760 215" role="img" aria-label="Emitting a signal runs all the listeners one after the other, and then the coin continues">
+<defs><marker id="g5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-amber" x="12" y="50" width="132" height="66" rx="8"/><text class="tx" x="78" y="80" text-anchor="middle">Coin</text><text class="ts" x="78" y="97" text-anchor="middle">sends “collected”</text>
+<circle class="dot" cx="78" cy="34" r="11"/><text class="dn" x="78" y="38.5" text-anchor="middle">1</text>
+<rect class="bx-green" x="162" y="50" width="132" height="66" rx="8"/><text class="tx" x="228" y="80" text-anchor="middle">Score</text><text class="ts" x="228" y="97" text-anchor="middle">+1</text>
+<circle class="dot" cx="228" cy="34" r="11"/><text class="dn" x="228" y="38.5" text-anchor="middle">2</text>
+<rect class="bx-green" x="312" y="50" width="132" height="66" rx="8"/><text class="tx" x="378" y="80" text-anchor="middle">Sound</text><text class="ts" x="378" y="97" text-anchor="middle">ding</text>
+<circle class="dot" cx="378" cy="34" r="11"/><text class="dn" x="378" y="38.5" text-anchor="middle">3</text>
+<rect class="bx-amber" x="462" y="50" width="132" height="66" rx="8"/><text class="tx" x="528" y="80" text-anchor="middle">Coin</text><text class="ts" x="528" y="97" text-anchor="middle">continues</text>
+<circle class="dot" cx="528" cy="34" r="11"/><text class="dn" x="528" y="38.5" text-anchor="middle">4</text>
+<rect class="bx-rose" x="612" y="50" width="132" height="66" rx="8"/><text class="tx" x="678" y="80" text-anchor="middle">Coin</text><text class="ts" x="678" y="97" text-anchor="middle">asks for delete</text>
+<circle class="dot" cx="678" cy="34" r="11"/><text class="dn" x="678" y="38.5" text-anchor="middle">5</text>
+<path class="ln" d="M144 83H160" marker-end="url(#g5)"/>
+<path class="ln" d="M294 83H310" marker-end="url(#g5)"/>
+<path class="ln" d="M444 83H460" marker-end="url(#g5)"/>
+<path class="ln" d="M594 83H610" marker-end="url(#g5)"/>
+<text class="ts" x="380" y="150" text-anchor="middle">All this happens inside the same frame.</text>
+<text class="ts" x="380" y="172" text-anchor="middle">Kafka is different: there the reader comes later, and the event is saved.</text>
+</svg>
+<figcaption>A normal signal works like a function call: immediately, one listener after the other.</figcaption>
+</figure>
+<p>So a signal is <b>not</b> a message in a queue. It runs now. This explains two things: the score is correct in the same frame, and a slow listener makes the whole frame slow.</p>
+<div class="analogy"><span class="box-t">Analogy</span>
+You tell three colleagues in the room, and you wait until each one has done his small job. It is not an email that they read later.</div>
+<span class="step">Good to know</span>
+<p>There is also a “do it later” way (<b>deferred</b>): it runs at a quiet moment, at the end of the frame. It is useful when a physics step is still running and you want to change the tree.</p>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>You change the physics in the middle of a collision.</b> Symptom: an error that says you cannot change the state now, and that you should use “deferred”.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+When the agent adds “deferred”, ask: <i>“Why can this not run now?”</i> A good answer is: “we are inside a physics step”. “It fixed the error” is not a good answer.</div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">A signal runs now. Deferred runs a little later.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. A listener needs one second to finish. What does the player see?</summary><p class="a">A freeze. The listener runs inside the frame.</p></details>
+<details class="q"><summary>Q2. What is the big difference between a signal and a Kafka event?</summary><p class="a">The signal runs now, in the memory of the game, and it is not saved. Kafka saves the event, and the reader comes later.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p03-t5"> I understood this topic</label>
+</section>
+
+<section class="topic" id="know">
+<h2><span class="num">🧰</span>Know it exists</h2>
+<p>Do not memorise. Remember only that Godot <b>can</b> do this, so you can ask for it.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Godot can…</th><th>Ask the AI for it when…</th></tr></thead>
+<tbody>
+<tr><td class="k">Count time and then send a signal (<b>Timer</b>)</td><td>A new coin every 2 seconds</td></tr>
+<tr><td class="k">Wait inside a function for a signal (<b>await</b>)</td><td>“Play the animation, then open the door”</td></tr>
+<tr><td class="k">Check the types of the values (<b>static typing</b>)</td><td>Always ask for it. Mistakes are found earlier</td></tr>
+<tr><td class="k">Stop at a line and look at the values (<b>debugger</b>)</td><td>You do not understand why a value is wrong</td></tr>
+<tr><td class="k">Send values with a signal</td><td>“Health changed: from 3 to 2”</td></tr>
+</tbody>
+</table></div>
+</section>
+
+<section class="topic" id="lab">
+<h2><span class="num">🧪</span>Lab 3: delta and signals</h2>
+<div class="lab"><span class="box-t">Goal</span>
+See the delta problem with real numbers, and connect the coin to the score.</div>
+<h3>Step 1: write down your predictions</h3>
+<ol>
+  <li>The speed is 200 pixels per second. How far after one second at 30 and at 120 pictures per second, with delta?</li>
+  <li>And without delta (always the same small step)?</li>
+  <li>You add a sound listener. How many files with the word “coin” in the name must change?</li>
+</ol>
+<h3>Step 2: give this prompt to your agent</h3>
+<pre class="prompt">Read LearnGodot/AGENTS.md. Continue LearnGodot/game/.
+
+1. DELTA: in a throw-away test scene, move a box for one second, at 30 and at 120
+   pictures per second. First with speed 200 x delta. Then without delta: a fixed step
+   of 200/60 pixels in each frame. Show the 4 distances in a table. Delete the test.
+2. SIGNAL: the coin sends the signal "collected". For now, press a key to collect
+   one coin. The score is in an autoload called GameState. A text shows it.
+   The coin script must not know the score.
+3. Add a second listener that prints "ding". Tell me which files you changed for it.
+4. Print the order: signal sent, each listener, code after the signal.
+
+Show real output. One simple sentence for each step. No command explanations.</pre>
+<h3>Step 3: compare</h3>
+<details class="q"><summary>Open after you have the agent's result</summary><div class="a">
+<p>We measured the distances and the order with a small test on Godot 4.8, without a window. Your numbers can be a little different. Look at the pattern.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Question</th><th>Expected</th><th>What it proves</th></tr></thead>
+<tbody>
+<tr><td class="k">With delta</td><td>200 and 202</td><td>The same speed everywhere</td></tr>
+<tr><td class="k">Without delta</td><td>100 and 403</td><td>The speed depends on the machine</td></tr>
+<tr><td class="k">Add “ding”</td><td>The coin files do not change</td><td>The sender does not know the listeners</td></tr>
+<tr><td class="k">Order</td><td>sent → score → ding → code after it</td><td>A signal runs now</td></tr>
+</tbody>
+</table></div>
+</div></details>
+<label class="got"><input type="checkbox" data-key="p03-lab"> I predicted, ran it and compared</label>
+</section>
+
+<section class="topic" id="agent">
+<h2><span class="num">🤖</span>Practice: write the prompt yourself</h2>
+<p>Read the case, then write your own prompt <b>before</b> you open the example.</p>
+<div class="design"><span class="box-t">The case</span>
+The player has 3 lives. When an enemy hits the player: the hearts on the screen change, the screen shakes, and a sound plays. With 0 lives, the “Game over” screen opens.</div>
+<p>Your prompt should answer: <b>who sends the news? Who listens? Where do the lives live? Who must not know whom?</b></p>
+<details class="q"><summary>See an example prompt</summary>
+<pre class="prompt">Godot 4.8, GDScript. Add lives to the player in LearnGodot/game/.
+
+Rules:
+- The player owns its lives (3). It sends a signal when the lives change, and one
+  when it dies. It must not know the hearts, the sound, the camera or the game-over screen.
+- Each of those listens and does its own small job.
+- After a hit, the player cannot be hit again for one second.
+
+Before you write: show me a small table (signal, who sends, who listens).
+Then build it. At the end, prove that 3 quick hits in the same second cost only 1 life.</pre>
+<p>Notice: the table of signals is very easy to review. And the last line tests the bug that everybody forgets.</p>
+</details>
+<div class="agent"><span class="box-t">Check the agent's answer</span>
+<ul>
+  <li>☐ The player script does not contain “heart”, “camera” or “sound”.</li>
+  <li>☐ One hit = one life, also when the enemy stays on the player.</li>
+  <li>☐ The signals have names of things that happened.</li>
+  <li>☐ It <b>showed</b> the test with 3 quick hits.</li>
+</ul></div>
+<label class="got"><input type="checkbox" data-key="p03-agent"> I wrote my own prompt</label>
+</section>
+
+<section class="topic" id="recap">
+<h2><span class="num">✔</span>Lesson 3 recap</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Term</th><th>Its role</th><th>When you think about it</th></tr></thead>
+<tbody>
+<tr><td class="k">Script</td><td>The behaviour of a node</td><td>“What does this node do?”</td></tr>
+<tr><td class="k">Delta</td><td>The time since the last call</td><td>Everything that moves or counts</td></tr>
+<tr><td class="k">Signal</td><td>News from a node</td><td>Something happened</td></tr>
+<tr><td class="k">Connect</td><td>Start to listen to a signal</td><td>“Nothing happens”</td></tr>
+<tr><td class="k">Autoload</td><td>Lives during the whole game</td><td>Score, settings, music</td></tr>
+<tr><td class="k">Deferred</td><td>Do it a little later</td><td>Errors during a collision</td></tr>
+</tbody>
+</table></div>
+<div class="remember"><span class="box-t">The whole lesson in one sentence</span><p class="mem">Godot calls your script, delta keeps the speed honest, and signals keep the parts free from each other.</p></div>
+<p style="margin-top:14px"><b>Next lesson:</b> the player presses a key, the body moves, and it touches a coin. What happens between the key and the touch?</p>
+</section>
+
+<section class="topic" id="sources">
+<h2><span class="num">📚</span>Sources</h2>
+<p class="note">Only if you want to check a fact. You do not need to read them.</p>
+<ul>
+  <li>Delta and the two clocks: <a href="https://docs.godotengine.org/en/stable/tutorials/scripting/idle_and_physics_processing.html">Idle and physics processing</a></li>
+  <li>Signals: <a href="https://docs.godotengine.org/en/stable/getting_started/step_by_step/signals.html">Using signals</a></li>
+  <li>“Move and slide” already uses the time: <a href="https://docs.godotengine.org/en/stable/tutorials/physics/physics_introduction.html">Physics introduction</a></li>
+  <li>C# and the web: <a href="https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html">Exporting for the web</a></li>
+</ul>
+</section>
+
+</main>
+</body>
+</html>

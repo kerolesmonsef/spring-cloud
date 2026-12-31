@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Godot Learning Path</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js"></script>
+</head>
+<body>
+<main>
+
+<p class="eyebrow">Godot · Learning path · Start here</p>
+<h1>Learn how Godot works, step by step</h1>
+<p class="lede"><b>Godot</b> is a free game engine. This is a course in 7 short lessons about the <b>basics</b>: how it works, what it does, and in which <b>order</b>.
+You will not become a master, and that is fine. You will understand the main ideas, and you will be able to tell an <b>AI agent</b> what to build and to check its work.</p>
+<p>You do not memorise code. The agent types it. You know <b>what each piece does</b>, <b>when to use it</b>, and <b>what it looks like when it breaks</b>.</p>
+
+<h2 style="margin-top:30px">The game we build</h2>
+<p>All the labs work on one small game, <b>Coin Catcher</b>. Each lesson adds one part.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 300" role="img" aria-label="The game Coin Catcher: a player, coins, an enemy, walls, score and hearts">
+<defs><marker id="g1green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker><marker id="g1rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx" x="60" y="15" width="640" height="270" rx="8"/>
+<rect class="bx-blue" x="80" y="250" width="600" height="20" rx="8"/>
+<rect class="bx-blue" x="300" y="140" width="170" height="18" rx="8"/>
+<text class="tx" x="85" y="45" text-anchor="start">Score: 3</text>
+<text class="tx" x="675" y="45" text-anchor="end">♥♥♥</text>
+<rect class="bx-green" x="130" y="196" width="44" height="52" rx="8"/><text class="tx" x="152" y="226.5" text-anchor="middle">P</text>
+<rect class="bx-rose" x="560" y="206" width="48" height="42" rx="8"/><text class="tx" x="584" y="231.5" text-anchor="middle">E</text>
+<circle class="bx-amber" cx="250" cy="225" r="13"/><circle class="bx-amber" cx="340" cy="115" r="13"/><circle class="bx-amber" cx="385" cy="115" r="13"/><circle class="bx-amber" cx="430" cy="115" r="13"/><circle class="bx-amber" cx="500" cy="225" r="13"/><path class="ln ln-green" d="M178 222H222" marker-end="url(#g1green)"/>
+<path class="ln ln-rose" d="M555 228H528" marker-end="url(#g1rose)"/>
+<path class="ln ln-rose" d="M612 228H640" marker-end="url(#g1rose)"/>
+</svg>
+<figcaption>P = you. E = enemy. Circles = coins. Collect all the coins, do not touch the enemy.</figcaption>
+</figure>
+
+<div class="goals">
+  <span class="box-t" style="color:var(--blue)">How every lesson works</span>
+<ol>
+  <li>Each lesson has <b>one main idea</b>, with pictures and an everyday analogy.</li>
+  <li><b>What goes wrong</b>: how the problem looks from outside.</li>
+  <li><b>Directing the agent</b>: what to say, and what to check.</li>
+  <li>A <b>memory sentence</b>, a <b>quiz</b> with hidden answers, and an “I understood” checkbox. Your progress is saved in this browser.</li>
+  <li>A <b>lab</b>: you predict, the agent does it, you compare. Then you <b>write your own prompt</b>.</li>
+</ol>
+  <div class="meta"><span>⏱ about 5 hours in total</span><span>📄 one lesson per day is a good speed</span><span>🎮 Godot 4.8 · 2D · GDScript</span></div>
+</div>
+
+<h2 style="margin-top:36px">The lessons</h2>
+<div class="cards">
+  <a class="pcard" data-page="01-how-godot-runs.html" href="01-how-godot-runs.html"><div class="n">Lesson 1 · Basics</div><div class="h">How Godot runs</div><div class="d">What an engine does, the game loop in order, two clocks, from “Play” to the first picture.</div><div class="s"></div></a>
+  <a class="pcard" data-page="02-nodes-scenes.html" href="02-nodes-scenes.html"><div class="n">Lesson 2 · Basics</div><div class="h">Nodes &amp; scenes</div><div class="d">Everything is a node in a tree. Scenes, instances, who is ready first, birth and delete.</div><div class="s"></div></a>
+  <a class="pcard" data-page="03-scripts-signals.html" href="03-scripts-signals.html"><div class="n">Lesson 3 · Basics</div><div class="h">Scripts &amp; signals</div><div class="d">When Godot calls your code, delta, and how nodes talk without knowing each other.</div><div class="s"></div></a>
+  <a class="pcard" data-page="04-input-physics.html" href="04-input-physics.html"><div class="n">Lesson 4 · Basics</div><div class="h">Input, movement &amp; collisions</div><div class="d">From the key to the coin: actions, bodies, layers and masks.</div><div class="s"></div></a>
+  <a class="pcard" data-page="05-look-ui-sound.html" href="05-look-ui-sound.html"><div class="n">Lesson 5 · Basics</div><div class="h">Look, UI &amp; sound</div><div class="d">Pictures, animation, camera, score on the glass, sound.</div><div class="s"></div></a>
+  <a class="pcard" data-page="06-ai-agents.html" href="06-ai-agents.html"><div class="n">Lesson 6 · Agents</div><div class="h">Working with AI agents</div><div class="d">What an agent can see, command and MCP, the rules file, prompts, review.</div><div class="s"></div></a>
+  <a class="pcard" data-page="07-finish-the-game.html" href="07-finish-the-game.html"><div class="n">Lesson 7 · Finish</div><div class="h">Finish the game</div><div class="d">States, save, export, the whole story in order, final exam.</div><div class="s"></div></a>
+  <a class="pcard" data-page="prompts.html" href="prompts.html"><div class="n">Reference</div><div class="h">Prompt pack</div><div class="d">Ready prompts to copy: start, feature, bug, review, feel, export.</div><div class="s"></div></a>
+</div>
+
+<div class="tip" style="margin-top:28px"><span class="box-t">Before the first lab</span>
+You can read all the lessons without installing anything. For the labs, download <b>Godot 4.8</b> (the standard version, not .NET) from <a href="https://godotengine.org/download/">godotengine.org</a>. It is one small file, and you do not need an account.</div>
+<div class="tip"><span class="box-t">On a phone</span>
+Swipe a picture left and right to see all of it.</div>
+<div class="tip"><span class="box-t">How to start a lab</span>
+Open your agent in this repo and say: <i>“Read <code>LearnGodot/AGENTS.md</code>. We do the lab of lesson 1.”</i> Then paste the prompt of the lab.</div>
+
+</main>
+</body>
+</html>

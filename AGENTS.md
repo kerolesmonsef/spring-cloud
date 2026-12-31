@@ -16,6 +16,7 @@
 
 ## Scope and Current State
 - Runnable modules: `ConfigServer/`, `ConfigClient/`, `LoadBalancer/` (with sub-services `LoadBalancerService1/` and `LoadBalancerService2/`), `OpenFeign/`.
+- `LearnGodot/` is a learning module for the Godot game engine: a 7-lesson HTML course (`LearnGodot/learning/index.html`) and a small game that the labs build. No Gradle, no Spring, no port. Read `LearnGodot/AGENTS.md` before working there.
 - Root `README.md` describes the full intended multi-module Spring Cloud sample.
 - Intended flow: Config Clients fetch externalized config from Config Server over HTTP (`localhost:8888`).
 - External config backend is expected to be Git (`spring.cloud.config.server.git.uri` in README examples), but that property is not committed in `application.properties` yet.

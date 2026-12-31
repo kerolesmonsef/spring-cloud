@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5 · Look, UI & sound</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js"></script>
+</head>
+<body>
+<main>
+
+<p class="eyebrow">Lesson 5 of 7 · Basics</p>
+<h1>What the player sees and hears</h1>
+<p class="lede">This lesson has <b>one main idea</b>: the rules of the game and the <b>look</b> of the game are two separate things. You put pictures, animation, a camera, a UI and sound <b>on top</b> of a game that already works.</p>
+
+<div class="goals">
+  <span class="box-t" style="color:var(--blue)">By the end of this lesson you can</span>
+<ul>
+  <li>Say how a picture file becomes something on the screen.</li>
+  <li>Choose the right kind of animation.</li>
+  <li>Explain why the score does not move with the camera.</li>
+  <li>Find out why something is hidden behind something else, or why a sound is cut.</li>
+</ul>
+  <div class="meta"><span>⏱ about 40 minutes</span><span>🧩 5 topics + 1 lab the agent runs</span><span>🧠 nothing to memorise: no commands, no code</span></div>
+</div>
+
+<section class="topic" id="t1">
+<h2><span class="num">5.1</span>From a file to the screen</h2>
+<span class="step">What it is</span>
+<p>You put a picture in the project folder. Godot <b>imports</b> it: it prepares a fast version for the game. The result is a <b>resource</b>: data that nodes use. The node that shows a picture is a <b>sprite</b>.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 240" role="img" aria-label="One picture file is imported once into memory and three coin nodes use the same data">
+<defs><marker id="g1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="g1green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx" x="15" y="85" width="150" height="64" rx="8"/><text class="tx" x="90" y="114" text-anchor="middle">coin.png</text><text class="ts" x="90" y="131" text-anchor="middle">a file you add</text>
+<rect class="bx-blue" x="230" y="85" width="160" height="64" rx="8"/><text class="tx" x="310" y="114" text-anchor="middle">Import</text><text class="ts" x="310" y="131" text-anchor="middle">Godot prepares it</text>
+<rect class="bx-amber" x="455" y="85" width="130" height="64" rx="8"/><text class="tx" x="520" y="114" text-anchor="middle">Resource</text><text class="ts" x="520" y="131" text-anchor="middle">one copy, shared</text>
+<rect class="bx-green" x="650" y="30" width="95" height="44" rx="8"/><text class="tx" x="697.5" y="56.5" text-anchor="middle">Coin 1</text>
+<path class="ln ln-green" d="M585 117L648 52" marker-end="url(#g1green)"/>
+<rect class="bx-green" x="650" y="96" width="95" height="44" rx="8"/><text class="tx" x="697.5" y="122.5" text-anchor="middle">Coin 2</text>
+<path class="ln ln-green" d="M585 117L648 118" marker-end="url(#g1green)"/>
+<rect class="bx-green" x="650" y="162" width="95" height="44" rx="8"/><text class="tx" x="697.5" y="188.5" text-anchor="middle">Coin 3</text>
+<path class="ln ln-green" d="M585 117L648 184" marker-end="url(#g1green)"/>
+<path class="ln" d="M165 117H228" marker-end="url(#g1)"/>
+<path class="ln" d="M390 117H453" marker-end="url(#g1)"/>
+<text class="ts" x="310" y="175" text-anchor="middle">happens in the editor, alone</text>
+<text class="ts" x="520" y="175" text-anchor="middle">data, not a node</text>
+</svg>
+<figcaption>A resource is data: a picture, a sound, a color set. A node uses it.</figcaption>
+</figure>
+<div class="analogy"><span class="box-t">Analogy</span>
+A node is an <b>actor</b>, a resource is a <b>costume design</b>. Three actors can wear the same design. If you change the design, all three look different.</div>
+<span class="step">Good to know</span>
+<ul>
+  <li>Beside each picture you see a small file that ends with <code>.import</code>. It holds the import settings. <b>Keep it in Git.</b></li>
+  <li>The folder <code>.godot/</code> is only a cache. <b>Do not</b> put it in Git. Godot makes it again.</li>
+  <li>A resource is <b>shared</b>. If you change it for one coin, all the coins change.</li>
+</ul><div class="warn"><span class="box-t">What goes wrong</span>
+<ul>
+  <li><b>Pixel art is blurry.</b> Symptom: small pictures look like they are behind wet glass. The texture filter must be “nearest”.</li>
+  <li><b>One enemy becomes red, and all the enemies become red.</b> They share the same resource.</li>
+</ul></div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Agents cannot draw good pictures by code. Say: <i>“Use simple colored shapes now. Keep the picture in one place, so I can replace it later.”</i> For free art, ask for the <b>license</b> of each file.</div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">File → import → resource → node. The resource is shared.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. Two coins use the same picture. How many times is it in the memory?</summary><p class="a">One time. Both use the same resource.</p></details>
+<details class="q"><summary>Q2. A colleague cloned the project and there is no .godot folder. Is it a problem?</summary><p class="a">No. Godot creates it again when it opens the project.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p05-t1"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t2">
+<h2><span class="num">5.2</span>Animation: two ways</h2>
+<span class="step">What it is</span>
+<figure class="fig">
+<svg viewBox="0 0 760 260" role="img" aria-label="Four pictures of a walk are shown one after the other. An animation player changes any value over time">
+<defs></defs>
+<rect class="bx" x="15" y="15" width="350" height="225" rx="8"/><text class="tx" x="190" y="37" text-anchor="middle">Picture by picture</text>
+<rect class="bx-green" x="35" y="65" width="68" height="68" rx="8"/><text class="tx" x="69" y="103.5" text-anchor="middle">1</text>
+<rect class="bx-green" x="115" y="65" width="68" height="68" rx="8"/><text class="tx" x="149" y="103.5" text-anchor="middle">2</text>
+<rect class="bx-green" x="195" y="65" width="68" height="68" rx="8"/><text class="tx" x="229" y="103.5" text-anchor="middle">3</text>
+<rect class="bx-green" x="275" y="65" width="68" height="68" rx="8"/><text class="tx" x="309" y="103.5" text-anchor="middle">4</text>
+<text class="ts" x="190" y="165" text-anchor="middle">1 → 2 → 3 → 4 → 1 → …</text>
+<text class="ts" x="190" y="195" text-anchor="middle">for a character that walks</text>
+<text class="ts" x="190" y="215" text-anchor="middle">“animated sprite”</text>
+<rect class="bx" x="395" y="15" width="350" height="225" rx="8"/><text class="tx" x="570" y="37" text-anchor="middle">Value over time</text>
+<path class="ln" d="M420 130H725"/>
+<circle class="dot" cx="430" cy="115" r="7"/><circle class="dot" cx="570" cy="65" r="7"/><circle class="dot" cx="710" cy="115" r="7"/><path class="ln ln-blue dash" d="M437 111Q500 70 562 66"/>
+<path class="ln ln-blue dash" d="M578 66Q640 70 703 111"/>
+<text class="ts" x="430" y="150" text-anchor="middle">0 s</text>
+<text class="ts" x="570" y="150" text-anchor="middle">0.5 s</text>
+<text class="ts" x="710" y="150" text-anchor="middle">1 s</text>
+<text class="ts" x="570" y="195" text-anchor="middle">for a coin that goes up and down</text>
+<text class="ts" x="570" y="215" text-anchor="middle">“animation player” or “tween”</text>
+</svg>
+<figcaption>Two ways to make things feel alive.</figcaption>
+</figure>
+<div class="tablewrap"><table>
+<thead><tr><th>Way</th><th>Use it for</th></tr></thead>
+<tbody>
+<tr><td class="k"><b>Animated sprite</b>: picture after picture</td><td>Walk, run, attack</td></tr>
+<tr><td class="k"><b>Animation player</b>: a plan of values on a time line</td><td>A door that opens with a sound, a scene of a story</td></tr>
+<tr><td class="k"><b>Tween</b>: a small move from A to B, started by code</td><td>A button that grows, a coin that flies to the score</td></tr>
+</tbody>
+</table></div>
+<div class="analogy"><span class="box-t">Analogy</span>
+A flip book (picture by picture), and a dance plan: “at second 1 the hand is up, at second 2 it is down”. The dancer fills the time between.</div>
+<span class="step">Two layers</span>
+<p>The movement (lesson 4) decides where the body is. The animation only <b>shows</b> it. So the script says: “I walk to the left”, and the picture follows.</p>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>The animation decides the game.</b> Symptom: you replace the attack animation with a longer one, and suddenly the hero is weaker.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Say: <i>“The state of the player (stand, walk, hurt) decides the animation. The animation must not decide the rules.”</i></div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">The rules move the body. The animation follows.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. A treasure box opens: the top moves, a light appears, a sound plays. Which way?</summary><p class="a">The animation player. Many values on one time line.</p></details>
+<details class="q"><summary>Q2. A menu button becomes a little bigger under the mouse. Which way?</summary><p class="a">A tween. Small, and started by code.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p05-t2"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t3">
+<h2><span class="num">5.3</span>The camera and the glass in front</h2>
+<span class="step">What it is</span>
+<p>The level can be much bigger than the screen. A <b>camera</b> chooses the part you see, and usually it follows the player. But the score must stay in its corner. So it lives on a separate layer, a <b>canvas layer</b>, like a glass in front of the world.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 300" role="img" aria-label="The level is large. The camera shows a small window of it that follows the player. The score is on a glass in front and does not move">
+<defs><marker id="g3green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker><marker id="g3blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-blue" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx" x="15" y="20" width="470" height="250" rx="8"/>
+<text class="tx" x="30" y="42" text-anchor="start">The level (big)</text>
+<rect class="bx-blue" x="170" y="75" width="210" height="140" rx="8"/>
+<text class="ts" x="275" y="95" text-anchor="middle">What the camera sees</text>
+<rect class="bx-green" x="255" y="125" width="40" height="46" rx="8"/><text class="tx" x="275" y="152.5" text-anchor="middle">P</text>
+<rect class="bx-amber" x="55" y="190" width="36" height="30" rx="8"/><text class="tx" x="73" y="209.5" text-anchor="middle">c</text>
+<rect class="bx-amber" x="330" y="170" width="36" height="30" rx="8"/><text class="tx" x="348" y="189.5" text-anchor="middle">c</text>
+<rect class="bx-amber" x="420" y="60" width="36" height="30" rx="8"/><text class="tx" x="438" y="79.5" text-anchor="middle">c</text>
+<path class="ln ln-green" d="M300 148H345" marker-end="url(#g3green)"/>
+<rect class="bx-blue" x="545" y="75" width="200" height="140" rx="8"/>
+<text class="tx" x="560" y="97" text-anchor="start">Score: 3</text>
+<text class="tx" x="735" y="97" text-anchor="end">♥♥♥</text>
+<rect class="bx-green" x="625" y="125" width="40" height="46" rx="8"/><text class="tx" x="645" y="152.5" text-anchor="middle">P</text>
+<rect class="bx-amber" x="700" y="170" width="36" height="30" rx="8"/><text class="tx" x="718" y="189.5" text-anchor="middle">c</text>
+<path class="ln ln-blue" d="M382 145H543" marker-end="url(#g3blue)"/>
+<text class="ts" x="645" y="240" text-anchor="middle">The screen of the player</text>
+<text class="ts" x="645" y="258" text-anchor="middle">score and hearts never move</text>
+</svg>
+<figcaption>P = player, c = coin. The world moves under the camera. The glass in front stays.</figcaption>
+</figure>
+<div class="analogy"><span class="box-t">Analogy</span>
+You drive a car. The street moves, but the <b>stickers on the window</b> stay in their place.</div>
+<span class="step">The UI has its own nodes</span>
+<p>Buttons, texts and menus are <b>Control</b> nodes. They know about <b>anchors</b> (“stay at the top right”) and <b>containers</b> (“put these buttons under each other”). So the menu is right on a phone and on a big screen.</p>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<ul>
+  <li><b>The score is in the level.</b> Symptom: you walk to the right, and the score stays behind.</li>
+  <li><b>Fixed positions for the UI.</b> Symptom: it is nice on your screen, and on a phone the button is outside.</li>
+</ul></div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Say: <i>“The UI is on its own layer, with containers and anchors.”</i> Ask for <b>three screenshots</b>: a phone, a normal screen, and a very wide window.</div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">The world is under the camera. The UI is on the glass.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. Hearts at the top right: in the level or on the canvas layer?</summary><p class="a">On the canvas layer.</p></details>
+<details class="q"><summary>Q2. A health bar over the head of an enemy: where?</summary><p class="a">In the level, inside the enemy. It must move with it.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p05-t3"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t4">
+<h2><span class="num">5.4</span>Who is in front of whom?</h2>
+<span class="step">What happens</span>
+<p>In 2D, Godot draws in the order of the tree: from top to bottom. What is drawn <b>last</b> is in front.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 250" role="img" aria-label="Draw order: background first, then walls, coins and the player, then the UI layer on top">
+<defs></defs>
+<rect class="bx" x="60" y="164" width="260" height="60" rx="8"/><text class="tx" x="190" y="191" text-anchor="middle">Background</text><text class="ts" x="190" y="208" text-anchor="middle">top of the tree</text>
+<circle class="dot" cx="60" cy="194" r="11"/><text class="dn" x="60" y="198.5" text-anchor="middle">1</text>
+<rect class="bx-amber" x="155" y="118" width="260" height="60" rx="8"/><text class="tx" x="285" y="152.5" text-anchor="middle">Coins</text>
+<circle class="dot" cx="155" cy="148" r="11"/><text class="dn" x="155" y="152.5" text-anchor="middle">2</text>
+<rect class="bx-green" x="250" y="72" width="260" height="60" rx="8"/><text class="tx" x="380" y="99" text-anchor="middle">Player</text><text class="ts" x="380" y="116" text-anchor="middle">lower in the tree</text>
+<circle class="dot" cx="250" cy="102" r="11"/><text class="dn" x="250" y="106.5" text-anchor="middle">3</text>
+<rect class="bx-blue" x="345" y="26" width="260" height="60" rx="8"/><text class="tx" x="475" y="53" text-anchor="middle">Score, menu</text><text class="ts" x="475" y="70" text-anchor="middle">its own layer</text>
+<circle class="dot" cx="345" cy="56" r="11"/><text class="dn" x="345" y="60.5" text-anchor="middle">4</text>
+<text class="ts" x="720" y="200" text-anchor="end">drawn first = behind</text>
+<text class="ts" x="720" y="222" text-anchor="end">drawn last = in front</text>
+</svg>
+<figcaption>Like stickers: the last one is on top.</figcaption>
+</figure>
+<div class="analogy"><span class="box-t">Analogy</span>
+You put stickers on a paper. The newest sticker covers the old ones.</div>
+<span class="step">Three ways to change it</span>
+<ul>
+  <li>Move the node to another place in the tree. This is the simplest way.</li>
+  <li>Give it a height number (<b>z index</b>).</li>
+  <li>Put it on another canvas layer (for UI).</li>
+</ul><p class="note">One surprise in 2D: the Y number grows <b>down</b>. So “up” means a smaller Y. This is why a jump has a negative speed.</p>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>The background is the last node in the tree.</b> Symptom: the game runs, you hear the sounds, but you see only the background.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+If something is invisible, ask in this order: <i>“Is it in the tree? Is it visible? Is something in front of it? Is it inside the view of the camera?”</i></div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">Lower in the tree = drawn later = in front.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. The player walks behind the coins, and you want him in front. The simplest way?</summary><p class="a">Put the player lower in the tree than the coins.</p></details>
+<details class="q"><summary>Q2. In a 2D level, the hero jumps. Does the Y number grow or shrink?</summary><p class="a">It shrinks. In 2D, Y grows down.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p05-t4"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t5">
+<h2><span class="num">5.5</span>Sound, and the small things that feel good</h2>
+<span class="step">What it is</span>
+<p>A sound is a resource too, and an <b>audio player</b> node plays it. The best place to start a sound is a <b>signal</b>: “collected” → “ding”.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 235" role="img" aria-label="The coin signal starts a sound player and an effect. The coin is deleted but the sound player is not inside the coin so the sound finishes">
+<defs><marker id="g5green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker><marker id="g5rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx" x="20" y="20" width="335" height="195" rx="8"/><text class="tx" x="187.5" y="42" text-anchor="middle">Sound inside the coin</text>
+<rect class="bx-rose" x="45" y="60" width="130" height="48" rx="8"/><text class="tx" x="110" y="81" text-anchor="middle">Coin</text><text class="ts" x="110" y="98" text-anchor="middle">deleted</text>
+<rect class="bx-rose" x="200" y="60" width="130" height="48" rx="8"/><text class="tx" x="265" y="81" text-anchor="middle">“ding”</text><text class="ts" x="265" y="98" text-anchor="middle">cut!</text>
+<path class="ln ln-rose" d="M175 84H198" marker-end="url(#g5rose)"/>
+<text class="ts" x="187" y="150" text-anchor="middle">The parent dies,</text>
+<text class="ts" x="187" y="170" text-anchor="middle">the sound dies too.</text>
+<rect class="bx" x="405" y="20" width="335" height="195" rx="8"/><text class="tx" x="572.5" y="42" text-anchor="middle">Sound outside the coin</text>
+<rect class="bx-amber" x="430" y="60" width="130" height="48" rx="8"/><text class="tx" x="495" y="81" text-anchor="middle">Coin</text><text class="ts" x="495" y="98" text-anchor="middle">deleted</text>
+<rect class="bx-green" x="585" y="60" width="130" height="48" rx="8"/><text class="tx" x="650" y="81" text-anchor="middle">“ding”</text><text class="ts" x="650" y="98" text-anchor="middle">plays to the end</text>
+<path class="ln ln-green" d="M560 84H583" marker-end="url(#g5green)"/>
+<text class="ts" x="572" y="150" text-anchor="middle">The coin only sends the signal.</text>
+<text class="ts" x="572" y="170" text-anchor="middle">The sound lives in the level.</text>
+</svg>
+<figcaption>You know the rule from lesson 2: delete the parent, and the children are deleted.</figcaption>
+</figure>
+<div class="analogy"><span class="box-t">Analogy</span>
+You close a shop, and the music in the shop stops too. If you want the music to continue, the speaker must be in the street.</div>
+<span class="step">“Juice”</span>
+<p>Small reactions make a simple game feel good: a sound, a small screen shake, a coin that jumps before it goes away. Players call this <b>juice</b>. Add it at the end, and only a little.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Know this</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td class="k">Sound <b>buses</b>: music, effects</td><td>The player wants to turn off only the music</td></tr>
+<tr><td class="k">On the web, sound starts after the first click</td><td>Browsers do not allow it before. So add a “Start” button</td></tr>
+</tbody>
+</table></div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>The sound is inside the thing that is deleted.</b> Symptom: you hear nothing, or only a very short “d…”.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Say: <i>“Add juice, but the rules must not change. If I remove all sounds and effects, the game must still work.”</i></div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">A signal starts the sound, and the sound does not live inside the thing that dies.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. The explosion sound is cut. Why?</summary><p class="a">The audio player is a child of the enemy, and the enemy was deleted.</p></details>
+<details class="q"><summary>Q2. Does the coin need to know about the sound?</summary><p class="a">No. It sends “collected”, and the sound listens.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p05-t5"> I understood this topic</label>
+</section>
+
+<section class="topic" id="know">
+<h2><span class="num">🧰</span>Know it exists</h2>
+<p>Do not memorise. Remember only that Godot <b>can</b> do this, so you can ask for it.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Godot can…</th><th>Ask the AI for it when…</th></tr></thead>
+<tbody>
+<tr><td class="k">Make many small moving points: fire, dust, stars (<b>particles</b>)</td><td>An explosion, rain, a coin effect</td></tr>
+<tr><td class="k">Give all buttons the same look (<b>theme</b>)</td><td>More than two menus</td></tr>
+<tr><td class="k">A small program for the look of one thing (<b>shader</b>)</td><td>Water, a white flash after a hit</td></tr>
+<tr><td class="k">Text in many languages (<b>translation</b>)</td><td>English and Arabic. Ask also for right-to-left text</td></tr>
+<tr><td class="k">Background that moves slower (<b>parallax</b>)</td><td>You want a feeling of depth</td></tr>
+<tr><td class="k">Add <b>light and shadow</b> in 2D</td><td>A dark cave level</td></tr>
+</tbody>
+</table></div>
+</section>
+
+<section class="topic" id="lab">
+<h2><span class="num">🧪</span>Lab 5: dress the game</h2>
+<div class="lab"><span class="box-t">Goal</span>
+The rules stay the same. Only the look, the UI and the sound change.</div>
+<h3>Step 1: write down your predictions</h3>
+<ol>
+  <li>The score text is a child of the level, not on a canvas layer. What happens when the camera moves?</li>
+  <li>The “ding” sound is inside the coin. What do you hear?</li>
+  <li>You remove all the pictures and sounds. Does the game still work?</li>
+</ol>
+<h3>Step 2: give this prompt to your agent</h3>
+<pre class="prompt">Read LearnGodot/AGENTS.md. Continue LearnGodot/game/. Do NOT change any game rule.
+
+1. Make the level bigger than the screen. A camera follows the player.
+2. UI on its own canvas layer: score at the top left, hearts at the top right. Use
+   containers and anchors. Send me 3 screenshots: phone, normal, very wide.
+3. Put the score in the level for a moment and send me a screenshot after walking to
+   the right. Then put it back.
+4. The coin moves softly up and down. When it is collected, it plays a short sound and
+   a small effect. The coin script still only sends its signal.
+5. Use only simple shapes and sounds that you create yourself, or files with a free
+   license. Write the license in LearnGodot/game/CREDITS.md.
+
+At the end run all the tests of lesson 4 again and show me that nothing broke.</pre>
+<h3>Step 3: compare</h3>
+<details class="q"><summary>Open after you have the agent's result</summary><div class="a">
+<p>This is what <b>should</b> happen, from the Godot documentation. This lab was not run while writing the page, so if your result is different, ask the agent <b>why</b>.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Question</th><th>Expected</th><th>What it proves</th></tr></thead>
+<tbody>
+<tr><td class="k">Score in the level</td><td>It leaves the screen when you walk</td><td>The UI needs its own layer</td></tr>
+<tr><td class="k">Sound inside the coin</td><td>Nothing, or cut</td><td>Children die with the parent</td></tr>
+<tr><td class="k">Without pictures and sounds</td><td>The game still works</td><td>Rules and look are separate</td></tr>
+</tbody>
+</table></div>
+</div></details>
+<label class="got"><input type="checkbox" data-key="p05-lab"> I predicted, ran it and compared</label>
+</section>
+
+<section class="topic" id="agent">
+<h2><span class="num">🤖</span>Practice: write the prompt yourself</h2>
+<p>Read the case, then write your own prompt <b>before</b> you open the example.</p>
+<div class="design"><span class="box-t">The case</span>
+You want a main menu with: Start, Settings (music volume, effects volume), and Quit. It must work with the mouse, the keyboard and a gamepad, on a phone and on a big screen.</div>
+<p>Your prompt should answer: <b>which screens? Which devices? What must be saved? What proof do you want?</b></p>
+<details class="q"><summary>See an example prompt</summary>
+<pre class="prompt">Godot 4.8, LearnGodot/game/. Make a main menu scene and make it the first scene.
+
+- Buttons: Start, Settings, Quit. Settings has two sliders: music and effects.
+- It must work with the mouse, with only the keyboard, and with only a gamepad.
+  I must always see which button is selected.
+- One theme for all the buttons, so I can change the look in one place.
+- It must look right in 3 sizes: phone (tall), 1920x1080, and very wide.
+
+First show me a simple text drawing of the menu. After my OK, build it.
+Then send me screenshots in the 3 sizes, and tell me how you tested it without a mouse.</pre>
+<p>Notice: “work without a mouse” is something you must <b>say</b>. Nobody does it for you.</p>
+</details>
+<div class="agent"><span class="box-t">Check the agent's answer</span>
+<ul>
+  <li>☐ Containers and anchors, not fixed positions.</li>
+  <li>☐ The first button is selected when the menu opens.</li>
+  <li>☐ One theme file.</li>
+  <li>☐ Two sound buses, one for each slider.</li>
+  <li>☐ You saw 3 screenshots.</li>
+</ul></div>
+<label class="got"><input type="checkbox" data-key="p05-agent"> I wrote my own prompt</label>
+</section>
+
+<section class="topic" id="recap">
+<h2><span class="num">✔</span>Lesson 5 recap</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Term</th><th>Its role</th><th>When you think about it</th></tr></thead>
+<tbody>
+<tr><td class="k">Resource</td><td>Shared data: picture, sound, theme</td><td>“Why did all of them change?”</td></tr>
+<tr><td class="k">Import</td><td>Prepares a file for the game</td><td>You add a picture. Keep .import in Git</td></tr>
+<tr><td class="k">Sprite</td><td>A node that shows a picture</td><td>Everything you see in 2D</td></tr>
+<tr><td class="k">Animation player / tween</td><td>Values over time</td><td>Doors, buttons, effects</td></tr>
+<tr><td class="k">Camera</td><td>Which part of the level you see</td><td>Levels bigger than the screen</td></tr>
+<tr><td class="k">Canvas layer</td><td>The glass in front</td><td>Score, hearts, menus</td></tr>
+<tr><td class="k">Control</td><td>Nodes for the UI</td><td>Buttons and texts</td></tr>
+<tr><td class="k">Audio player</td><td>Plays a sound</td><td>Not inside something that dies</td></tr>
+</tbody>
+</table></div>
+<div class="remember"><span class="box-t">The whole lesson in one sentence</span><p class="mem">First the rules, then the look: pictures are shared, the UI is on the glass, and signals start the sounds.</p></div>
+<p style="margin-top:14px"><b>Next lesson:</b> until now the agent did the work, and you checked. Now we look at the agent itself: what can it see, what can it not see, and how do you lead it?</p>
+</section>
+
+<section class="topic" id="sources">
+<h2><span class="num">📚</span>Sources</h2>
+<p class="note">Only if you want to check a fact. You do not need to read them.</p>
+<ul>
+  <li>Import, .import files, .godot folder: <a href="https://docs.godotengine.org/en/stable/tutorials/assets_pipeline/import_process.html">Import process</a></li>
+  <li>Resources are shared: <a href="https://docs.godotengine.org/en/stable/tutorials/scripting/resources.html">Resources</a></li>
+  <li>Canvas layer and draw order: <a href="https://docs.godotengine.org/en/stable/tutorials/2d/canvas_layers.html">Canvas layers</a></li>
+  <li>Sound on the web: <a href="https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html">Exporting for the web</a></li>
+</ul>
+</section>
+
+</main>
+</body>
+</html>

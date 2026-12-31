@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7 · Finish the game</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js"></script>
+</head>
+<body>
+<main>
+
+<p class="eyebrow">Lesson 7 of 7 · Agents & finish</p>
+<h1>From a toy to a game: finish, save, share</h1>
+<p class="lede">This lesson has <b>one main idea</b>: a small <b>finished</b> game teaches you more than a big one that never ends. We add a start, an end, a save, and we give it to a friend.</p>
+
+<div class="goals">
+  <span class="box-t" style="color:var(--blue)">By the end of this lesson you can</span>
+<ul>
+  <li>Describe a game as a few states.</li>
+  <li>Say where a save file must go.</li>
+  <li>Explain what “export” needs.</li>
+  <li>Tell the whole story of Godot from the key to the picture, without notes.</li>
+</ul>
+  <div class="meta"><span>⏱ about 45 minutes</span><span>🧩 4 topics + 1 lab the agent runs</span><span>🧠 nothing to memorise: no commands, no code</span></div>
+</div>
+
+<section class="topic" id="t1">
+<h2><span class="num">7.1</span>The states of a game</h2>
+<span class="step">What it is</span>
+<p>A game is always in <b>one state</b>: menu, playing, paused, won, game over. If you draw the states first, most of the code is already clear.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 260" role="img" aria-label="States: menu, playing, paused, won, game over, with the arrows between them">
+<defs><marker id="g1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="g1green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker><marker id="g1blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-blue" d="M0 0L10 5L0 10z"/></marker><marker id="g1amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-amber" d="M0 0L10 5L0 10z"/></marker><marker id="g1rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx" x="15" y="95" width="130" height="60" rx="8"/><text class="tx" x="80" y="129.5" text-anchor="middle">Menu</text>
+<rect class="bx-green" x="250" y="95" width="150" height="60" rx="8"/><text class="tx" x="325" y="129.5" text-anchor="middle">Playing</text>
+<rect class="bx-blue" x="250" y="10" width="150" height="50" rx="8"/><text class="tx" x="325" y="39.5" text-anchor="middle">Paused</text>
+<rect class="bx-amber" x="560" y="40" width="170" height="56" rx="8"/><text class="tx" x="645" y="72.5" text-anchor="middle">You won</text>
+<rect class="bx-rose" x="560" y="155" width="170" height="56" rx="8"/><text class="tx" x="645" y="187.5" text-anchor="middle">Game over</text>
+<path class="ln ln-green" d="M145 125H248" marker-end="url(#g1green)"/>
+<text class="ts" x="196" y="115" text-anchor="middle">start</text>
+<path class="ln ln-blue" d="M300 95V62" marker-end="url(#g1blue)"/>
+<path class="ln ln-blue" d="M350 62V93" marker-end="url(#g1blue)"/>
+<text class="ts" x="290" y="82" text-anchor="end">pause</text>
+<text class="ts" x="360" y="82" text-anchor="start">continue</text>
+<path class="ln ln-amber" d="M400 115L558 72" marker-end="url(#g1amber)"/>
+<text class="ts" x="480" y="72" text-anchor="middle">last coin</text>
+<path class="ln ln-rose" d="M400 138L558 180" marker-end="url(#g1rose)"/>
+<text class="ts" x="485" y="190" text-anchor="middle">no lives</text>
+<path class="ln dash" d="M645 211V240H80V157" marker-end="url(#g1)"/>
+<text class="ts" x="360" y="232" text-anchor="middle">back to the menu, everything starts from zero</text>
+</svg>
+<figcaption>The game is always in exactly one box.</figcaption>
+</figure>
+<div class="analogy"><span class="box-t">Analogy</span>
+A traffic light. It is red, or yellow, or green. Never two at the same time, and there is a rule for each change.</div>
+<span class="step">Pause</span>
+<p>Godot can <b>pause the tree</b>: the physics and the scripts stop. But the pause menu must still work, so you mark it: “also works during a pause”.</p>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<ul>
+  <li><b>Two states at the same time.</b> Symptom: you win and die in the same second, and you see two screens.</li>
+  <li><b>The pause menu is paused too.</b> Symptom: the game stops, and no button works.</li>
+  <li><b>Old values stay.</b> Symptom: you start again, and the score begins with 7. Autoloads are not reset when the scene changes.</li>
+</ul></div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Say: <i>“Draw the states and the arrows as text first. What happens if I win and die in the same tick?”</i></div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">One state at a time, and each arrow has a reason.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. After “Play again” the score is still 7. Where is it stored?</summary><p class="a">In an autoload. It survives the change of the scene, so it must be reset at the start.</p></details>
+<details class="q"><summary>Q2. Why must the pause menu have a special mark?</summary><p class="a">Because a pause stops everything, also the menu.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p07-t1"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t2">
+<h2><span class="num">7.2</span>Save: where and what</h2>
+<span class="step">What it is</span>
+<figure class="fig">
+<svg viewBox="0 0 760 230" role="img" aria-label="The project folder is read only in the exported game. The user folder can be written and stays after closing">
+<defs></defs>
+<rect class="bx" x="20" y="30" width="335" height="175" rx="8"/><text class="tx" x="187.5" y="52" text-anchor="middle">res://</text><text class="ts" x="187.5" y="69" text-anchor="middle">the project</text>
+<text class="ts" x="187" y="95" text-anchor="middle">scenes, scripts, pictures</text>
+<text class="ts" x="187" y="120" text-anchor="middle">the same for all players</text>
+<text class="tx" x="187" y="160" text-anchor="middle">In the exported game: read only</text>
+<rect class="bx-green" x="405" y="30" width="335" height="175" rx="8"/><text class="tx" x="572.5" y="52" text-anchor="middle">user://</text><text class="ts" x="572.5" y="69" text-anchor="middle">a folder for this player</text>
+<text class="ts" x="572" y="95" text-anchor="middle">best score, settings, progress</text>
+<text class="ts" x="572" y="120" text-anchor="middle">different for each player</text>
+<text class="tx" x="572" y="160" text-anchor="middle">You can write here, always</text>
+</svg>
+<figcaption>Two addresses in Godot. Saves go to the right one.</figcaption>
+</figure>
+<div class="analogy"><span class="box-t">Analogy</span>
+A printed book and a notebook. The <b>book</b> is the same for everybody, and you do not write in it. The <b>notebook</b> belongs to the reader.</div>
+<span class="step">What to save</span>
+<p>Only what you cannot calculate again: best score, settings, open levels. Not the whole tree. Add a <b>version number</b> to the file, because your game will change.</p>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<ul>
+  <li><b>You save in the project folder.</b> Symptom: it works in the editor, and in the exported game nothing is saved.</li>
+  <li><b>The save file is broken or missing.</b> Symptom: the game does not start. It must start with normal values.</li>
+  <li><b>On the web, in a private window</b>: the save is gone after you close it.</li>
+</ul></div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Ask for three tests: <i>“No file, a broken file, and a file from an old version. The game must start each time.”</i></div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">Read from res, write to user.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. Saving works in the editor but not in the exported game. First idea?</summary><p class="a">It writes to the project folder instead of the user folder.</p></details>
+<details class="q"><summary>Q2. Is a save file safe from cheating?</summary><p class="a">No. A player can change it. For a game alone it does not matter. For an online ranking you need a server.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p07-t2"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t3">
+<h2><span class="num">7.3</span>Export: give it to a friend</h2>
+<span class="step">What it is</span>
+<figure class="fig">
+<svg viewBox="0 0 760 230" role="img" aria-label="Export: project plus preset plus template gives one game for each platform">
+<defs><marker id="g3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-green" x="15" y="20" width="170" height="48" rx="8"/><text class="tx" x="100" y="41" text-anchor="middle">Project</text><text class="ts" x="100" y="58" text-anchor="middle">your files</text>
+<rect class="bx-blue" x="15" y="88" width="170" height="48" rx="8"/><text class="tx" x="100" y="109" text-anchor="middle">Preset</text><text class="ts" x="100" y="126" text-anchor="middle">settings for a platform</text>
+<rect class="bx" x="15" y="156" width="170" height="48" rx="8"/><text class="tx" x="100" y="177" text-anchor="middle">Template</text><text class="ts" x="100" y="194" text-anchor="middle">the engine, ready</text>
+<rect class="bx-amber" x="290" y="80" width="150" height="64" rx="8"/><text class="tx" x="365" y="116.5" text-anchor="middle">Export</text>
+<rect class="bx-green" x="560" y="14" width="180" height="42" rx="8"/><text class="tx" x="650" y="39.5" text-anchor="middle">Windows</text>
+<path class="ln" d="M440 112L558 35" marker-end="url(#g3)"/>
+<rect class="bx-green" x="560" y="66" width="180" height="42" rx="8"/><text class="tx" x="650" y="91.5" text-anchor="middle">Linux / macOS</text>
+<path class="ln" d="M440 112L558 87" marker-end="url(#g3)"/>
+<rect class="bx-green" x="560" y="118" width="180" height="42" rx="8"/><text class="tx" x="650" y="143.5" text-anchor="middle">Android</text>
+<path class="ln" d="M440 112L558 139" marker-end="url(#g3)"/>
+<rect class="bx-green" x="560" y="170" width="180" height="42" rx="8"/><text class="tx" x="650" y="195.5" text-anchor="middle">Web page</text>
+<path class="ln" d="M440 112L558 191" marker-end="url(#g3)"/>
+<path class="ln" d="M185 44L288 98" marker-end="url(#g3)"/>
+<path class="ln" d="M185 112H288" marker-end="url(#g3)"/>
+<path class="ln" d="M185 180L288 126" marker-end="url(#g3)"/>
+</svg>
+<figcaption>You need the template and the preset one time for each platform.</figcaption>
+</figure>
+<ul>
+  <li>The <b>template</b> is the Godot engine without the editor. You download it one time for each Godot version.</li>
+  <li>The <b>preset</b> is the list of settings for one platform.</li>
+  <li><b>Debug</b> export: with help for finding errors. <b>Release</b> export: for players.</li>
+</ul><div class="tablewrap"><table>
+<thead><tr><th>Platform</th><th>Know this before</th></tr></thead>
+<tbody>
+<tr><td class="k">Windows / Linux</td><td>The easiest. Start here</td></tr>
+<tr><td class="k">Web</td><td>Only GDScript, not C#. It needs a web server: a double click on the file is usually not enough</td></tr>
+<tr><td class="k">Android</td><td>Needs the Android tools. Godot 4.8 can download them for you</td></tr>
+<tr><td class="k">iPhone / macOS</td><td>Needs an Apple computer or account for the normal way</td></tr>
+</tbody>
+</table></div>
+<div class="analogy"><span class="box-t">Analogy</span>
+In Spring: your code + a build = a <b>jar</b> that runs without IntelliJ. Here: project + template = a game that runs without the Godot editor.</div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<ul>
+  <li><b>It works only on your computer.</b> Symptom: a picture is missing in the exported game. Often it is upper and lower case: <code>Coin.png</code> and <code>coin.png</code> are different on some systems.</li>
+  <li><b>You test only in the editor.</b> Test the <b>exported</b> game too.</li>
+</ul></div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Say: <i>“Export it, start the exported game, not the editor, and show me the output.”</i> And never put a password or a signing key in Git.</div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">Project + preset + template = game. Test the export, not only the editor.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. Your friend has no Godot. Can he play?</summary><p class="a">Yes. The engine is inside the exported game.</p></details>
+<details class="q"><summary>Q2. You want to put the game on a web page. Which language should you have?</summary><p class="a">GDScript. C# has no web export in Godot 4 today.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p07-t3"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t4">
+<h2><span class="num">7.4</span>The whole story in order</h2>
+<span class="step">Everything together</span>
+<p>Try to tell the story yourself <b>before</b> you look at the picture. Start with: “I press Play…” and finish with: “…and I see score 1”.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 330" role="img" aria-label="Eight steps from Play to the new score on the screen, with the lesson numbers">
+<defs><marker id="g4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-blue" x="50" y="15" width="335" height="58" rx="8"/><text class="tx" x="217.5" y="41" text-anchor="middle">Play</text><text class="ts" x="217.5" y="58" text-anchor="middle">Settings, helpers, scene, ready (1, 2)</text>
+<circle class="dot" cx="50" cy="44" r="11"/><text class="dn" x="50" y="48.5" text-anchor="middle">1</text>
+<rect class="bx" x="415" y="15" width="335" height="58" rx="8"/><text class="tx" x="582.5" y="41" text-anchor="middle">Key</text><text class="ts" x="582.5" y="58" text-anchor="middle">The action “move right” is active (4)</text>
+<circle class="dot" cx="415" cy="44" r="11"/><text class="dn" x="415" y="48.5" text-anchor="middle">2</text>
+<rect class="bx-blue" x="50" y="93" width="335" height="58" rx="8"/><text class="tx" x="217.5" y="119" text-anchor="middle">Physics tick</text><text class="ts" x="217.5" y="136" text-anchor="middle">Godot calls the script of the player (1, 3)</text>
+<circle class="dot" cx="50" cy="122" r="11"/><text class="dn" x="50" y="126.5" text-anchor="middle">3</text>
+<rect class="bx-green" x="415" y="93" width="335" height="58" rx="8"/><text class="tx" x="582.5" y="119" text-anchor="middle">Body moves</text><text class="ts" x="582.5" y="136" text-anchor="middle">It slides along the walls (4)</text>
+<circle class="dot" cx="415" cy="122" r="11"/><text class="dn" x="415" y="126.5" text-anchor="middle">4</text>
+<rect class="bx-amber" x="50" y="171" width="335" height="58" rx="8"/><text class="tx" x="217.5" y="197" text-anchor="middle">Touch</text><text class="ts" x="217.5" y="214" text-anchor="middle">The coin looks for the player: yes! (4)</text>
+<circle class="dot" cx="50" cy="200" r="11"/><text class="dn" x="50" y="204.5" text-anchor="middle">5</text>
+<rect class="bx-amber" x="415" y="171" width="335" height="58" rx="8"/><text class="tx" x="582.5" y="197" text-anchor="middle">Signal</text><text class="ts" x="582.5" y="214" text-anchor="middle">“collected”: score, sound (3, 5)</text>
+<circle class="dot" cx="415" cy="200" r="11"/><text class="dn" x="415" y="204.5" text-anchor="middle">6</text>
+<rect class="bx-rose" x="50" y="249" width="335" height="58" rx="8"/><text class="tx" x="217.5" y="275" text-anchor="middle">Delete</text><text class="ts" x="217.5" y="292" text-anchor="middle">The coin leaves the tree (2)</text>
+<circle class="dot" cx="50" cy="278" r="11"/><text class="dn" x="50" y="282.5" text-anchor="middle">7</text>
+<rect class="bx-green" x="415" y="249" width="335" height="58" rx="8"/><text class="tx" x="582.5" y="275" text-anchor="middle">Draw</text><text class="ts" x="582.5" y="292" text-anchor="middle">New picture, new score on the glass (5)</text>
+<circle class="dot" cx="415" cy="278" r="11"/><text class="dn" x="415" y="282.5" text-anchor="middle">8</text>
+<path class="ln" d="M385 44H402" marker-end="url(#g4)"/>
+<path class="ln" d="M385 122H402" marker-end="url(#g4)"/>
+<path class="ln" d="M385 200H402" marker-end="url(#g4)"/>
+<path class="ln" d="M385 278H402" marker-end="url(#g4)"/>
+<path class="ln" d="M582 73V82H217V91" marker-end="url(#g4)"/>
+<path class="ln" d="M582 151V160H217V169" marker-end="url(#g4)"/>
+<path class="ln" d="M582 229V238H217V247" marker-end="url(#g4)"/>
+</svg>
+<figcaption>The whole course in one picture. The numbers are the lessons.</figcaption>
+</figure>
+<div class="analogy"><span class="box-t">Analogy</span>
+You know now the <b>map of the city</b>. You do not know each street, and you do not need it. With the map, you can always ask for the way.</div>
+<span class="step">What next?</span>
+<div class="tablewrap"><table>
+<thead><tr><th>You want</th><th>Ask for</th></tr></thead>
+<tbody>
+<tr><td class="k">More levels</td><td>Tile maps and a level list</td></tr>
+<tr><td class="k">An intelligent enemy</td><td>A small state machine, then navigation</td></tr>
+<tr><td class="k">3D</td><td>The same ideas: tree, signals, two clocks. New: light, materials, 3D camera</td></tr>
+<tr><td class="k">Play with friends</td><td>Multiplayer. Do it last: it is a big step</td></tr>
+</tbody>
+</table></div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>The dream project.</b> Symptom: “an online open world” as the first game, and nothing is finished after a year.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Ask before each new idea: <i>“What is the smallest version that I can play today?”</i></div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">Small and finished wins against big and never.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. The score does not change. Tell the stations in order.</summary><p class="a">Action → tick → body → touch → signal → score → draw. Then ask: where did it stop?</p></details>
+<details class="q"><summary>Q2. What is the same in 2D and in 3D?</summary><p class="a">Nodes, scenes, scripts, signals, the loop, the two clocks, layers and masks.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p07-t4"> I understood this topic</label>
+</section>
+
+<section class="topic" id="know">
+<h2><span class="num">🧰</span>Know it exists</h2>
+<p>Do not memorise. Remember only that Godot <b>can</b> do this, so you can ask for it.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Godot can…</th><th>Ask the AI for it when…</th></tr></thead>
+<tbody>
+<tr><td class="k">Hide the messages and tools of the debug version (<b>release export</b>)</td><td>You give the game to players</td></tr>
+<tr><td class="k">Send only new content (<b>pack files</b>)</td><td>An update without a new full download</td></tr>
+<tr><td class="k">Steam and phone shop functions (add-ons)</td><td>You want to sell the game</td></tr>
+<tr><td class="k">Build the export alone after each change (<b>CI</b>)</td><td>You make many versions</td></tr>
+<tr><td class="k">Show how much memory and time is used (<b>monitors</b>)</td><td>Before you test on a weak phone</td></tr>
+</tbody>
+</table></div>
+</section>
+
+<section class="topic" id="lab">
+<h2><span class="num">🧪</span>Lab 7: finish Coin Catcher</h2>
+<div class="lab"><span class="box-t">Goal</span>
+The last step: a complete small game, and a file for a friend.</div>
+<h3>Step 1: write down your predictions</h3>
+<ol>
+  <li>You start again after “Game over”. Which values can be wrong?</li>
+  <li>The save file contains only the word “hello”. What should the game do?</li>
+  <li>Will the exported game start on a computer without Godot?</li>
+</ol>
+<h3>Step 2: give this prompt to your agent</h3>
+<pre class="prompt">Read LearnGodot/AGENTS.md. Finish LearnGodot/game/ (Coin Catcher).
+
+1. Draw the states (menu, playing, paused, won, game over) as text and wait for my OK.
+2. Build them. Win = all coins collected. Lose = no lives. Pause with one action.
+   Tell me the rule when I win and lose in the same tick.
+3. Save the best score and the volume settings in the user folder, with a version number.
+4. TESTS: play twice, the second game starts from zero. No save file, a broken save
+   file, an old version: the game starts each time.
+5. Export a release for my computer into LearnGodot/game/build/ (not in Git). If the
+   export templates are missing, tell me what to download. Start the EXPORTED game and
+   show me that it runs and that the best score is still there after a restart.
+
+Show real output. At the end, list what is still not good in this game.</pre>
+<h3>Step 3: compare</h3>
+<details class="q"><summary>Open after you have the agent's result</summary><div class="a">
+<p>This is what <b>should</b> happen, from the Godot documentation. This lab was not run while writing the page, so if your result is different, ask the agent <b>why</b>.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Question</th><th>Expected</th><th>What it proves</th></tr></thead>
+<tbody>
+<tr><td class="k">Start again</td><td>Score and lives, if nobody resets them</td><td>Autoloads survive a scene change</td></tr>
+<tr><td class="k">Broken save file</td><td>The game starts with normal values</td><td>A save must never stop the game</td></tr>
+<tr><td class="k">Without Godot</td><td>It starts</td><td>The engine is inside</td></tr>
+</tbody>
+</table></div>
+</div></details>
+<label class="got"><input type="checkbox" data-key="p07-lab"> I predicted, ran it and compared</label>
+</section>
+
+<section class="topic" id="exam">
+<h2><span class="num">🎓</span>Final exam (without notes)</h2>
+<p>Say the answer aloud, and then open it.</p>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. What are the four steps of a frame?</summary><p class="a">Input, physics, process, draw.</p></details>
+<details class="q"><summary>Q2. Who is ready first: parent or child? And who enters first?</summary><p class="a">Ready: the child. Enter: the parent.</p></details>
+<details class="q"><summary>Q3. What is the difference between a scene and an instance?</summary><p class="a">The scene is the design. The instance is one copy of it.</p></details>
+<details class="q"><summary>Q4. When do you use a signal, and when a call?</summary><p class="a">Signal: a child tells news. Call: a parent wants something from its child.</p></details>
+<details class="q"><summary>Q5. Which body for: a wall, the hero, a barrel, a coin?</summary><p class="a">Static body, character body, rigid body, area.</p></details>
+<details class="q"><summary>Q6. Two things do not touch, and there is no error. What do you check?</summary><p class="a">Collision shape, layer, mask.</p></details>
+<details class="q"><summary>Q7. The game is faster on a new computer. Why?</summary><p class="a">A movement does not use delta.</p></details>
+<details class="q"><summary>Q8. Where does the save file go?</summary><p class="a">To the user folder (user://).</p></details>
+<details class="q"><summary>Q9. What are the five parts of a good prompt?</summary><p class="a">Context, goal, rules, plan first, proof.</p></details>
+<details class="q"><summary>Q10. The agent says “it should work now”. What do you answer?</summary><p class="a">“Run it, and show me the real output.”</p></details>
+</div>
+<p><b>8 or more:</b> you have the basics. <b>Less:</b> read again only the topics that you missed.</p>
+<label class="got"><input type="checkbox" data-key="p07-exam"> I passed the final exam</label>
+</section>
+
+<section class="topic" id="agent">
+<h2><span class="num">🤖</span>Practice: write the prompt yourself</h2>
+<p>Read the case, then write your own prompt <b>before</b> you open the example.</p>
+<div class="design"><span class="box-t">The case</span>
+Your own small game. You must be able to explain it in one sentence, for example: “You are a cat, and you catch falling fish for 60 seconds”.</div>
+<p>Your prompt should answer: <b>one sentence, one screen, one rule to win, one rule to lose. And what is NOT in the game?</b></p>
+<details class="q"><summary>See an example prompt</summary>
+<pre class="prompt">I want to make a very small 2D game with Godot 4.8 and GDScript:
+"You are a cat. Fish fall from the sky. Catch as many as you can in 60 seconds.
+If you catch a boot, you lose 5 seconds."
+
+One screen. Only left and right. Simple shapes instead of pictures.
+NOT in the game: levels, shop, story, online.
+
+Do not write code yet. Give me:
+1. the states and the arrows
+2. the scenes, and the node tree of each one
+3. a table of signals: who sends, who listens
+4. the work in 5 small steps. After each step I must be able to play something.
+5. the two biggest risks
+
+Create a short AGENTS.md with our rules. After my OK, do ONLY step 1.</pre>
+<p>Notice: “NOT in the game” is the most valuable line. And “after each step I can play” keeps the project alive.</p>
+</details>
+<div class="agent"><span class="box-t">Check the agent's answer</span>
+<ul>
+  <li>☐ Step 1 can really be played, also if it is ugly.</li>
+  <li>☐ Each scene has one job.</li>
+  <li>☐ The table of signals is short.</li>
+  <li>☐ Nothing from the “NOT” list came in.</li>
+</ul></div>
+<label class="got"><input type="checkbox" data-key="p07-agent"> I wrote my own prompt</label>
+</section>
+
+<section class="topic" id="recap">
+<h2><span class="num">✔</span>Lesson 7 recap</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Term</th><th>Its role</th><th>When you think about it</th></tr></thead>
+<tbody>
+<tr><td class="k">State</td><td>Where the game is now</td><td>Menu, pause, win, lose</td></tr>
+<tr><td class="k">Pause</td><td>Stops the tree</td><td>The menu needs a special mark</td></tr>
+<tr><td class="k">res:// and user://</td><td>Project (read) and player folder (write)</td><td>Each save</td></tr>
+<tr><td class="k">Preset and template</td><td>Settings and engine for a platform</td><td>Before the first export</td></tr>
+<tr><td class="k">Release</td><td>The version for players</td><td>You share it</td></tr>
+</tbody>
+</table></div>
+<div class="remember"><span class="box-t">The whole lesson in one sentence</span><p class="mem">Give the game a start and an end, save in the user folder, test the exported game, and finish something small.</p></div>
+<p style="margin-top:14px"><b>You finished the course.</b> Now make your own small game. Start with: <i>“Read LearnGodot/AGENTS.md. I finished the 7 lessons. Help me plan my first own game with the prompt of lesson 7.”</i></p>
+</section>
+
+<section class="topic" id="sources">
+<h2><span class="num">📚</span>Sources</h2>
+<p class="note">Only if you want to check a fact. You do not need to read them.</p>
+<ul>
+  <li>res:// and user://: <a href="https://docs.godotengine.org/en/stable/tutorials/io/data_paths.html">File paths</a></li>
+  <li>Presets, templates, debug and release: <a href="https://docs.godotengine.org/en/stable/tutorials/export/exporting_projects.html">Exporting projects</a></li>
+  <li>Limits on the web: <a href="https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html">Exporting for the web</a></li>
+  <li>Pause mode of nodes: <a href="https://docs.godotengine.org/en/stable/classes/class_node.html">Node</a></li>
+</ul>
+</section>
+
+</main>
+</body>
+</html>

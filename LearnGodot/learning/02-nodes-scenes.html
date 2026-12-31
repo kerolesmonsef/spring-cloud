@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2 · Nodes & scenes</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js"></script>
+</head>
+<body>
+<main>
+
+<p class="eyebrow">Lesson 2 of 7 · Basics</p>
+<h1>Everything is a node in a tree</h1>
+<p class="lede">This lesson has <b>one main idea</b>: a Godot game is a <b>tree</b> of small parts called <b>nodes</b>. A <b>scene</b> is a piece of this tree that you save and use many times.</p>
+
+<div class="goals">
+  <span class="box-t" style="color:var(--blue)">By the end of this lesson you can</span>
+<ul>
+  <li>Look at a tree and say what each node does.</li>
+  <li>Decide what deserves its own scene.</li>
+  <li>Say who is ready first: the parent or the child.</li>
+  <li>Follow the life of a node from birth to delete.</li>
+</ul>
+  <div class="meta"><span>⏱ about 35 minutes</span><span>🧩 4 topics + 1 lab the agent runs</span><span>🧠 nothing to memorise: no commands, no code</span></div>
+</div>
+
+<section class="topic" id="t1">
+<h2><span class="num">2.1</span>The node: one small part, one job</h2>
+<span class="step">What it is</span>
+<p>A <b>node</b> is one part with one job: show a picture, play a sound, count time, detect a touch. You put nodes <b>inside</b> other nodes, and you get a tree.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 270" role="img" aria-label="A tree of nodes: Main has Player, Coin and Score. Player has Picture and Shape">
+<defs><marker id="g1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-blue" x="300" y="15" width="160" height="48" rx="8"/><text class="tx" x="380" y="36" text-anchor="middle">Main</text><text class="ts" x="380" y="53" text-anchor="middle">the whole level</text>
+<rect class="bx-green" x="90" y="110" width="160" height="48" rx="8"/><text class="tx" x="170" y="131" text-anchor="middle">Player</text><text class="ts" x="170" y="148" text-anchor="middle">a body that moves</text>
+<rect class="bx-amber" x="300" y="110" width="160" height="48" rx="8"/><text class="tx" x="380" y="131" text-anchor="middle">Coin</text><text class="ts" x="380" y="148" text-anchor="middle">an area you touch</text>
+<rect class="bx" x="510" y="110" width="160" height="48" rx="8"/><text class="tx" x="590" y="131" text-anchor="middle">Score</text><text class="ts" x="590" y="148" text-anchor="middle">a text</text>
+<rect class="bx" x="15" y="205" width="145" height="48" rx="8"/><text class="tx" x="87.5" y="226" text-anchor="middle">Picture</text><text class="ts" x="87.5" y="243" text-anchor="middle">what you see</text>
+<rect class="bx" x="180" y="205" width="145" height="48" rx="8"/><text class="tx" x="252.5" y="226" text-anchor="middle">Shape</text><text class="ts" x="252.5" y="243" text-anchor="middle">what can be hit</text>
+<path class="ln" d="M340 63L185 108" marker-end="url(#g1)"/>
+<path class="ln" d="M380 63V108" marker-end="url(#g1)"/>
+<path class="ln" d="M420 63L575 108" marker-end="url(#g1)"/>
+<path class="ln" d="M150 158L95 203" marker-end="url(#g1)"/>
+<path class="ln" d="M190 158L245 203" marker-end="url(#g1)"/>
+</svg>
+<figcaption>Each box is a node. A node has one job. Together they make a game object.</figcaption>
+</figure>
+<div class="analogy"><span class="box-t">Analogy</span>
+LEGO. One piece is simple. You connect pieces and get a car. When you move the car, all its pieces move with it.</div>
+<span class="step">What “inside” gives you</span>
+<ul>
+  <li>Move the <b>parent</b>, and its children move too.</li>
+  <li>Hide the parent, and its children are hidden.</li>
+  <li>Delete the parent, and its children are deleted.</li>
+</ul><span class="step">The families you will meet</span>
+<div class="tablewrap"><table>
+<thead><tr><th>Family</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td class="k">Node2D</td><td>Things with a place in a 2D world</td></tr>
+<tr><td class="k">Node3D</td><td>Things with a place in a 3D world</td></tr>
+<tr><td class="k">Control</td><td>Buttons, texts, menus (lesson 5)</td></tr>
+<tr><td class="k">Node</td><td>No place on the screen. Logic only, for example a timer</td></tr>
+</tbody>
+</table></div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>The body moves, but its picture stays.</b> The picture is not inside the body: it is beside it. Symptom: you hit “nothing”, and the player on the screen does not move.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Ask first for the tree, not for code: <i>“Show me the node tree you plan, with one short reason for each node.”</i> A tree is easy to review, also for a beginner.</div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">One node, one job. The parent moves, the children follow.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. You want a health bar that follows the enemy. Where do you put it?</summary><p class="a">Inside the enemy, as its child. Then it moves with it.</p></details>
+<details class="q"><summary>Q2. You delete the player node. What happens to its picture and shape?</summary><p class="a">They are deleted too.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p02-t1"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t2">
+<h2><span class="num">2.2</span>The scene: design once, use many times</h2>
+<span class="step">What it is</span>
+<p>A <b>scene</b> is a tree of nodes that you save in one file. You can put this scene inside other scenes. Each copy is an <b>instance</b>.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 235" role="img" aria-label="One coin scene file makes three coins in the level. Changing the file changes all three">
+<defs><marker id="g2amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-amber" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-amber" x="20" y="70" width="200" height="90" rx="8"/><text class="tx" x="120" y="112" text-anchor="middle">Coin scene</text><text class="ts" x="120" y="129" text-anchor="middle">one file, one design</text>
+<rect class="bx" x="420" y="15" width="325" height="205" rx="8"/><text class="tx" x="582.5" y="37" text-anchor="middle">Level</text>
+<rect class="bx-amber" x="450" y="45" width="265" height="44" rx="8"/><text class="tx" x="582.5" y="64" text-anchor="middle">Coin 1</text><text class="ts" x="582.5" y="81" text-anchor="middle">left side</text>
+<rect class="bx-amber" x="450" y="101" width="265" height="44" rx="8"/><text class="tx" x="582.5" y="120" text-anchor="middle">Coin 2</text><text class="ts" x="582.5" y="137" text-anchor="middle">on the platform</text>
+<rect class="bx-amber" x="450" y="157" width="265" height="44" rx="8"/><text class="tx" x="582.5" y="176" text-anchor="middle">Coin 3</text><text class="ts" x="582.5" y="193" text-anchor="middle">near the enemy</text>
+<path class="ln ln-amber" d="M220 115L448 67" marker-end="url(#g2amber)"/>
+<path class="ln ln-amber" d="M220 115L448 123" marker-end="url(#g2amber)"/>
+<path class="ln ln-amber" d="M220 115L448 179" marker-end="url(#g2amber)"/>
+<text class="ts" x="300" y="60" text-anchor="middle">make an instance</text>
+<text class="ts" x="120" y="185" text-anchor="middle">change it here…</text>
+<text class="ts" x="120" y="203" text-anchor="middle">…and all the coins change</text>
+</svg>
+<figcaption>A scene is a design. An instance is one real copy of it.</figcaption>
+</figure>
+<div class="analogy"><span class="box-t">Analogy</span>
+For a Java developer: the scene is the <b>class</b>, and the instance is the <b>object</b>. The position of each coin is like a field: it is different for each object.</div>
+<span class="step">When to make a new scene</span>
+<div class="tablewrap"><table>
+<thead><tr><th>Situation</th><th>New scene?</th></tr></thead>
+<tbody>
+<tr><td class="k">You need many copies: coin, enemy, bullet</td><td>Yes</td></tr>
+<tr><td class="k">One thing with a clear job: player, main menu</td><td>Yes. It is easy to test alone</td></tr>
+<tr><td class="k">One small text used in one place</td><td>No. Keep it simple</td></tr>
+</tbody>
+</table></div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>Copy and paste instead of instances.</b> Symptom: you change the coin picture, and only one coin changes. You must fix the other 29 by hand.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Say: <i>“The coin is its own scene. The level only contains instances of it.”</i> Then check: is there <b>one</b> coin file, and does the level point to it?</div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">A scene is the design. An instance is the copy.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. You want all enemies to be faster, except one. What do you do?</summary><p class="a">Change the speed in the enemy scene, and give that one instance its own value.</p></details>
+<details class="q"><summary>Q2. Can a scene contain other scenes?</summary><p class="a">Yes. A level is a scene that contains the player scene, coin scenes and enemy scenes.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p02-t2"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t3">
+<h2><span class="num">2.3</span>Who is first? Enter goes down, ready goes up</h2>
+<span class="step">What happens</span>
+<p>When a scene is added to the game, two things happen in two <b>different</b> orders:</p>
+<figure class="fig">
+<svg viewBox="0 0 760 250" role="img" aria-label="Entering goes from parent to child: Main, Player, Picture, Shape, Score. Ready goes from child to parent: Picture, Shape, Player, Score, Main">
+<defs></defs>
+<text class="tx" x="185" y="22" text-anchor="middle">“I enter the tree”: parent first</text>
+<rect class="bx-blue" x="105" y="40" width="110" height="40" rx="8"/><text class="tx" x="160" y="64.5" text-anchor="middle">Main</text>
+<circle class="dot" cx="215" cy="40" r="11"/><text class="dn" x="215" y="44.5" text-anchor="middle">1</text>
+<rect class="bx-blue" x="30" y="115" width="110" height="40" rx="8"/><text class="tx" x="85" y="139.5" text-anchor="middle">Player</text>
+<circle class="dot" cx="140" cy="115" r="11"/><text class="dn" x="140" y="119.5" text-anchor="middle">2</text>
+<rect class="bx-blue" x="210" y="115" width="110" height="40" rx="8"/><text class="tx" x="265" y="139.5" text-anchor="middle">Score</text>
+<circle class="dot" cx="320" cy="115" r="11"/><text class="dn" x="320" y="119.5" text-anchor="middle">5</text>
+<rect class="bx-blue" x="5" y="190" width="110" height="40" rx="8"/><text class="tx" x="60" y="214.5" text-anchor="middle">Picture</text>
+<circle class="dot" cx="115" cy="190" r="11"/><text class="dn" x="115" y="194.5" text-anchor="middle">3</text>
+<rect class="bx-blue" x="140" y="190" width="110" height="40" rx="8"/><text class="tx" x="195" y="214.5" text-anchor="middle">Shape</text>
+<circle class="dot" cx="250" cy="190" r="11"/><text class="dn" x="250" y="194.5" text-anchor="middle">4</text>
+<path class="ln" d="M140 80L95 113"/>
+<path class="ln" d="M180 80L255 113"/>
+<path class="ln" d="M75 155L60 188"/>
+<path class="ln" d="M100 155L190 188"/>
+<text class="tx" x="575" y="22" text-anchor="middle">“I am ready”: children first</text>
+<rect class="bx-green" x="495" y="40" width="110" height="40" rx="8"/><text class="tx" x="550" y="64.5" text-anchor="middle">Main</text>
+<circle class="dot" cx="605" cy="40" r="11"/><text class="dn" x="605" y="44.5" text-anchor="middle">5</text>
+<rect class="bx-green" x="420" y="115" width="110" height="40" rx="8"/><text class="tx" x="475" y="139.5" text-anchor="middle">Player</text>
+<circle class="dot" cx="530" cy="115" r="11"/><text class="dn" x="530" y="119.5" text-anchor="middle">3</text>
+<rect class="bx-green" x="600" y="115" width="110" height="40" rx="8"/><text class="tx" x="655" y="139.5" text-anchor="middle">Score</text>
+<circle class="dot" cx="710" cy="115" r="11"/><text class="dn" x="710" y="119.5" text-anchor="middle">4</text>
+<rect class="bx-green" x="395" y="190" width="110" height="40" rx="8"/><text class="tx" x="450" y="214.5" text-anchor="middle">Picture</text>
+<circle class="dot" cx="505" cy="190" r="11"/><text class="dn" x="505" y="194.5" text-anchor="middle">1</text>
+<rect class="bx-green" x="530" y="190" width="110" height="40" rx="8"/><text class="tx" x="585" y="214.5" text-anchor="middle">Shape</text>
+<circle class="dot" cx="640" cy="190" r="11"/><text class="dn" x="640" y="194.5" text-anchor="middle">2</text>
+<path class="ln" d="M530 80L485 113"/>
+<path class="ln" d="M570 80L645 113"/>
+<path class="ln" d="M465 155L450 188"/>
+<path class="ln" d="M490 155L580 188"/>
+</svg>
+<figcaption>Follow the numbers. On the left the parent is number 1. On the right the parent is the last one.</figcaption>
+</figure>
+<div class="analogy"><span class="box-t">Analogy</span>
+A family goes to a restaurant. The father <b>enters</b> first and the children follow. But the father says “we are ready to order” only <b>after</b> each child is sitting.</div>
+<span class="step">Why it is like this</span>
+<p>The parent uses its children. So Godot promises: when the parent is “ready”, all its children are ready before it. The opposite is <b>not</b> true: when a child is ready, its parent is not ready yet.</p>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>A child uses its parent too early.</b> Symptom: a “null” error, or a value that is still empty, only at the start of the game.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+If you see a strange “wait one frame” in the code, ask: <i>“What are we waiting for? Is it an order problem between a parent and a child?”</i> Sometimes it is right. Often it hides a bad design.</div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">Enter: parent first. Ready: children first.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. Can the player use its own picture when the player is ready?</summary><p class="a">Yes. The picture is its child, so it was ready before.</p></details>
+<details class="q"><summary>Q2. The coin wants to read the score from Main when the coin is ready. Is it safe?</summary><p class="a">No. Main is ready after the coin. Let the coin send a signal later (lesson 3).</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p02-t3"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t4">
+<h2><span class="num">2.4</span>The life of a node: birth to delete</h2>
+<span class="step">What happens</span>
+<figure class="fig">
+<svg viewBox="0 0 760 190" role="img" aria-label="A node is created, enters the tree, becomes ready, lives in the loop, and leaves the tree">
+<defs><marker id="g4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="g4green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx" x="12" y="45" width="132" height="66" rx="8"/><text class="tx" x="78" y="75" text-anchor="middle">Created</text><text class="ts" x="78" y="92" text-anchor="middle">in memory only</text>
+<rect class="bx-blue" x="162" y="45" width="132" height="66" rx="8"/><text class="tx" x="228" y="75" text-anchor="middle">Enter tree</text><text class="ts" x="228" y="92" text-anchor="middle">now it exists</text>
+<rect class="bx-amber" x="312" y="45" width="132" height="66" rx="8"/><text class="tx" x="378" y="75" text-anchor="middle">Ready</text><text class="ts" x="378" y="92" text-anchor="middle">once</text>
+<rect class="bx-green" x="462" y="45" width="132" height="66" rx="8"/><text class="tx" x="528" y="75" text-anchor="middle">Loop</text><text class="ts" x="528" y="92" text-anchor="middle">every frame</text>
+<rect class="bx-rose" x="612" y="45" width="132" height="66" rx="8"/><text class="tx" x="678" y="75" text-anchor="middle">Exit tree</text><text class="ts" x="678" y="92" text-anchor="middle">then deleted</text>
+<path class="ln" d="M144 78H160" marker-end="url(#g4)"/>
+<path class="ln" d="M294 78H310" marker-end="url(#g4)"/>
+<path class="ln" d="M444 78H460" marker-end="url(#g4)"/>
+<path class="ln" d="M594 78H610" marker-end="url(#g4)"/>
+<path class="ln ln-green dash" d="M560 111V140H500V113" marker-end="url(#g4green)"/>
+<text class="ts" x="530" y="160" text-anchor="middle">many, many times</text>
+<text class="ts" x="78" y="135" text-anchor="middle">not on the screen yet</text>
+</svg>
+<figcaption>The life of one node, for example one coin.</figcaption>
+</figure>
+<p>Nodes come and go while the game runs. A bullet is born, flies, hits, and is deleted. Two moments are important:</p>
+<ul>
+  <li><b>Birth</b>: a new node does <b>nothing</b> until somebody adds it to the tree.</li>
+  <li><b>Delete</b>: the normal way is to ask for a delete in the <b>queue</b> (“queue free”). Godot deletes the node at the end of the frame, when nobody is using it.</li>
+</ul><div class="analogy"><span class="box-t">Analogy</span>
+An actor. He is in the dressing room (created), he walks on the stage (enter tree), he plays (loop), and he leaves. The audience sees him only on the stage.</div>
+<span class="step">Changing the level</span>
+<p>To change the level, Godot removes the old scene and adds the new one. So everything in the old scene is gone. What must stay (the score) lives in an autoload (lesson 3).</p>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<ul>
+  <li><b>Created, but never added.</b> Symptom: no error, and nothing on the screen.</li>
+  <li><b>Never deleted.</b> Symptom: bullets fly out of the screen and live forever. After 10 minutes the game is slow.</li>
+</ul></div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+For everything that is created during the game, ask: <i>“Who adds it to the tree? Who deletes it, and when?”</i></div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">Not in the tree = not in the game. And who creates it must know who deletes it.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. An enemy is created, there is no error, but you do not see it. First question?</summary><p class="a">“Did somebody add it to the tree?”</p></details>
+<details class="q"><summary>Q2. You change the level and the score is 0 again. Why?</summary><p class="a">The score lived in the old scene, and the old scene was deleted.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p02-t4"> I understood this topic</label>
+</section>
+
+<section class="topic" id="know">
+<h2><span class="num">🧰</span>Know it exists</h2>
+<p>Do not memorise. Remember only that Godot <b>can</b> do this, so you can ask for it.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Godot can…</th><th>Ask the AI for it when…</th></tr></thead>
+<tbody>
+<tr><td class="k">Put nodes in a named list (<b>groups</b>)</td><td>“Stop all the enemies” with one call</td></tr>
+<tr><td class="k">Make a scene from another scene and change a little (<b>inherited scene</b>)</td><td>Many enemies with the same base</td></tr>
+<tr><td class="k">Show the live tree while the game runs (<b>remote tree</b>)</td><td>Something is missing, or there are too many nodes</td></tr>
+<tr><td class="k">Give a value of a node to the editor (<b>export variable</b>)</td><td>You want to change the speed without touching code</td></tr>
+<tr><td class="k">Pause a part of the tree</td><td>A pause menu that still works while the game is stopped</td></tr>
+</tbody>
+</table></div>
+</section>
+
+<section class="topic" id="lab">
+<h2><span class="num">🧪</span>Lab 2: the player and the coins</h2>
+<div class="lab"><span class="box-t">Goal</span>
+Build the first real tree, and see “enter” and “ready” in two different orders.</div>
+<h3>Step 1: write down your predictions</h3>
+<ol>
+  <li>Main contains Player, and Player contains Picture. Who enters first? Who is ready first?</li>
+  <li>The coin scene is used 5 times. You change its color in the coin file. How many coins change?</li>
+  <li>A coin is created but not added to the tree. Do you see it? Do you get an error?</li>
+</ol>
+<h3>Step 2: give this prompt to your agent</h3>
+<pre class="prompt">Read LearnGodot/AGENTS.md. Continue the project in LearnGodot/game/.
+
+1. Show me the node tree you plan, and wait for my OK.
+2. Make a Player scene and a Coin scene, with simple colored shapes as pictures. No
+   movement yet. The Main scene has 1 player and 5 coin instances in different places.
+3. Print one line when Main, Player and the player's picture enter the tree, and one
+   when each of them is ready. Show me the order.
+4. Change the coin color in ONE place and show me a screenshot.
+5. Create a sixth coin but do not add it to the tree. Tell me what happens. Then add it.
+
+Remove the test prints at the end, and list the files you changed.</pre>
+<h3>Step 3: compare</h3>
+<details class="q"><summary>Open after you have the agent's result</summary><div class="a">
+<p>This is what <b>should</b> happen, from the Godot documentation. This lab was not run while writing the page, so if your result is different, ask the agent <b>why</b>.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Question</th><th>Expected</th><th>What it proves</th></tr></thead>
+<tbody>
+<tr><td class="k">Enter order</td><td>Main → Player → Picture</td><td>Parent first</td></tr>
+<tr><td class="k">Ready order</td><td>Picture → Player → Main</td><td>Children first</td></tr>
+<tr><td class="k">Change the color</td><td>All 5 coins</td><td>One design, many instances</td></tr>
+<tr><td class="k">Coin not added</td><td>Nothing on the screen, and no error</td><td>Not in the tree = not in the game</td></tr>
+</tbody>
+</table></div>
+</div></details>
+<label class="got"><input type="checkbox" data-key="p02-lab"> I predicted, ran it and compared</label>
+</section>
+
+<section class="topic" id="agent">
+<h2><span class="num">🤖</span>Practice: write the prompt yourself</h2>
+<p>Read the case, then write your own prompt <b>before</b> you open the example.</p>
+<div class="design"><span class="box-t">The case</span>
+A space game. A ship shoots many bullets. There are 3 kinds of enemies. Each enemy has a small health bar above it.</div>
+<p>Your prompt should answer: <b>which scenes? What is inside what? Who deletes the bullets?</b></p>
+<details class="q"><summary>See an example prompt</summary>
+<pre class="prompt">Godot 4.8, 2D space game. Do not write code yet. Give me only the design:
+
+- which scenes we need, and why each one is its own scene
+- the node tree of the ship, the bullet and the enemy (one job per node)
+- how the 3 kinds of enemies share the same base
+- the life of a bullet: who creates it, who adds it to the tree, and the TWO cases
+  when it is deleted (it hits, or it leaves the screen)
+
+Keep it as simple as possible. Tell me one thing in this design that can go wrong.</pre>
+<p>Notice: it asks for the <b>design first</b>. Changing a tree on paper is free.</p>
+</details>
+<div class="agent"><span class="box-t">Check the agent's answer</span>
+<ul>
+  <li>☐ Bullet and enemy are separate scenes.</li>
+  <li>☐ The health bar is inside the enemy.</li>
+  <li>☐ The bullets are <b>not</b> children of the ship. If they were, they would move when the ship moves.</li>
+  <li>☐ A bullet that hits nothing is deleted too.</li>
+</ul></div>
+<label class="got"><input type="checkbox" data-key="p02-agent"> I wrote my own prompt</label>
+</section>
+
+<section class="topic" id="recap">
+<h2><span class="num">✔</span>Lesson 2 recap</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Term</th><th>Its role</th><th>When you think about it</th></tr></thead>
+<tbody>
+<tr><td class="k">Node</td><td>One part with one job</td><td>“Which node does this?”</td></tr>
+<tr><td class="k">Tree</td><td>Nodes inside nodes</td><td>Things that must move or die together</td></tr>
+<tr><td class="k">Scene</td><td>A saved design</td><td>You need it many times, or want to test it alone</td></tr>
+<tr><td class="k">Instance</td><td>One copy of a scene</td><td>Each coin in the level</td></tr>
+<tr><td class="k">Enter tree</td><td>The node starts to exist in the game</td><td>“Why do I not see it?”</td></tr>
+<tr><td class="k">Ready</td><td>Prepare once, children first</td><td>Errors at the start</td></tr>
+<tr><td class="k">Queue free</td><td>Delete safely at the end of the frame</td><td>Bullets, enemies, coins</td></tr>
+</tbody>
+</table></div>
+<div class="remember"><span class="box-t">The whole lesson in one sentence</span><p class="mem">Build small nodes into a scene, use the scene many times, and remember: enter goes down, ready goes up.</p></div>
+<p style="margin-top:14px"><b>Next lesson:</b> the parts are in the tree, but nobody moves. We give them <b>behaviour</b> with scripts, and let them <b>talk</b> with signals.</p>
+</section>
+
+<section class="topic" id="sources">
+<h2><span class="num">📚</span>Sources</h2>
+<p class="note">Only if you want to check a fact. You do not need to read them.</p>
+<ul>
+  <li>Order of enter, ready and process: <a href="https://docs.godotengine.org/en/stable/tutorials/scripting/scene_tree.html">Using SceneTree</a></li>
+  <li>The life of a node: <a href="https://docs.godotengine.org/en/stable/tutorials/scripting/overridable_functions.html">Overridable functions</a></li>
+  <li>Children are ready first, delete, groups: <a href="https://docs.godotengine.org/en/stable/classes/class_node.html">Node</a></li>
+</ul>
+</section>
+
+</main>
+</body>
+</html>

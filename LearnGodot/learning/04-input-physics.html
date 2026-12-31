@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4 · Input, movement & collisions</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js"></script>
+</head>
+<body>
+<main>
+
+<p class="eyebrow">Lesson 4 of 7 · Basics</p>
+<h1>From the key to the coin: how things move and touch</h1>
+<p class="lede">This lesson has <b>one main idea</b>: the player presses a key, a <b>body</b> moves, and Godot tells you <b>who touched whom</b>. You follow this road from the start to the end.</p>
+
+<div class="goals">
+  <span class="box-t" style="color:var(--blue)">By the end of this lesson you can</span>
+<ul>
+  <li>Ask for controls that work with keyboard, gamepad and touch.</li>
+  <li>Say who gets a click first: the menu or the game.</li>
+  <li>Choose the right body for a wall, a player, a box and a coin.</li>
+  <li>Find out why two things do not touch.</li>
+</ul>
+  <div class="meta"><span>⏱ about 40 minutes</span><span>🧩 5 topics + 1 lab the agent runs</span><span>🧠 nothing to memorise: no commands, no code</span></div>
+</div>
+
+<section class="topic" id="t1">
+<h2><span class="num">4.1</span>Actions: “move right”, not “key D”</h2>
+<span class="step">What it is</span>
+<p>An <b>action</b> is a name for something the player wants: move right, jump, pause. The <b>input map</b> of the project says which keys and buttons belong to it.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 215" role="img" aria-label="Keyboard, gamepad and touch all lead to an action called move right, and the player only knows the action">
+<defs><marker id="g1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="g1green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx" x="20" y="20" width="190" height="48" rx="8"/><text class="tx" x="115" y="48.5" text-anchor="middle">Key D or arrow →</text>
+<rect class="bx" x="20" y="82" width="190" height="48" rx="8"/><text class="tx" x="115" y="110.5" text-anchor="middle">Gamepad stick →</text>
+<rect class="bx" x="20" y="144" width="190" height="48" rx="8"/><text class="tx" x="115" y="172.5" text-anchor="middle">Touch button →</text>
+<rect class="bx-blue" x="310" y="75" width="170" height="64" rx="8"/><text class="tx" x="395" y="104" text-anchor="middle">Action</text><text class="ts" x="395" y="121" text-anchor="middle">“move_right”</text>
+<rect class="bx-green" x="580" y="75" width="165" height="64" rx="8"/><text class="tx" x="662.5" y="104" text-anchor="middle">Player</text><text class="ts" x="662.5" y="121" text-anchor="middle">moves right</text>
+<path class="ln" d="M210 44L308 107" marker-end="url(#g1)"/>
+<path class="ln" d="M210 106L308 107" marker-end="url(#g1)"/>
+<path class="ln" d="M210 168L308 107" marker-end="url(#g1)"/>
+<path class="ln ln-green" d="M480 107H578" marker-end="url(#g1green)"/>
+</svg>
+<figcaption>The player asks “is move_right active?”. It never asks “is the key D down?”.</figcaption>
+</figure>
+<div class="analogy"><span class="box-t">Analogy</span>
+A light switch has the label “kitchen”. You do not think about the cable. If the electrician changes the cable, the label is still right.</div>
+<span class="step">Two questions to an action</span>
+<div class="tablewrap"><table>
+<thead><tr><th>Question</th><th>Use it for</th></tr></thead>
+<tbody>
+<tr><td class="k">Is it down <b>now</b>?</td><td>Things that continue: walk, drive</td></tr>
+<tr><td class="k">Was it pressed <b>just now</b>?</td><td>Things that happen once: jump, shoot, pause</td></tr>
+</tbody>
+</table></div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<ul>
+  <li><b>A fixed key in the code.</b> Symptom: it works on your keyboard, and there is no way to play with a gamepad.</li>
+  <li><b>The wrong question.</b> Symptom: you press jump one time, and the player jumps again and again.</li>
+</ul></div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Say: <i>“Use input actions, never fixed keys. Show me a table: action, keyboard, gamepad.”</i></div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">The code knows the wish of the player, not the key.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. Pause must open one time per press. Which question?</summary><p class="a">“Was it pressed just now?”</p></details>
+<details class="q"><summary>Q2. A player wants to change the keys. What makes this easy?</summary><p class="a">Actions. Only the map changes, not the code.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p04-t1"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t2">
+<h2><span class="num">4.2</span>Who gets the click first?</h2>
+<span class="step">What happens</span>
+<p>One key or click can be interesting for many nodes. Godot gives it to them in a fixed order, and each one can say “I used it, stop”:</p>
+<figure class="fig">
+<svg viewBox="0 0 760 275" role="img" aria-label="An input event goes first to the input function, then to the user interface, then to unhandled input. Each can stop it">
+<defs><marker id="g2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="g2rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-amber" x="15" y="80" width="120" height="64" rx="8"/><text class="tx" x="75" y="116.5" text-anchor="middle">Key or click</text>
+<rect class="bx" x="185" y="80" width="160" height="64" rx="8"/><text class="tx" x="265" y="109" text-anchor="middle">1 · Early</text><text class="ts" x="265" y="126" text-anchor="middle">“input”</text>
+<rect class="bx-blue" x="390" y="80" width="160" height="64" rx="8"/><text class="tx" x="470" y="109" text-anchor="middle">2 · Buttons, menus</text><text class="ts" x="470" y="126" text-anchor="middle">the UI</text>
+<rect class="bx-green" x="595" y="80" width="150" height="64" rx="8"/><text class="tx" x="670" y="109" text-anchor="middle">3 · The game</text><text class="ts" x="670" y="126" text-anchor="middle">“unhandled input”</text>
+<path class="ln" d="M135 112H183" marker-end="url(#g2)"/>
+<path class="ln" d="M345 112H388" marker-end="url(#g2)"/>
+<path class="ln" d="M550 112H593" marker-end="url(#g2)"/>
+<path class="ln ln-rose" d="M470 144V200" marker-end="url(#g2rose)"/>
+<rect class="bx-rose" x="370" y="202" width="200" height="46" rx="8"/><text class="tx" x="470" y="229.5" text-anchor="middle">Stop: the UI used it</text>
+<text class="ts" x="265" y="60" text-anchor="middle">sees everything</text>
+<text class="ts" x="470" y="60" text-anchor="middle">may use it</text>
+<text class="ts" x="670" y="60" text-anchor="middle">gets what is left</text>
+</svg>
+<figcaption>You click “Pause”. The button uses the click, so the player does not shoot.</figcaption>
+</figure>
+<div class="analogy"><span class="box-t">Analogy</span>
+A letter comes to a company. Security sees it first, then the reception. Only if nobody needs it, it goes to the office upstairs.</div>
+<span class="step">What to use</span>
+<p>For the game, use the <b>last</b> station (“unhandled input”). Then a click on a menu does not also shoot in the game. Inside one station, the nodes at the <b>bottom</b> of the tree are asked first.</p>
+<p class="note">The question “is it down now?” (4.1) does not travel on this road. It always gives an answer, also when a menu is open. That is one reason to pause the game under a menu.</p>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>The game listens too early.</b> Symptom: you click “Resume”, and the player also shoots.<br><b>An invisible UI box is over the game.</b> Symptom: clicks do nothing in one part of the screen.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Say: <i>“When a menu is open, no input may reach the game.”</i> Then test it yourself: open the menu and press all the keys.</div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">Early, then the UI, then the game gets what is left.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. You click on a button that is over an enemy. Should the enemy get the click?</summary><p class="a">No. The button uses it first, and the event stops there.</p></details>
+<details class="q"><summary>Q2. Clicks do not work in one corner of the screen. What do you think of?</summary><p class="a">A transparent UI element that takes the clicks.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p04-t2"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t3">
+<h2><span class="num">4.3</span>Four kinds of bodies</h2>
+<span class="step">What it is</span>
+<p>For Godot, a picture is only a picture. To touch something, you need a <b>body</b> or an <b>area</b>, and inside it a <b>collision shape</b> (a simple box or circle).</p>
+<figure class="fig">
+<svg viewBox="0 0 760 240" role="img" aria-label="Four kinds: static body, character body, rigid body, and area">
+<defs></defs>
+<rect class="bx" x="12" y="20" width="172" height="200" rx="8"/><text class="tx" x="98" y="42" text-anchor="middle">Static body</text>
+<text class="ts" x="98" y="66" text-anchor="middle">does not move,</text>
+<text class="ts" x="98" y="84" text-anchor="middle">others hit it</text>
+<rect class="bx" x="28" y="110" width="140" height="38" rx="8"/><text class="tx" x="98" y="133.5" text-anchor="middle">Wall, ground</text>
+<text class="ts" x="98" y="178" text-anchor="middle">Who moves it?</text>
+<text class="ts" x="98" y="196" text-anchor="middle">Nobody</text>
+<rect class="bx-green" x="200" y="20" width="172" height="200" rx="8"/><text class="tx" x="286" y="42" text-anchor="middle">Character body</text>
+<text class="ts" x="286" y="66" text-anchor="middle">moves by your code,</text>
+<text class="ts" x="286" y="84" text-anchor="middle">stops at walls</text>
+<rect class="bx" x="216" y="110" width="140" height="38" rx="8"/><text class="tx" x="286" y="133.5" text-anchor="middle">Player, enemy</text>
+<text class="ts" x="286" y="178" text-anchor="middle">Who moves it?</text>
+<text class="ts" x="286" y="196" text-anchor="middle">Your script</text>
+<rect class="bx-amber" x="388" y="20" width="172" height="200" rx="8"/><text class="tx" x="474" y="42" text-anchor="middle">Rigid body</text>
+<text class="ts" x="474" y="66" text-anchor="middle">falls, rolls,</text>
+<text class="ts" x="474" y="84" text-anchor="middle">is pushed</text>
+<rect class="bx" x="404" y="110" width="140" height="38" rx="8"/><text class="tx" x="474" y="133.5" text-anchor="middle">Box, ball</text>
+<text class="ts" x="474" y="178" text-anchor="middle">Who moves it?</text>
+<text class="ts" x="474" y="196" text-anchor="middle">The physics</text>
+<rect class="bx-blue" x="576" y="20" width="172" height="200" rx="8"/><text class="tx" x="662" y="42" text-anchor="middle">Area</text>
+<text class="ts" x="662" y="66" text-anchor="middle">stops nobody,</text>
+<text class="ts" x="662" y="84" text-anchor="middle">only notices</text>
+<rect class="bx" x="592" y="110" width="140" height="38" rx="8"/><text class="tx" x="662" y="133.5" text-anchor="middle">Coin, door zone</text>
+<text class="ts" x="662" y="178" text-anchor="middle">Who moves it?</text>
+<text class="ts" x="662" y="196" text-anchor="middle">Not its job</text>
+</svg>
+<figcaption>First question: who decides the movement?</figcaption>
+</figure>
+<div class="analogy"><span class="box-t">Analogy</span>
+A football match. The <b>goal post</b> is static. The <b>player</b> decides his own movement. The <b>ball</b> follows physics. The <b>goal line</b> stops nobody, but it notices that the ball went over it.</div>
+<span class="step">When to use it</span>
+<div class="tablewrap"><table>
+<thead><tr><th>You want</th><th>Choose</th></tr></thead>
+<tbody>
+<tr><td class="k">Ground, wall</td><td>Static body</td></tr>
+<tr><td class="k">The hero, an enemy with a brain</td><td>Character body</td></tr>
+<tr><td class="k">A box that falls and rolls</td><td>Rigid body</td></tr>
+<tr><td class="k">Coin, trap, “you entered the room”</td><td>Area</td></tr>
+</tbody>
+</table></div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<ul>
+  <li><b>No collision shape.</b> Symptom: the player falls through the ground. The editor shows a small yellow warning.</li>
+  <li><b>A rigid body for the hero.</b> Symptom: the hero turns over and slides like on ice.</li>
+  <li><b>The shape is stretched with scale.</b> Symptom: strange touches. Change the <b>size</b> of the shape, not its scale.</li>
+</ul></div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Ask: <i>“Show me the collision shapes while the game runs.”</i> Godot can draw them. You will see at once that a shape is missing or too big.</div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">Who moves it? Nobody, my code, the physics, or it only notices.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. A door that opens when the player comes near. What notices the player?</summary><p class="a">An area in front of the door.</p></details>
+<details class="q"><summary>Q2. Barrels must fall down the stairs. Which one?</summary><p class="a">Rigid body. You want the physics to decide.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p04-t3"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t4">
+<h2><span class="num">4.4</span>Layers and masks: who looks for whom</h2>
+<span class="step">What it is</span>
+<p>Not everything must touch everything. Each body answers two questions:</p>
+<ul>
+  <li><b>Layer</b>: “Who am I?”</li>
+  <li><b>Mask</b>: “Whom do I look for?”</li>
+</ul><figure class="fig">
+<svg viewBox="0 0 760 255" role="img" aria-label="Player is on layer player and looks at walls. Coin is on layer coins and looks at player. Enemy looks at player and walls">
+<defs><marker id="g4amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-amber" d="M0 0L10 5L0 10z"/></marker><marker id="g4rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-green" x="290" y="15" width="180" height="76" rx="8"/><text class="tx" x="380" y="37" text-anchor="middle">Player</text>
+<text class="ts" x="380" y="57" text-anchor="middle">I am: player</text>
+<text class="ts" x="380" y="75" text-anchor="middle">I look for: walls</text>
+<rect class="bx-amber" x="30" y="155" width="190" height="80" rx="8"/><text class="tx" x="125" y="177" text-anchor="middle">Coin</text>
+<text class="ts" x="125" y="197" text-anchor="middle">I am: coins</text>
+<text class="ts" x="125" y="215" text-anchor="middle">I look for: player</text>
+<rect class="bx-rose" x="540" y="155" width="190" height="80" rx="8"/><text class="tx" x="635" y="177" text-anchor="middle">Enemy</text>
+<text class="ts" x="635" y="197" text-anchor="middle">I am: enemies</text>
+<text class="ts" x="635" y="215" text-anchor="middle">I look for: player, walls</text>
+<path class="ln ln-amber" d="M170 155L288 70" marker-end="url(#g4amber)"/>
+<path class="ln ln-rose" d="M590 155L472 70" marker-end="url(#g4rose)"/>
+<path class="ln dash" d="M220 210H538"/>
+<text class="ts" x="380" y="200" text-anchor="middle">they do not look for each other</text>
+</svg>
+<figcaption>Layer = who I am. Mask = whom I look for.</figcaption>
+</figure>
+<div class="analogy"><span class="box-t">Analogy</span>
+A party. The layer is your <b>name tag</b>. The mask is the <b>list of names</b> you look for. You can look for somebody who does not look for you.</div>
+<span class="step">When to use it</span>
+<p>As soon as you have more than two kinds of things. Give the layers <b>names</b> in the project settings (player, walls, coins, enemies). It is also faster, because Godot checks less.</p>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>Layer and mask are mixed.</b> Symptom: everything looks right, the shapes are there, and still nothing touches. This is the most common “it does not work” of beginners.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Ask for a table: <i>“For each scene: its layer, its mask, and why.”</i> Read it line by line: “the coin looks for the player: yes. The coin looks for enemies: no.”</div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">Layer = who I am. Mask = whom I look for.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. Enemies must not collect coins. What do you check?</summary><p class="a">The mask of the coin must contain only “player”.</p></details>
+<details class="q"><summary>Q2. The bullet goes through the enemy. Two things to check?</summary><p class="a">Does the bullet look for the layer of the enemy? Is the bullet too fast for one tick?</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p04-t4"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t5">
+<h2><span class="num">4.5</span>The whole road: from the key to the point</h2>
+<span class="step">What happens</span>
+<figure class="fig">
+<svg viewBox="0 0 760 300" role="img" aria-label="From the key to the point in six steps inside one physics tick">
+<defs><marker id="g5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx" x="20" y="40" width="220" height="66" rx="8"/><text class="tx" x="130" y="70" text-anchor="middle">Key is down</text><text class="ts" x="130" y="87" text-anchor="middle">the action is active</text>
+<circle class="dot" cx="130" cy="27" r="11"/><text class="dn" x="130" y="31.5" text-anchor="middle">1</text>
+<rect class="bx-blue" x="270" y="40" width="220" height="66" rx="8"/><text class="tx" x="380" y="70" text-anchor="middle">Physics tick</text><text class="ts" x="380" y="87" text-anchor="middle">Godot calls the player</text>
+<circle class="dot" cx="380" cy="27" r="11"/><text class="dn" x="380" y="31.5" text-anchor="middle">2</text>
+<rect class="bx-green" x="520" y="40" width="220" height="66" rx="8"/><text class="tx" x="630" y="70" text-anchor="middle">Player sets its speed</text><text class="ts" x="630" y="87" text-anchor="middle">“200 to the right”</text>
+<circle class="dot" cx="630" cy="27" r="11"/><text class="dn" x="630" y="31.5" text-anchor="middle">3</text>
+<rect class="bx-green" x="20" y="165" width="220" height="66" rx="8"/><text class="tx" x="130" y="195" text-anchor="middle">Body moves</text><text class="ts" x="130" y="212" text-anchor="middle">and slides along walls</text>
+<circle class="dot" cx="130" cy="152" r="11"/><text class="dn" x="130" y="156.5" text-anchor="middle">4</text>
+<rect class="bx-amber" x="270" y="165" width="220" height="66" rx="8"/><text class="tx" x="380" y="195" text-anchor="middle">Coin area notices</text><text class="ts" x="380" y="212" text-anchor="middle">“a body entered”</text>
+<circle class="dot" cx="380" cy="152" r="11"/><text class="dn" x="380" y="156.5" text-anchor="middle">5</text>
+<rect class="bx-amber" x="520" y="165" width="220" height="66" rx="8"/><text class="tx" x="630" y="195" text-anchor="middle">Signal: collected</text><text class="ts" x="630" y="212" text-anchor="middle">score +1, coin deleted</text>
+<circle class="dot" cx="630" cy="152" r="11"/><text class="dn" x="630" y="156.5" text-anchor="middle">6</text>
+<path class="ln" d="M240 73H268" marker-end="url(#g5)"/>
+<path class="ln" d="M490 73H518" marker-end="url(#g5)"/>
+<path class="ln" d="M630 106V126H8V198H18" marker-end="url(#g5)"/>
+<path class="ln" d="M240 198H268" marker-end="url(#g5)"/>
+<path class="ln" d="M490 198H518" marker-end="url(#g5)"/>
+<text class="ts" x="380" y="262" text-anchor="middle">Then the frame goes on: process, draw. The player sees the new score.</text>
+<text class="ts" x="380" y="282" text-anchor="middle">(Godot can report the touch one tick later. Nobody sees the difference.)</text>
+</svg>
+<figcaption>Lessons 1, 2 and 3 meet here.</figcaption>
+</figure>
+<p>Now you can find a bug by asking: <b>at which number did it stop?</b></p>
+<div class="tablewrap"><table>
+<thead><tr><th>What you see</th><th>Where it stopped</th></tr></thead>
+<tbody>
+<tr><td class="k">The player does not move</td><td>1–3: the action, the script, or the speed</td></tr>
+<tr><td class="k">The player moves through a wall</td><td>4: a shape, a layer or a mask</td></tr>
+<tr><td class="k">The player moves over the coin and nothing happens</td><td>5: the shape or the mask of the coin</td></tr>
+<tr><td class="k">The coin disappears, but the score stays</td><td>6: the signal is not connected</td></tr>
+</tbody>
+</table></div>
+<div class="analogy"><span class="box-t">Analogy</span>
+A parcel that did not arrive. You do not search everywhere. You look at the tracking: what was the last station?</div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>You ask the agent to “fix the coin” without the station.</b> Symptom: it changes five files, and now two things are broken.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Give the station: <i>“The coin disappears but the score does not change. So the touch works. Check only the signal between coin and score.”</i></div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">Do not ask “why is it broken?”. Ask “at which step did it stop?”.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. The coin stays there, and the player walks through it. Is the signal the first suspect?</summary><p class="a">No. The touch did not happen. Check the shape and the mask first.</p></details>
+<details class="q"><summary>Q2. Why is the movement in a physics tick and not in the frame?</summary><p class="a">The body can hit things, so it needs the regular clock.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p04-t5"> I understood this topic</label>
+</section>
+
+<section class="topic" id="know">
+<h2><span class="num">🧰</span>Know it exists</h2>
+<p>Do not memorise. Remember only that Godot <b>can</b> do this, so you can ask for it.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Godot can…</th><th>Ask the AI for it when…</th></tr></thead>
+<tbody>
+<tr><td class="k">Look along a line and see what it hits (<b>raycast</b>)</td><td>“Is there ground in front of the enemy?”, a laser</td></tr>
+<tr><td class="k">Draw a map from tiles, with walls included (<b>tile map</b>)</td><td>Levels made of small squares</td></tr>
+<tr><td class="k">Find a way around walls (<b>navigation</b>)</td><td>An enemy that follows the player</td></tr>
+<tr><td class="k">A few more jump tricks: <b>coyote time</b>, <b>jump buffer</b></td><td>The jump feels unfair</td></tr>
+<tr><td class="k">Check fast objects between two ticks (<b>continuous detection</b>)</td><td>A fast rigid body goes through a wall</td></tr>
+<tr><td class="k">Show the collision shapes while playing</td><td>Any problem with touching</td></tr>
+</tbody>
+</table></div>
+</section>
+
+<section class="topic" id="lab">
+<h2><span class="num">🧪</span>Lab 4: move and collect</h2>
+<div class="lab"><span class="box-t">Goal</span>
+Now it is a game: you move, and you collect.</div>
+<h3>Step 1: write down your predictions</h3>
+<ol>
+  <li>A wall is in your way and you hold “right” and “down”. Does the player stop, or slide along the wall?</li>
+  <li>The coin mask is empty. Do you get an error?</li>
+  <li>An enemy walks over a coin. What must happen?</li>
+</ol>
+<h3>Step 2: give this prompt to your agent</h3>
+<pre class="prompt">Read LearnGodot/AGENTS.md. Continue LearnGodot/game/.
+
+1. Show me two tables and wait for my OK: (a) action, keyboard, gamepad.
+   (b) scene, kind of body, layer, mask, reason.
+2. The player moves in 4 directions, on the physics clock. Add walls around the level
+   and one wall in the middle. Touching a coin collects it. Remove the old test key.
+3. Add one simple enemy that walks left and right. It must not collect coins.
+4. EXPERIMENT: empty the mask of the coin, run, and tell me what happens. Then repair it.
+5. Run the game with visible collision shapes and send me a screenshot.
+
+Test each rule and show me the result: walls stop, coins count once, enemies do not collect.</pre>
+<h3>Step 3: compare</h3>
+<details class="q"><summary>Open after you have the agent's result</summary><div class="a">
+<p>This is what <b>should</b> happen, from the Godot documentation. This lab was not run while writing the page, so if your result is different, ask the agent <b>why</b>.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Question</th><th>Expected</th><th>What it proves</th></tr></thead>
+<tbody>
+<tr><td class="k">Wall</td><td>The player slides along it</td><td>“Move and slide” does this for you</td></tr>
+<tr><td class="k">Empty mask</td><td>No error. The coin only stays there</td><td>Silence is the usual symptom</td></tr>
+<tr><td class="k">Enemy on a coin</td><td>Nothing</td><td>The mask contains only the player</td></tr>
+</tbody>
+</table></div>
+</div></details>
+<label class="got"><input type="checkbox" data-key="p04-lab"> I predicted, ran it and compared</label>
+</section>
+
+<section class="topic" id="agent">
+<h2><span class="num">🤖</span>Practice: write the prompt yourself</h2>
+<p>Read the case, then write your own prompt <b>before</b> you open the example.</p>
+<div class="design"><span class="box-t">The case</span>
+A door opens when the player stands in front of it <b>and</b> presses “use”. Enemies must not open it. When it is closed, nobody can walk through it.</div>
+<p>Your prompt should answer: <b>what stops, what notices? Who looks for whom? Which action, and which question to it?</b></p>
+<details class="q"><summary>See an example prompt</summary>
+<pre class="prompt">Godot 4.8, LearnGodot/game/. Make a Door scene.
+
+- Closed: nobody can walk through it. Open: everybody can.
+- It opens only when the PLAYER is in front of it and presses the action "use" once.
+  Enemies in front of it do nothing.
+- "use" needs a key and a gamepad button.
+- The door sends a signal when it opens. It does not know who listens.
+
+First give me the node tree, and the layer and mask of each part. After my OK, build it.
+Then test 4 cases and show me the results: player + use, player without use,
+use from far away, enemy + use.</pre>
+<p>Notice: the door needs <b>two</b> parts, one that stops and one that notices. And the 4 cases also test what must <b>not</b> happen.</p>
+</details>
+<div class="agent"><span class="box-t">Check the agent's answer</span>
+<ul>
+  <li>☐ There is a body that blocks, and an area that notices.</li>
+  <li>☐ The area looks only for the player.</li>
+  <li>☐ One press = one time.</li>
+  <li>☐ All 4 cases were shown to you.</li>
+</ul></div>
+<label class="got"><input type="checkbox" data-key="p04-agent"> I wrote my own prompt</label>
+</section>
+
+<section class="topic" id="recap">
+<h2><span class="num">✔</span>Lesson 4 recap</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Term</th><th>Its role</th><th>When you think about it</th></tr></thead>
+<tbody>
+<tr><td class="k">Action</td><td>A wish of the player, with a name</td><td>Controls for all devices</td></tr>
+<tr><td class="k">Unhandled input</td><td>Input that no menu used</td><td>Shoot, jump, pause</td></tr>
+<tr><td class="k">Collision shape</td><td>The part that can touch</td><td>“It falls through the ground”</td></tr>
+<tr><td class="k">Static / character / rigid body</td><td>Nobody / my code / physics moves it</td><td>Each new object</td></tr>
+<tr><td class="k">Area</td><td>Notices, does not stop</td><td>Coins, zones, traps</td></tr>
+<tr><td class="k">Layer and mask</td><td>Who I am, whom I look for</td><td>“They do not touch”</td></tr>
+</tbody>
+</table></div>
+<div class="remember"><span class="box-t">The whole lesson in one sentence</span><p class="mem">An action moves a body on a physics tick, the shapes and masks decide who touches, and a signal tells the game.</p></div>
+<p style="margin-top:14px"><b>Next lesson:</b> it works, but it looks like colored boxes. We add pictures, animation, a camera, a score text and sound.</p>
+</section>
+
+<section class="topic" id="sources">
+<h2><span class="num">📚</span>Sources</h2>
+<p class="note">Only if you want to check a fact. You do not need to read them.</p>
+<ul>
+  <li>The road of an input event: <a href="https://docs.godotengine.org/en/stable/tutorials/inputs/inputevent.html">Using InputEvent</a></li>
+  <li>Bodies, shapes, layers, masks: <a href="https://docs.godotengine.org/en/stable/tutorials/physics/physics_introduction.html">Physics introduction</a></li>
+</ul>
+</section>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6 · Working with AI agents</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js"></script>
+</head>
+<body>
+<main>
+
+<p class="eyebrow">Lesson 6 of 7 · Agents & finish</p>
+<h1>Build a game with an AI agent</h1>
+<p class="lede">This lesson has <b>one main idea</b>: an agent works well when it can <b>check its own work</b>. Your job is to give it eyes, small tasks and clear rules, and then to <b>play</b>.</p>
+
+<div class="goals">
+  <span class="box-t" style="color:var(--blue)">By the end of this lesson you can</span>
+<ul>
+  <li>Say what an agent can see in Godot, and what it cannot.</li>
+  <li>Choose between files, the Godot command, and MCP.</li>
+  <li>Write a prompt with five parts.</li>
+  <li>Review the result without reading each line.</li>
+</ul>
+  <div class="meta"><span>⏱ about 40 minutes</span><span>🧩 5 topics + 1 lab the agent runs</span><span>🧠 nothing to memorise: no commands, no code</span></div>
+</div>
+
+<section class="topic" id="t1">
+<h2><span class="num">6.1</span>What the agent sees, and what only you see</h2>
+<span class="step">What it is</span>
+<p>Godot is friendly to agents, because scenes (<code>.tscn</code>) and scripts (<code>.gd</code>) are text. But a game is also a <b>feeling</b>, and a feeling is not in a text file.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 270" role="img" aria-label="The agent sees text files, command output and screenshots. It does not feel fun, speed, or taste. You do">
+<defs></defs>
+<rect class="bx-green" x="15" y="20" width="350" height="230" rx="8"/><text class="tx" x="190" y="42" text-anchor="middle">The agent is good at</text>
+<text class="ts" x="190" y="72" text-anchor="middle">scenes and scripts (they are text)</text>
+<text class="ts" x="190" y="104" text-anchor="middle">error messages and test output</text>
+<text class="ts" x="190" y="136" text-anchor="middle">numbers: position, speed, score</text>
+<text class="ts" x="190" y="168" text-anchor="middle">explaining code and finding causes</text>
+<text class="ts" x="190" y="200" text-anchor="middle">many small, boring changes</text>
+<rect class="bx-amber" x="395" y="20" width="350" height="230" rx="8"/><text class="tx" x="570" y="42" text-anchor="middle">You are needed for</text>
+<text class="ts" x="570" y="72" text-anchor="middle">is it fun?</text>
+<text class="ts" x="570" y="104" text-anchor="middle">does the jump feel right?</text>
+<text class="ts" x="570" y="136" text-anchor="middle">is it too hard?</text>
+<text class="ts" x="570" y="168" text-anchor="middle">does it look good in motion?</text>
+<text class="ts" x="570" y="200" text-anchor="middle">what do we build, and what not?</text>
+</svg>
+<figcaption>The agent knows if the game works. Only a player knows if it is good.</figcaption>
+</figure>
+<div class="analogy"><span class="box-t">Analogy</span>
+A very good cook who <b>cannot taste</b>. He follows the recipe exactly. But you must taste the soup and say “more salt”.</div>
+<span class="step">How to talk about a feeling</span>
+<p>Translate it into something you can measure:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>You feel</th><th>You say</th></tr></thead>
+<tbody>
+<tr><td class="k">“The jump is heavy”</td><td>“The way down is too slow. Try 3 versions, and let me choose”</td></tr>
+<tr><td class="k">“It is boring”</td><td>“There are 10 seconds without a decision. Put an enemy near each third coin”</td></tr>
+<tr><td class="k">“It is too hard”</td><td>“I die at the second wall each time. Make the hole smaller”</td></tr>
+</tbody>
+</table></div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>“Make it more fun.”</b> Symptom: the agent adds five new features, and the game is not more fun.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Ask for <b>numbers that you can change yourself</b>: <i>“Put speed, jump height and enemy speed as values in the editor.”</i> Then you play and move the numbers, without a new prompt each time.</div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">The agent checks if it works. You check if it is good.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. The agent says: “the game is now fun and balanced”. Do you believe it?</summary><p class="a">No. It cannot feel this. Play it.</p></details>
+<details class="q"><summary>Q2. Why is it good to have the jump height as a value in the editor?</summary><p class="a">You can try ten values in two minutes, without the agent.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p06-t1"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t2">
+<h2><span class="num">6.2</span>Give the agent eyes: files, command, MCP</h2>
+<span class="step">What it is</span>
+<figure class="fig">
+<svg viewBox="0 0 760 290" role="img" aria-label="Three levels of access: only files, plus command line, plus the open editor through MCP">
+<defs><marker id="g2green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx" x="20" y="30" width="230" height="210" rx="8"/><text class="tx" x="135" y="52" text-anchor="middle">1 · Files only</text>
+<text class="ts" x="135" y="80" text-anchor="middle">reads and writes</text>
+<text class="ts" x="135" y="104" text-anchor="middle">scenes and scripts</text>
+<text class="ts" x="135" y="128" text-anchor="middle"></text>
+<text class="ts" x="135" y="152" text-anchor="middle">Cannot know if it runs.</text>
+<rect class="bx-green" x="265" y="30" width="230" height="210" rx="8"/><text class="tx" x="380" y="52" text-anchor="middle">2 · Files + Godot command</text>
+<text class="ts" x="380" y="80" text-anchor="middle">starts the game itself</text>
+<text class="ts" x="380" y="104" text-anchor="middle">reads the errors</text>
+<text class="ts" x="380" y="128" text-anchor="middle">runs tests</text>
+<text class="ts" x="380" y="152" text-anchor="middle">makes screenshots</text>
+<text class="ts" x="380" y="176" text-anchor="middle"></text>
+<text class="ts" x="380" y="200" text-anchor="middle">Best start for you.</text>
+<rect class="bx-blue" x="510" y="30" width="230" height="210" rx="8"/><text class="tx" x="625" y="52" text-anchor="middle">3 · + MCP</text>
+<text class="ts" x="625" y="80" text-anchor="middle">talks to the open editor</text>
+<text class="ts" x="625" y="104" text-anchor="middle">adds nodes live</text>
+<text class="ts" x="625" y="128" text-anchor="middle">sees the running game</text>
+<text class="ts" x="625" y="152" text-anchor="middle"></text>
+<text class="ts" x="625" y="176" text-anchor="middle">More power,</text>
+<text class="ts" x="625" y="200" text-anchor="middle">more things to set up.</text>
+<path class="ln ln-green" d="M20 265H735" marker-end="url(#g2green)"/>
+<text class="ts" x="380" y="283" text-anchor="middle">the agent can check more by itself</text>
+</svg>
+<figcaption>An agent that can run the game finds most of its own mistakes.</figcaption>
+</figure>
+<ul>
+  <li><b>The Godot command</b>: Godot can start without a window (<b>headless</b>), check a script for errors, run for a short time, and stop. So the agent sees the errors by itself.</li>
+  <li><b>Tests</b>: a small script that plays a rule: “put the player on a coin → the score is 1”.</li>
+  <li><b>MCP</b> (Model Context Protocol): a standard way to give an agent new tools. A Godot MCP server lets it work inside the open editor.</li>
+</ul><div class="analogy"><span class="box-t">Analogy</span>
+A mechanic. Level 1: he only reads the plan of the car. Level 2: he can start the engine and hear it. Level 3: he sits in the car while it drives.</div>
+<span class="step">About MCP for Godot</span>
+<p>There is <b>no official</b> MCP server from Godot. The community makes several. One free example (MIT license) is <a href="https://github.com/hi-godot/godot-ai">godot-ai</a>, for Godot 4.7 or newer. These projects change quickly, so check before you install:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Question</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td class="k">Which Godot versions does it support?</td><td>An old one can write old code</td></tr>
+<tr><td class="k">When was the last update? Is the code open?</td><td>Many projects stop after some months</td></tr>
+<tr><td class="k">What can it run on my computer?</td><td>It runs code with <b>your</b> permissions</td></tr>
+<tr><td class="k">Does it send data (telemetry)?</td><td>Some do it by default. You can turn it off</td></tr>
+</tbody>
+</table></div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<ul>
+  <li><b>The agent never ran the game.</b> Symptom: “Done! It should work now.” And it does not start. The word “should” is the sign.</li>
+  <li><b>A headless run has no picture.</b> Symptom: the test is green, but the player is invisible. For the look, ask for a <b>screenshot from a normal run</b>.</li>
+</ul></div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Put this in the rules of the project: <i>“After each change: start the game, read the errors, and show me the real output. Never say ‘should work’.”</i></div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">An agent that can run the game can repair its own mistakes.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. You begin today. Do you need MCP?</summary><p class="a">No. Files + the Godot command is enough for this course. Add MCP when you miss something.</p></details>
+<details class="q"><summary>Q2. All tests are green in headless mode. What did nobody check?</summary><p class="a">How it looks, how it sounds, and how it feels.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p06-t2"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t3">
+<h2><span class="num">6.3</span>The rules file: say it once</h2>
+<span class="step">What it is</span>
+<p>An agent forgets everything between two sessions. So you write the rules in a file in the project, and it reads the file each time. The common name is <code>AGENTS.md</code>. Claude Code reads <code>CLAUDE.md</code>, and that file can simply point to <code>AGENTS.md</code>.</p>
+<p>You have a ready one for our game: <code>LearnGodot/game/AGENTS.md</code>. These are its main ideas:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Rule</th><th>The mistake it prevents</th></tr></thead>
+<tbody>
+<tr><td class="k">Godot 4.8, GDScript, with types</td><td>Old code from Godot 3</td></tr>
+<tr><td class="k">One scene, one job. Call down, signal up</td><td>Everything knows everything</td></tr>
+<tr><td class="k">Movement on the physics clock</td><td>Different speed on each computer</td></tr>
+<tr><td class="k">Show the tree and wait for my OK</td><td>A big change that you did not want</td></tr>
+<tr><td class="k">Run it and show real output</td><td>“Should work”</td></tr>
+<tr><td class="k">Keep <code>.import</code> and <code>.uid</code> files, ignore <code>.godot/</code></td><td>Broken links after a clone</td></tr>
+</tbody>
+</table></div>
+<div class="analogy"><span class="box-t">Analogy</span>
+A new worker comes <b>every morning</b>. You do not explain the company again each day. You give a page: “how we work here”.</div>
+<p class="note">The small <code>.uid</code> files beside the scripts are name cards. Godot finds a file by its card, also after you move it. So a file and its card must move together.</p>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>A rules file with 500 lines.</b> Symptom: the agent forgets the important ones. Keep it short, and add a rule only after a <b>real</b> mistake.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+After a mistake, do not only repair it. Say: <i>“Add one short rule to AGENTS.md, so this does not happen again.”</i></div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">A mistake that happens two times is a missing rule.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. The agent uses old Godot 3 names for the second time. What do you do?</summary><p class="a">Put the version and the rule in AGENTS.md.</p></details>
+<details class="q"><summary>Q2. Which folder must not go to Git, and which small files must?</summary><p class="a">Not <code>.godot/</code>. But yes: <code>.import</code> and <code>.uid</code>.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p06-t3"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t4">
+<h2><span class="num">6.4</span>A good prompt in five parts</h2>
+<span class="step">What it is</span>
+<figure class="fig">
+<svg viewBox="0 0 760 255" role="img" aria-label="A good prompt has five parts: context, goal, rules, plan first, proof">
+<defs></defs>
+<rect class="bx-blue" x="20" y="15" width="170" height="38" rx="8"/><text class="tx" x="105" y="38.5" text-anchor="middle">1 Context</text>
+<text class="ts" x="210" y="39" text-anchor="start">“Godot 4.8, GDScript, 2D. Read AGENTS.md.”</text>
+<rect class="bx-green" x="20" y="62" width="170" height="38" rx="8"/><text class="tx" x="105" y="85.5" text-anchor="middle">2 Goal</text>
+<text class="ts" x="210" y="86" text-anchor="start">“The player can jump on platforms.” What the player sees, not how.</text>
+<rect class="bx-green" x="20" y="109" width="170" height="38" rx="8"/><text class="tx" x="105" y="132.5" text-anchor="middle">3 Rules</text>
+<text class="ts" x="210" y="133" text-anchor="start">“One jump only. Works with a gamepad. Do not change the coins.”</text>
+<rect class="bx-amber" x="20" y="156" width="170" height="38" rx="8"/><text class="tx" x="105" y="179.5" text-anchor="middle">4 Plan first</text>
+<text class="ts" x="210" y="180" text-anchor="start">“Show me the node tree and the signals. Wait for my OK.”</text>
+<rect class="bx-amber" x="20" y="203" width="170" height="38" rx="8"/><text class="tx" x="105" y="226.5" text-anchor="middle">5 Proof</text>
+<text class="ts" x="210" y="227" text-anchor="start">“Test: jump, jump in the air, jump at a wall. Show the results.”</text>
+</svg>
+<figcaption>Beginners write only number 2. Numbers 3 and 5 save you the most time.</figcaption>
+</figure>
+<div class="analogy"><span class="box-t">Analogy</span>
+You send somebody to the market. “Buy fruit” gives you a surprise. “2 kg of red apples, not more than 50 pounds, and bring the receipt” gives you apples.</div>
+<span class="step">One small thing each time</span>
+<div class="tablewrap"><table>
+<thead><tr><th>Too big</th><th>A good size</th></tr></thead>
+<tbody>
+<tr><td class="k">“Make a platform game with 5 levels and a shop”</td><td>“The player can jump on one platform”</td></tr>
+<tr><td class="k">“Add enemies”</td><td>“One enemy walks between two walls. Touching it costs one life”</td></tr>
+<tr><td class="k">“Fix all the bugs”</td><td>“The coin disappears, but the score does not change”</td></tr>
+</tbody>
+</table></div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>A very big first prompt.</b> Symptom: 40 new files, something is broken, and you do not know where to begin.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+You find ready prompts on the page <a href="prompts.html">Prompt pack</a>. Copy one and change the words. Do not learn them by heart.</div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">Context, goal, rules, plan first, proof.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. Which part is missing: “Godot 4.8. Add a pause menu. Show me the plan first.”?</summary><p class="a">The rules (which key? does the sound stop?) and the proof.</p></details>
+<details class="q"><summary>Q2. Why ask for “jump in the air” in the proof?</summary><p class="a">It tests what must <b>not</b> happen. Bugs like to hide there.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p06-t4"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t5">
+<h2><span class="num">6.5</span>The working loop, and the review</h2>
+<span class="step">What happens</span>
+<figure class="fig">
+<svg viewBox="0 0 760 255" role="img" aria-label="The working loop: ask, plan, build, run and test, play, and then save in Git, or go back with the exact step that failed">
+<defs><marker id="g3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="g3rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-amber" x="12" y="60" width="132" height="66" rx="8"/><text class="tx" x="78" y="90" text-anchor="middle">You ask</text><text class="ts" x="78" y="107" text-anchor="middle">one small thing</text>
+<circle class="dot" cx="78" cy="45" r="11"/><text class="dn" x="78" y="49.5" text-anchor="middle">1</text>
+<rect class="bx-green" x="162" y="60" width="132" height="66" rx="8"/><text class="tx" x="228" y="90" text-anchor="middle">Agent plans</text><text class="ts" x="228" y="107" text-anchor="middle">tree + signals</text>
+<circle class="dot" cx="228" cy="45" r="11"/><text class="dn" x="228" y="49.5" text-anchor="middle">2</text>
+<rect class="bx-green" x="312" y="60" width="132" height="66" rx="8"/><text class="tx" x="378" y="90" text-anchor="middle">Agent builds</text><text class="ts" x="378" y="107" text-anchor="middle">few files</text>
+<circle class="dot" cx="378" cy="45" r="11"/><text class="dn" x="378" y="49.5" text-anchor="middle">3</text>
+<rect class="bx-green" x="462" y="60" width="132" height="66" rx="8"/><text class="tx" x="528" y="90" text-anchor="middle">Agent tests</text><text class="ts" x="528" y="107" text-anchor="middle">runs, shows proof</text>
+<circle class="dot" cx="528" cy="45" r="11"/><text class="dn" x="528" y="49.5" text-anchor="middle">4</text>
+<rect class="bx-amber" x="612" y="60" width="132" height="66" rx="8"/><text class="tx" x="678" y="90" text-anchor="middle">You play</text><text class="ts" x="678" y="107" text-anchor="middle">2 minutes</text>
+<circle class="dot" cx="678" cy="45" r="11"/><text class="dn" x="678" y="49.5" text-anchor="middle">5</text>
+<path class="ln" d="M144 93H160" marker-end="url(#g3)"/>
+<path class="ln" d="M294 93H310" marker-end="url(#g3)"/>
+<path class="ln" d="M444 93H460" marker-end="url(#g3)"/>
+<path class="ln" d="M594 93H610" marker-end="url(#g3)"/>
+<path class="ln ln-rose dash" d="M678 128V190H78V128" marker-end="url(#g3rose)"/>
+<text class="ts" x="380" y="182" text-anchor="middle">something is wrong: say at which step it stopped</text>
+<text class="ts" x="380" y="225" text-anchor="middle">All good? Save it in Git. Then ask for the next small thing.</text>
+</svg>
+<figcaption>Orange = you. Green = the agent.</figcaption>
+</figure>
+<span class="step">Review without reading each line</span>
+<div class="tablewrap"><table>
+<thead><tr><th>Look at</th><th>Good sign</th><th>Bad sign</th></tr></thead>
+<tbody>
+<tr><td class="k">The list of changed files</td><td>2–6 files, and you know why</td><td>20 files for a small wish</td></tr>
+<tr><td class="k">The node tree</td><td>Each node has one job</td><td>“Manager”, “Manager2”</td></tr>
+<tr><td class="k">The signals</td><td>Names of things that happened</td><td>A coin that knows the score text</td></tr>
+<tr><td class="k">The proof</td><td>Real output, screenshot</td><td>“Should work”</td></tr>
+<tr><td class="k">The errors panel</td><td>Empty</td><td>“Only warnings, you can ignore them”</td></tr>
+</tbody>
+</table></div>
+<div class="analogy"><span class="box-t">Analogy</span>
+The owner of a house does not check each brick. He opens the water, tries the doors, turns on the lights, and looks at the plan.</div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<ul>
+  <li><b>You do not save after a good step.</b> Symptom: the next change breaks the game, and there is no way back.</li>
+  <li><b>The agent goes in circles.</b> Symptom: three “fixes”, the same bug. Stop. Go back to the last good version, and ask for the <b>cause</b> first.</li>
+</ul></div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+For a hard bug: <i>“Do not change anything. Give me the 3 most possible causes, and a small test for each one. Run the tests. Then tell me which one it is.”</i></div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">Small step, proof, play, save. Then the next one.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. The agent repaired the same bug for the third time, and it is still there. What now?</summary><p class="a">Go back to the last good version, and ask for causes and tests, not for a repair.</p></details>
+<details class="q"><summary>Q2. When do you save in Git?</summary><p class="a">After each small step that works and that you played.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p06-t5"> I understood this topic</label>
+</section>
+
+<section class="topic" id="know">
+<h2><span class="num">🧰</span>Know it exists</h2>
+<p>Do not memorise. Remember only that Godot <b>can</b> do this, so you can ask for it.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Godot can…</th><th>Ask the AI for it when…</th></tr></thead>
+<tbody>
+<tr><td class="k">Check a script for errors without running it</td><td>After each change by an agent</td></tr>
+<tr><td class="k">Play the game alone and save a video (<b>movie writer</b>)</td><td>You want to see the animation, not only a picture</td></tr>
+<tr><td class="k">A test add-on, for example <b>GUT</b> or <b>gdUnit4</b></td><td>More than about ten rules to test</td></tr>
+<tr><td class="k">Let the agent read the docs (web, or a docs MCP)</td><td>It invents functions that do not exist</td></tr>
+<tr><td class="k">Two agents: one builds, one reviews</td><td>Important changes. The second one has fresh eyes</td></tr>
+<tr><td class="k">Rules about AI in other projects</td><td>Before you send AI-made code to an open-source project, read its rules. Ask also for the rules of the shop where you sell</td></tr>
+</tbody>
+</table></div>
+</section>
+
+<section class="topic" id="lab">
+<h2><span class="num">🧪</span>Lab 6: the bug hunt</h2>
+<div class="lab"><span class="box-t">Goal</span>
+The agent hides three bugs. You find the <b>station</b> of each bug (lesson 4), only by playing.</div>
+<h3>Step 1: write down your predictions</h3>
+<ol>
+  <li>Which bug is harder to find: one with a red error, or one without?</li>
+  <li>How many bugs can you find only from the symptom?</li>
+</ol>
+<h3>Step 2: give this prompt to your agent</h3>
+<pre class="prompt">Read LearnGodot/AGENTS.md. Use LearnGodot/game/.
+
+First be sure that the current version is safe in Git; if it is not, stop and tell me.
+Then hide 3 bugs in the game, one of each kind:
+  a) a wrong layer or mask   b) a signal problem   c) a movement without delta
+Do NOT tell me where they are. Only say "ready".
+
+I will play and tell you for each bug: the symptom, and the step where I think it stops
+(action, script, body, touch, signal, score). Answer only "warm" or "cold", and give
+a small hint if I ask.
+
+When I found all 3, or when I say "show me", explain each bug in 2 sentences, bring the
+good version back, and prove that all the tests pass.</pre>
+<h3>Step 3: compare</h3>
+<details class="q"><summary>Open after you have the agent's result</summary><div class="a">
+<p>This is what <b>should</b> happen, from the Godot documentation. This lab was not run while writing the page, so if your result is different, ask the agent <b>why</b>.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Question</th><th>Expected</th><th>What it proves</th></tr></thead>
+<tbody>
+<tr><td class="k">Bug a</td><td>Something is not touched, and there is no error</td><td>A mask fails in silence</td></tr>
+<tr><td class="k">Bug b</td><td>Nothing happens, or it happens twice</td><td>Is it connected? One time?</td></tr>
+<tr><td class="k">Bug c</td><td>The speed changes with the picture rate</td><td>Try 30 and 120 pictures per second</td></tr>
+</tbody>
+</table></div>
+</div></details>
+<label class="got"><input type="checkbox" data-key="p06-lab"> I predicted, ran it and compared</label>
+</section>
+
+<section class="topic" id="agent">
+<h2><span class="num">🤖</span>Practice: write the prompt yourself</h2>
+<p>Read the case, then write your own prompt <b>before</b> you open the example.</p>
+<div class="design"><span class="box-t">The case</span>
+The jump of the hero “feels bad”. Sometimes you press jump and nothing happens. You also fall when you are sure that you were still on the platform.</div>
+<p>Your prompt should answer: <b>what do I feel? What can be measured? How do I choose?</b></p>
+<details class="q"><summary>See an example prompt</summary>
+<pre class="prompt">Godot 4.8. The jump in LearnGodot/game/ feels unfair:
+- sometimes I press jump just before I land, and nothing happens
+- sometimes I press jump just after the edge of the platform, and I fall
+
+Do not change anything yet. Tell me the names of the usual solutions for these two
+problems, in simple words, and what each one costs.
+Then add them with values that I can change in the editor. Start with small values.
+Test: press jump 0.05 seconds before landing, and 0.05 seconds after the edge. Both must
+jump. Press 0.5 seconds after the edge: it must NOT jump. Show me the results.
+Then I will play and choose the final values.</pre>
+<p>Notice: you did not know the names (<b>jump buffer</b> and <b>coyote time</b>), and that is fine. You described the symptom well, and the agent knows the names.</p>
+</details>
+<div class="agent"><span class="box-t">Check the agent's answer</span>
+<ul>
+  <li>☐ It gave the two names and explained them.</li>
+  <li>☐ The values are in the editor.</li>
+  <li>☐ The third test (must not jump) is there.</li>
+  <li>☐ <b>You</b> played and chose the values.</li>
+</ul></div>
+<label class="got"><input type="checkbox" data-key="p06-agent"> I wrote my own prompt</label>
+</section>
+
+<section class="topic" id="recap">
+<h2><span class="num">✔</span>Lesson 6 recap</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Term</th><th>Its role</th><th>When you think about it</th></tr></thead>
+<tbody>
+<tr><td class="k">Headless</td><td>Run without a window</td><td>The agent tests by itself</td></tr>
+<tr><td class="k">MCP</td><td>A standard way to give tools to an agent</td><td>The agent must work inside the editor</td></tr>
+<tr><td class="k">AGENTS.md</td><td>Your rules, written once</td><td>The same mistake comes again</td></tr>
+<tr><td class="k">Plan first</td><td>See the tree before the work</td><td>Everything bigger than one file</td></tr>
+<tr><td class="k">Proof</td><td>Real output, not promises</td><td>Each time</td></tr>
+<tr><td class="k">Small step</td><td>One wish in one prompt</td><td>Each time</td></tr>
+</tbody>
+</table></div>
+<div class="remember"><span class="box-t">The whole lesson in one sentence</span><p class="mem">Give the agent eyes, rules and small tasks, ask for proof, and play the game yourself.</p></div>
+<p style="margin-top:14px"><b>Next lesson:</b> we finish the game: start, win, lose, save, and export it for a friend.</p>
+</section>
+
+<section class="topic" id="sources">
+<h2><span class="num">📚</span>Sources</h2>
+<p class="note">Only if you want to check a fact. You do not need to read them.</p>
+<ul>
+  <li>Commands for headless, check, movie: <a href="https://docs.godotengine.org/en/stable/tutorials/editor/command_line_tutorial.html">Command line tutorial</a></li>
+  <li>One community MCP server: version, license, what it runs, telemetry: <a href="https://github.com/hi-godot/godot-ai">godot-ai</a></li>
+  <li>.import files and .godot folder: <a href="https://docs.godotengine.org/en/stable/tutorials/assets_pipeline/import_process.html">Import process</a></li>
+  <li>.uid files: <a href="https://godotengine.org/article/uid-changes-coming-to-godot-4-4/">UID changes in Godot 4.4</a></li>
+</ul>
+</section>
+
+</main>
+</body>
+</html>

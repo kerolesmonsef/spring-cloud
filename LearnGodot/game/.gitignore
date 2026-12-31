@@ -1,0 +1,6 @@
+# Godot cache: created again by the editor. Keep *.import and *.uid in Git.
+.godot/
+# Exported games
+build/
+# Android build template
+/android/

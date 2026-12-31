@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prompt pack</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js"></script>
+</head>
+<body>
+<main>
+
+<p class="eyebrow">Reference</p>
+<h1>Prompt pack</h1>
+<p class="lede">Ready prompts for your agent. Copy one, and change the words in <b>[ ]</b>. The five parts are in <a href="06-ai-agents.html#t4">lesson 6</a>: context, goal, rules, plan first, proof.</p>
+
+<section class="topic" id="start">
+<h2><span class="num">1</span>Start a session</h2>
+<p>Every time, at the beginning.</p>
+<pre class="prompt">Read LearnGodot/AGENTS.md and LearnGodot/game/AGENTS.md.
+Tell me in 5 lines: what the game can do now, what is not finished, and if it starts
+without errors (run it and check). Do not change anything.</pre>
+<div class="agent"><span class="box-t">Then check</span>
+It really started the game, and did not only read the files.</div>
+</section>
+
+<section class="topic" id="feature">
+<h2><span class="num">2</span>Add one feature</h2>
+<p>One small wish. Change the words in [ ].</p>
+<pre class="prompt">Godot 4.8, GDScript, LearnGodot/game/.
+Goal: [the player can jump on platforms].
+Rules: [one jump only; works with keyboard and gamepad; the coins do not change].
+
+First show me: the node tree, the signals (who sends, who listens), and the files you
+will change. Wait for my OK.
+Then build it, start the game, and test: [normal jump, jump in the air, jump at a wall].
+Show me real output. Do not say "should work".</pre>
+<div class="agent"><span class="box-t">Then check</span>
+Few files. The tests also check what must <b>not</b> happen.</div>
+</section>
+
+<section class="topic" id="bug">
+<h2><span class="num">3</span>Find a bug</h2>
+<p>Something is wrong, and you do not know why.</p>
+<pre class="prompt">Do not change anything yet.
+Symptom: [I walk over the coin, it disappears, but the score stays 0].
+What works: [the touch works, other coins too].
+When: [always / only after the second level].
+
+Give me the 3 most possible causes, and a small test for each one. Run the tests.
+Tell me the real cause in 2 sentences. Then repair only this, and add a test for it.</pre>
+<div class="agent"><span class="box-t">Then check</span>
+It showed the <b>cause</b> before the repair.</div>
+</section>
+
+<section class="topic" id="explain">
+<h2><span class="num">4</span>Explain what we have</h2>
+<p>You want to understand, not to change.</p>
+<pre class="prompt">Explain [the Player scene] to me. I know nodes, scenes, signals, delta, and layers.
+Give me: the node tree with one reason for each node, then a list "when Godot calls
+what, and what happens then", in order. No code. End with one question to test me.</pre>
+<div class="agent"><span class="box-t">Then check</span>
+You can tell the order in your own words.</div>
+</section>
+
+<section class="topic" id="review">
+<h2><span class="num">5</span>Review the project</h2>
+<p>After some features, or before you share.</p>
+<pre class="prompt">Review LearnGodot/game/ like a strict teacher. Do not change anything. Look for:
+- movement without delta, or bodies that move outside the physics clock
+- nodes that reach up to their parent or know far nodes by path
+- created nodes that are never deleted
+- layers and masks that nobody needs
+- saves in the project folder, fixed keys, old Godot 3 names
+
+Give me a table: place, problem, what the player would see, how serious (1-3).
+Maximum 7 rows, the most serious first. If something is good, say it too.</pre>
+<div class="agent"><span class="box-t">Then check</span>
+Each row has a <b>symptom</b>, not only an opinion.</div>
+</section>
+
+<section class="topic" id="feel">
+<h2><span class="num">6</span>Change the feeling</h2>
+<p>It works, but it does not feel good.</p>
+<pre class="prompt">In LearnGodot/game/, [the jump feels heavy and slow].
+Do not change the rules of the game. Tell me which values make this feeling, and put
+them in the editor so that I can change them while I play.
+Give me 3 sets of values: soft, normal, fast. I will play and choose.</pre>
+<div class="agent"><span class="box-t">Then check</span>
+<b>You</b> choose, not the agent.</div>
+</section>
+
+<section class="topic" id="look">
+<h2><span class="num">7</span>Check the look</h2>
+<p>After a change of the UI or the pictures.</p>
+<pre class="prompt">Start the game in a normal window, not headless. Send me screenshots of: [menu, game,
+game over] in 3 sizes: phone (tall), 1920x1080, very wide.
+Look at them yourself first: is a text cut, is something outside, is something hidden
+behind something else? Repair it, and send me the new screenshots.</pre>
+<div class="agent"><span class="box-t">Then check</span>
+The pictures come from the running game.</div>
+</section>
+
+<section class="topic" id="rule">
+<h2><span class="num">8</span>Learn from a mistake</h2>
+<p>The agent made the same mistake again.</p>
+<pre class="prompt">You made this mistake: [you used an old Godot 3 name].
+Add ONE short rule to LearnGodot/game/AGENTS.md so that it does not happen again.
+Then check the project for the same mistake in other places.</pre>
+<div class="agent"><span class="box-t">Then check</span>
+The rule is one line, and clear.</div>
+</section>
+
+</main>
+</body>
+</html>

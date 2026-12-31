@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1 · How Godot runs</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js"></script>
+</head>
+<body>
+<main>
+
+<p class="eyebrow">Lesson 1 of 7 · Basics</p>
+<h1>What does Godot do when you press Play?</h1>
+<p class="lede">This lesson has <b>one main idea</b>: a game is a <b>loop</b> that never stops. Godot runs the loop. You (or your agent) only say what must happen inside it.</p>
+
+<div class="goals">
+  <span class="box-t" style="color:var(--blue)">By the end of this lesson you can</span>
+<ul>
+  <li>Say what a game engine does for you, and what it does not do.</li>
+  <li>Follow one frame, step by step, in the right order.</li>
+  <li>Explain why physics has its own clock.</li>
+  <li>Tell the story from “Play” to the first picture.</li>
+</ul>
+  <div class="meta"><span>⏱ about 35 minutes</span><span>🧩 5 topics + 1 lab the agent runs</span><span>🧠 nothing to memorise: no commands, no code</span></div>
+</div>
+
+<section class="topic" id="t1">
+<h2><span class="num">1.1</span>What is a game engine?</h2>
+<span class="step">What it is</span>
+<p>Every game needs the same boring work: draw pictures, play sound, read the keyboard, see when two things touch. A <b>game engine</b> is a program that already does this work. <b>Godot</b> is a free and open-source engine for 2D and 3D games.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 250" role="img" aria-label="Without an engine you write drawing, sound, input, collisions and the game. With an engine you write only the game">
+<defs></defs>
+<rect class="bx" x="15" y="20" width="340" height="215" rx="8"/><text class="tx" x="185" y="42" text-anchor="middle">Without an engine</text>
+<rect class="bx-rose" x="35" y="55" width="145" height="34" rx="8"/><text class="tx" x="107.5" y="76.5" text-anchor="middle">Draw pictures</text>
+<rect class="bx-rose" x="190" y="55" width="145" height="34" rx="8"/><text class="tx" x="262.5" y="76.5" text-anchor="middle">Play sound</text>
+<rect class="bx-rose" x="35" y="97" width="145" height="34" rx="8"/><text class="tx" x="107.5" y="118.5" text-anchor="middle">Read keyboard</text>
+<rect class="bx-rose" x="190" y="97" width="145" height="34" rx="8"/><text class="tx" x="262.5" y="118.5" text-anchor="middle">Detect collisions</text>
+<rect class="bx-rose" x="35" y="145" width="300" height="34" rx="8"/><text class="tx" x="185" y="166.5" text-anchor="middle">Run on Windows, Android, web…</text>
+<rect class="bx-green" x="35" y="190" width="300" height="34" rx="8"/><text class="tx" x="185" y="211.5" text-anchor="middle">Your game</text>
+<rect class="bx" x="405" y="20" width="340" height="215" rx="8"/><text class="tx" x="575" y="42" text-anchor="middle">With Godot</text>
+<rect class="bx-blue" x="425" y="55" width="300" height="124" rx="8"/><text class="tx" x="575" y="114" text-anchor="middle">Godot does this part</text><text class="ts" x="575" y="131" text-anchor="middle">drawing · sound · input · collisions · export</text>
+<rect class="bx-green" x="425" y="190" width="300" height="34" rx="8"/><text class="tx" x="575" y="211.5" text-anchor="middle">Your game</text>
+</svg>
+<figcaption>Red = you must build it. Blue = Godot gives it to you. Green = the part that makes your game special.</figcaption>
+</figure>
+<div class="analogy"><span class="box-t">Analogy</span>
+You know <b>Spring Boot</b>: it already has the web server, and you write only your business logic. Godot is the same idea for games. The engine calls <b>your</b> code at the right time.</div>
+<span class="step">When to use it</span>
+<div class="tablewrap"><table>
+<thead><tr><th>You want</th><th>Godot?</th></tr></thead>
+<tbody>
+<tr><td class="k">A 2D game, or a small or medium 3D game</td><td>Yes, a very good choice</td></tr>
+<tr><td class="k">To learn how games work</td><td>Yes: free, small, and simple</td></tr>
+<tr><td class="k">A game with the graphics of the biggest studios</td><td>Possible, but other engines have more ready tools for it</td></tr>
+<tr><td class="k">A normal business website</td><td>No. Use web tools</td></tr>
+</tbody>
+</table></div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>You expect the engine to make the game fun.</b> Symptom: everything moves and has sound, but nobody wants to play it again. The rules, the levels and the feeling are your job.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Say which engine version you use: <i>“This is Godot 4.8, with GDScript.”</i> Then check: did the agent use old names from Godot 3? Many old tutorials are for Godot 3, and agents learned from them too.</div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">The engine does the common work. You make the game.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. Who finds out that the player touched a coin: Godot or you?</summary><p class="a">Godot tells you “they touched”. You decide what it means: +1 point.</p></details>
+<details class="q"><summary>Q2. In Spring you do not write the web server. What do you not write in Godot?</summary><p class="a">The loop, the drawing, the sound system, the input reading and the collision checks.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p01-t1"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t2">
+<h2><span class="num">1.2</span>The project, the editor, and the exported game</h2>
+<span class="step">What it is</span>
+<p>Three things have the name “Godot” in daily talk, and beginners mix them:</p>
+<ul>
+  <li>The <b>project</b>: a normal folder with your files.</li>
+  <li>The <b>editor</b>: the program where you see and change the project.</li>
+  <li>The <b>exported game</b>: the final file that players open. They do not need Godot.</li>
+</ul><figure class="fig">
+<svg viewBox="0 0 760 235" role="img" aria-label="You and the agent change project files. The editor shows the files. Export turns them into a game for players">
+<defs><marker id="g2green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker><marker id="g2amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-amber" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-green" x="15" y="25" width="150" height="55" rx="8"/><text class="tx" x="90" y="49.5" text-anchor="middle">You</text><text class="ts" x="90" y="66.5" text-anchor="middle">in the editor</text>
+<rect class="bx-green" x="15" y="150" width="150" height="55" rx="8"/><text class="tx" x="90" y="174.5" text-anchor="middle">AI agent</text><text class="ts" x="90" y="191.5" text-anchor="middle">edits the files</text>
+<rect class="bx-blue" x="260" y="55" width="220" height="120" rx="8"/><text class="tx" x="370" y="77" text-anchor="middle">Project folder</text>
+<text class="ts" x="370" y="102" text-anchor="middle">scenes (what is there)</text>
+<text class="ts" x="370" y="124" text-anchor="middle">scripts (what it does)</text>
+<text class="ts" x="370" y="146" text-anchor="middle">pictures, sounds, settings</text>
+<rect class="bx-amber" x="590" y="25" width="155" height="55" rx="8"/><text class="tx" x="667.5" y="49.5" text-anchor="middle">Play</text><text class="ts" x="667.5" y="66.5" text-anchor="middle">test it now</text>
+<rect class="bx-amber" x="590" y="150" width="155" height="55" rx="8"/><text class="tx" x="667.5" y="174.5" text-anchor="middle">Export</text><text class="ts" x="667.5" y="191.5" text-anchor="middle">a game for players</text>
+<path class="ln ln-green" d="M165 52L258 90" marker-end="url(#g2green)"/>
+<path class="ln ln-green" d="M165 177L258 140" marker-end="url(#g2green)"/>
+<path class="ln ln-amber" d="M480 90L588 52" marker-end="url(#g2amber)"/>
+<path class="ln ln-amber" d="M480 140L588 177" marker-end="url(#g2amber)"/>
+</svg>
+<figcaption>The project is just a folder of files. That is why an AI agent can work on it.</figcaption>
+</figure>
+<div class="analogy"><span class="box-t">Analogy</span>
+The project is the <b>recipe and the ingredients</b>. The editor is the <b>kitchen</b>. The exported game is the <b>meal</b>. The customer never enters your kitchen.</div>
+<span class="step">Why you must know this</span>
+<p>Scenes, scripts and settings are <b>text files</b>. So Git can follow them, and an agent can read and change them without clicking anything.</p>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>The agent and the open editor change the same scene.</b> Symptom: the agent says “done”, you save in the editor, and its change disappears. Save first, let the agent work, then reload.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Ask: <i>“Tell me which files you will change before you start.”</i> Then look at the list in Git. A small request should change only a few files.</div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">The project is a folder, the editor is a window to it, the export is the game.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. Your friend wants to play your game. What do you send?</summary><p class="a">The exported game. Not the project folder.</p></details>
+<details class="q"><summary>Q2. Why can an AI agent build a scene without a mouse?</summary><p class="a">A scene is saved as a text file, so the agent can write it.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p01-t2"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t3">
+<h2><span class="num">1.3</span>The game loop: one frame in order</h2>
+<span class="step">What happens</span>
+<p>A web server <b>waits</b> for a request. A game does not wait. It goes around a circle all the time. One trip is called a <b>frame</b>, and it gives one picture on the screen.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 290" role="img" aria-label="The game loop: read input, physics ticks, process, draw, then start again">
+<defs><marker id="g3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="g3blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-blue" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-green" x="15" y="60" width="160" height="80" rx="8"/><text class="tx" x="95" y="97" text-anchor="middle">Input</text><text class="ts" x="95" y="114" text-anchor="middle">what did the player press?</text>
+<circle class="dot" cx="95" cy="40" r="11"/><text class="dn" x="95" y="44.5" text-anchor="middle">1</text>
+<rect class="bx-amber" x="205" y="60" width="160" height="80" rx="8"/><text class="tx" x="285" y="97" text-anchor="middle">Physics</text><text class="ts" x="285" y="114" text-anchor="middle">move and check hits</text>
+<circle class="dot" cx="285" cy="40" r="11"/><text class="dn" x="285" y="44.5" text-anchor="middle">2</text>
+<rect class="bx-blue" x="395" y="60" width="160" height="80" rx="8"/><text class="tx" x="475" y="97" text-anchor="middle">Process</text><text class="ts" x="475" y="114" text-anchor="middle">your other logic</text>
+<circle class="dot" cx="475" cy="40" r="11"/><text class="dn" x="475" y="44.5" text-anchor="middle">3</text>
+<rect class="bx" x="585" y="60" width="160" height="80" rx="8"/><text class="tx" x="665" y="97" text-anchor="middle">Draw</text><text class="ts" x="665" y="114" text-anchor="middle">show the picture</text>
+<circle class="dot" cx="665" cy="40" r="11"/><text class="dn" x="665" y="44.5" text-anchor="middle">4</text>
+<path class="ln" d="M175 100H203" marker-end="url(#g3)"/>
+<path class="ln" d="M365 100H393" marker-end="url(#g3)"/>
+<path class="ln" d="M555 100H583" marker-end="url(#g3)"/>
+<path class="ln ln-blue dash" d="M665 140V185H95V142" marker-end="url(#g3blue)"/>
+<text class="ts" x="380" y="205" text-anchor="middle">again and again, usually 60 times or more every second</text>
+<rect class="bx" x="130" y="225" width="500" height="48" rx="8"/><text class="tx" x="380" y="246" text-anchor="middle">If the player presses nothing, the loop still runs</text><text class="ts" x="380" y="263" text-anchor="middle">the enemy still walks, the clock still counts</text>
+</svg>
+<figcaption>One trip around the loop = one frame = one picture on the screen.</figcaption>
+</figure>
+<div class="analogy"><span class="box-t">Analogy</span>
+A cartoon book: each page is a little different, and when you turn the pages fast you see movement. Godot <b>draws the next page</b> while you watch.</div>
+<span class="step">The order matters</span>
+<p>Input comes first, so the player feels a fast answer. Drawing comes last, so the picture shows the newest positions.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Step</th><th>Question it answers</th><th>In our coin game</th></tr></thead>
+<tbody>
+<tr><td class="k">1 · Input</td><td>What did the player do?</td><td>The right key is down</td></tr>
+<tr><td class="k">2 · Physics</td><td>Where is everything? What touched what?</td><td>The player moves right and touches a coin</td></tr>
+<tr><td class="k">3 · Process</td><td>What else changes?</td><td>The coin picture turns, the clock counts</td></tr>
+<tr><td class="k">4 · Draw</td><td>What does the player see?</td><td>The new picture, with score 1</td></tr>
+</tbody>
+</table></div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>One step takes too long.</b> The next picture must wait for it. Symptom: the game freezes for a moment (a “stutter”), for example when it loads a big file in the middle of the level.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Do not say only “it is slow”. Say: <i>“The game stutters when a new level starts. Measure which step of the frame is slow before you change anything.”</i></div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">Input, physics, process, draw. Then again.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. The player presses nothing. Does your code still run?</summary><p class="a">Yes. The loop never waits. That is how enemies move alone.</p></details>
+<details class="q"><summary>Q2. A calculation takes one full second. What does the player see?</summary><p class="a">A frozen picture for one second, because “draw” must wait.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p01-t3"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t4">
+<h2><span class="num">1.4</span>Two clocks: pictures and physics</h2>
+<span class="step">What it is</span>
+<p>A strong computer can draw 120 pictures per second, and a weak phone 30. But a ball must fall with the <b>same speed</b> on both. So Godot has two clocks:</p>
+<ul>
+  <li>The <b>frame</b> clock (“process”): once per picture. As fast as the machine can.</li>
+  <li>The <b>physics</b> clock (“physics process”): a fixed rate, <b>60 ticks per second</b> by default.</li>
+</ul><figure class="fig">
+<svg viewBox="0 0 760 255" role="img" aria-label="At 60 frames per second each frame has one physics tick. At 120, every second frame has one. At 30, each frame has two">
+<defs></defs>
+<text class="tx" x="15" y="46" text-anchor="start">60 pictures / s</text>
+<rect class="bx" x="180.0" y="20" width="132.0" height="46" rx="8"/>
+<rect class="bx-amber" x="186.0" y="32" width="18" height="22" rx="8"/>
+<rect class="bx" x="320.0" y="20" width="132.0" height="46" rx="8"/>
+<rect class="bx-amber" x="326.0" y="32" width="18" height="22" rx="8"/>
+<rect class="bx" x="460.0" y="20" width="132.0" height="46" rx="8"/>
+<rect class="bx-amber" x="466.0" y="32" width="18" height="22" rx="8"/>
+<rect class="bx" x="600.0" y="20" width="132.0" height="46" rx="8"/>
+<rect class="bx-amber" x="606.0" y="32" width="18" height="22" rx="8"/>
+<text class="ts" x="15" y="64" text-anchor="start">1 tick each</text>
+<text class="tx" x="15" y="121" text-anchor="start">120 pictures / s</text>
+<rect class="bx" x="180.0" y="95" width="62.0" height="46" rx="8"/>
+<rect class="bx-amber" x="186.0" y="107" width="18" height="22" rx="8"/>
+<rect class="bx" x="250.0" y="95" width="62.0" height="46" rx="8"/>
+<rect class="bx" x="320.0" y="95" width="62.0" height="46" rx="8"/>
+<rect class="bx-amber" x="326.0" y="107" width="18" height="22" rx="8"/>
+<rect class="bx" x="390.0" y="95" width="62.0" height="46" rx="8"/>
+<rect class="bx" x="460.0" y="95" width="62.0" height="46" rx="8"/>
+<rect class="bx-amber" x="466.0" y="107" width="18" height="22" rx="8"/>
+<rect class="bx" x="530.0" y="95" width="62.0" height="46" rx="8"/>
+<rect class="bx" x="600.0" y="95" width="62.0" height="46" rx="8"/>
+<rect class="bx-amber" x="606.0" y="107" width="18" height="22" rx="8"/>
+<rect class="bx" x="670.0" y="95" width="62.0" height="46" rx="8"/>
+<text class="ts" x="15" y="139" text-anchor="start">some have none</text>
+<text class="tx" x="15" y="196" text-anchor="start">30 pictures / s</text>
+<rect class="bx" x="180.0" y="170" width="272.0" height="46" rx="8"/>
+<rect class="bx-amber" x="186.0" y="182" width="18" height="22" rx="8"/>
+<rect class="bx-amber" x="210.0" y="182" width="18" height="22" rx="8"/>
+<rect class="bx" x="460.0" y="170" width="272.0" height="46" rx="8"/>
+<rect class="bx-amber" x="466.0" y="182" width="18" height="22" rx="8"/>
+<rect class="bx-amber" x="490.0" y="182" width="18" height="22" rx="8"/>
+<text class="ts" x="15" y="214" text-anchor="start">2 ticks each</text>
+<text class="ts" x="460" y="243" text-anchor="middle">one box = one picture on the screen · small orange box = one physics tick</text>
+</svg>
+<figcaption>The same moment of time in three computers. The pictures change, but the physics ticks are always 4.</figcaption>
+</figure>
+<div class="analogy"><span class="box-t">Analogy</span>
+The physics clock is a <b>heartbeat</b>: always regular. The frame clock is your <b>steps</b>: fast or slow, it depends on how strong you are.</div>
+<span class="step">When to use which</span>
+<div class="tablewrap"><table>
+<thead><tr><th>Clock</th><th>Use it for</th></tr></thead>
+<tbody>
+<tr><td class="k">Physics</td><td>Everything that moves and can hit something: player, enemy, bullet</td></tr>
+<tr><td class="k">Frame</td><td>Everything you only look at: a turning coin, a clock, a health bar</td></tr>
+</tbody>
+</table></div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>A moving body is on the wrong clock.</b> Symptom: it shakes, or it sometimes goes through a wall, and only on some machines.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Check one thing in the code: <b>is the movement of the player in the physics function?</b> If it is in the frame function, ask for the reason.</div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">It can hit something? Physics clock. You only look at it? Frame clock.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. A bullet: which clock?</summary><p class="a">Physics. It must hit things.</p></details>
+<details class="q"><summary>Q2. The game runs at 30 pictures per second. How many physics ticks in one second?</summary><p class="a">Still 60. Usually two ticks for each picture.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p01-t4"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t5">
+<h2><span class="num">1.5</span>From “Play” to the first picture</h2>
+<span class="step">What happens</span>
+<p>Before the loop starts, Godot prepares everything one time, always in this order:</p>
+<figure class="fig">
+<svg viewBox="0 0 760 265" role="img" aria-label="Six steps from pressing Play to the running loop">
+<defs><marker id="g5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx" x="20" y="40" width="220" height="62" rx="8"/><text class="tx" x="130" y="68" text-anchor="middle">Read the settings</text><text class="ts" x="130" y="85" text-anchor="middle">which scene is first?</text>
+<circle class="dot" cx="130" cy="28" r="11"/><text class="dn" x="130" y="32.5" text-anchor="middle">1</text>
+<rect class="bx" x="270" y="40" width="220" height="62" rx="8"/><text class="tx" x="380" y="68" text-anchor="middle">Open the window</text><text class="ts" x="380" y="85" text-anchor="middle">create the root</text>
+<circle class="dot" cx="380" cy="28" r="11"/><text class="dn" x="380" y="32.5" text-anchor="middle">2</text>
+<rect class="bx-blue" x="520" y="40" width="220" height="62" rx="8"/><text class="tx" x="630" y="68" text-anchor="middle">Load the autoloads</text><text class="ts" x="630" y="85" text-anchor="middle">the always-there helpers</text>
+<circle class="dot" cx="630" cy="28" r="11"/><text class="dn" x="630" y="32.5" text-anchor="middle">3</text>
+<rect class="bx-blue" x="20" y="160" width="220" height="62" rx="8"/><text class="tx" x="130" y="188" text-anchor="middle">Load the main scene</text><text class="ts" x="130" y="205" text-anchor="middle">add its nodes to the tree</text>
+<circle class="dot" cx="130" cy="148" r="11"/><text class="dn" x="130" y="152.5" text-anchor="middle">4</text>
+<rect class="bx-amber" x="270" y="160" width="220" height="62" rx="8"/><text class="tx" x="380" y="188" text-anchor="middle">Every node says “ready”</text><text class="ts" x="380" y="205" text-anchor="middle">children first, then parents</text>
+<circle class="dot" cx="380" cy="148" r="11"/><text class="dn" x="380" y="152.5" text-anchor="middle">5</text>
+<rect class="bx-green" x="520" y="160" width="220" height="62" rx="8"/><text class="tx" x="630" y="188" text-anchor="middle">The loop starts</text><text class="ts" x="630" y="205" text-anchor="middle">until the player quits</text>
+<circle class="dot" cx="630" cy="148" r="11"/><text class="dn" x="630" y="152.5" text-anchor="middle">6</text>
+<path class="ln" d="M240 71H268" marker-end="url(#g5)"/>
+<path class="ln" d="M490 71H518" marker-end="url(#g5)"/>
+<path class="ln" d="M630 102V120H8V191H18"/>
+<path class="ln" d="M8 191H18" marker-end="url(#g5)"/>
+<path class="ln" d="M240 191H268" marker-end="url(#g5)"/>
+<path class="ln" d="M490 191H518" marker-end="url(#g5)"/>
+</svg>
+<figcaption>Steps 1–5 happen once. Step 6 is where the player lives.</figcaption>
+</figure>
+<div class="analogy"><span class="box-t">Analogy</span>
+A theatre. Open the building, call the staff, put the actors on the stage, everybody says “I am ready”, and <b>then</b> the curtain opens.</div>
+<p>A <b>scene</b> is a group of things that belong together (lesson 2). The <b>main scene</b> is the first one Godot opens. An <b>autoload</b> is a helper that lives during the whole game, for example the total score (lesson 3).</p>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<ul>
+  <li><b>No main scene is chosen.</b> Symptom: you press Play and Godot asks you which scene to run.</li>
+  <li><b>Code asks for something that is not ready yet.</b> Symptom: an error with the word <b>null</b> (“nothing is there”) in the first moment of the game.</li>
+</ul></div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+For an error at the start of the game, ask: <i>“Which step of the start was running, and what was not ready yet?”</i> This is better than “fix the null error”.</div>
+<div class="remember"><span class="box-t">Memory sentence</span><p class="mem">Settings, window, helpers, scene, ready, loop.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. What comes first: the autoloads or the main scene?</summary><p class="a">The autoloads. So the main scene can use them from its first moment.</p></details>
+<details class="q"><summary>Q2. How many times does the “ready” step run for a player who stays in the game?</summary><p class="a">Once. After that, only the loop runs.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p01-t5"> I understood this topic</label>
+</section>
+
+<section class="topic" id="know">
+<h2><span class="num">🧰</span>Know it exists</h2>
+<p>Do not memorise. Remember only that Godot <b>can</b> do this, so you can ask for it.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Godot can…</th><th>Ask the AI for it when…</th></tr></thead>
+<tbody>
+<tr><td class="k">Show how long each step of the frame takes (<b>profiler</b>)</td><td>The game is slow and you do not know why</td></tr>
+<tr><td class="k">Load big files while the game runs (<b>background loading</b>)</td><td>A freeze when a level opens</td></tr>
+<tr><td class="k">Run without a window (<b>headless</b>)</td><td>An agent or a server must test the project</td></tr>
+<tr><td class="k">Limit the pictures per second</td><td>A phone gets hot, or the battery empties fast</td></tr>
+<tr><td class="k">Change the number of physics ticks</td><td>Very fast objects go through walls. Ask for the cost first</td></tr>
+</tbody>
+</table></div>
+</section>
+
+<section class="topic" id="lab">
+<h2><span class="num">🧪</span>Lab 1: watch the loop</h2>
+<div class="lab"><span class="box-t">Goal</span>
+See the order with your own eyes. The agent creates the project that all the next labs use: <code>LearnGodot/game/</code>.</div>
+<h3>Step 1: write down your predictions</h3>
+<ol>
+  <li>Which message comes first: “ready”, “physics” or “process”?</li>
+  <li>How many times will “ready” be printed?</li>
+  <li>The picture rate is limited to 30. How many physics ticks do you see in one second?</li>
+</ol>
+<h3>Step 2: give this prompt to your agent</h3>
+<pre class="prompt">Read LearnGodot/AGENTS.md first. Check that Godot 4.8 is installed; if not, tell me
+how to install it and stop.
+
+Create a new, empty Godot project in LearnGodot/game/ (GDScript, 2D). Add one main scene
+with one node and a script that prints a line when: the node is ready, a physics tick
+runs, a frame (process) runs.
+
+Then run it for a short time and show me:
+1. The first 10 lines, in order.
+2. With the picture rate limited to 30: how many physics ticks and how many frames
+   in one second.
+
+Show the real output. Explain it in 3 simple sentences. Do not explain the commands.</pre>
+<h3>Step 3: compare</h3>
+<details class="q"><summary>Open after you have the agent's result</summary><div class="a">
+<p>We measured this with a small test on Godot 4.8, without a window. Your numbers can be a little different. Look at the pattern.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Question</th><th>Expected</th><th>What it proves</th></tr></thead>
+<tbody>
+<tr><td class="k">Order</td><td>“ready” first. Then the loop. In our run the first 3 frames had <b>only</b> “process”, and then the pairs came: physics, process</td><td>Prepare once, then loop. Inside one frame physics comes first, but a very early or very fast frame can have no tick (topic 1.4)</td></tr>
+<tr><td class="k">How many “ready”</td><td>1</td><td>It is only for preparation</td></tr>
+<tr><td class="k">30 pictures per second</td><td>60 ticks and 30 frames</td><td>The two clocks are different</td></tr>
+</tbody>
+</table></div>
+</div></details>
+<label class="got"><input type="checkbox" data-key="p01-lab"> I predicted, ran it and compared</label>
+</section>
+
+<section class="topic" id="agent">
+<h2><span class="num">🤖</span>Practice: write the prompt yourself</h2>
+<p>Read the case, then write your own prompt <b>before</b> you open the example.</p>
+<div class="design"><span class="box-t">The case</span>
+You want a clock on the screen that counts 60 seconds, and a ball that falls and hits the ground.</div>
+<p>Your prompt should answer: <b>which version? What must the player see? Which clock for which thing? How will the agent prove it?</b></p>
+<details class="q"><summary>See an example prompt</summary>
+<pre class="prompt">Godot 4.8, GDScript, 2D. In LearnGodot/game/ make a small test scene:
+- a countdown text from 60 to 0
+- a ball that falls and stops on the ground
+
+The ball must fall the same way on a slow and on a fast computer. Before you write,
+tell me in 3 lines which part runs on the physics clock and which on the frame clock,
+and why. Then run the scene at 30 and at 120 pictures per second and show me that the
+ball reaches the ground after the same time.</pre>
+<p>Notice: it says <b>what must be true</b> and asks for <b>proof on two speeds</b>.</p>
+</details>
+<div class="agent"><span class="box-t">Check the agent's answer</span>
+<ul>
+  <li>☐ The ball uses the physics clock.</li>
+  <li>☐ The countdown counts real time. It does not count pictures.</li>
+  <li>☐ It <b>showed</b> you the two results.</li>
+  <li>☐ It changed only a few files, and you know which ones.</li>
+</ul></div>
+<label class="got"><input type="checkbox" data-key="p01-agent"> I wrote my own prompt</label>
+</section>
+
+<section class="topic" id="recap">
+<h2><span class="num">✔</span>Lesson 1 recap</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Term</th><th>Its role</th><th>When you think about it</th></tr></thead>
+<tbody>
+<tr><td class="k">Engine</td><td>Does the common work of every game</td><td>You ask “do I have to build this?”</td></tr>
+<tr><td class="k">Project</td><td>The folder with all your files</td><td>Git, and what the agent may change</td></tr>
+<tr><td class="k">Export</td><td>Makes the game for players</td><td>You want to share it</td></tr>
+<tr><td class="k">Frame</td><td>One trip of the loop, one picture</td><td>“Why does it stutter?”</td></tr>
+<tr><td class="k">Physics tick</td><td>A regular step, 60 per second</td><td>Things that move and hit</td></tr>
+<tr><td class="k">Main scene</td><td>The first scene</td><td>The start of the game</td></tr>
+<tr><td class="k">Autoload</td><td>A helper that always lives</td><td>Lesson 3</td></tr>
+</tbody>
+</table></div>
+<div class="remember"><span class="box-t">The whole lesson in one sentence</span><p class="mem">Godot prepares once, and then repeats forever: input, physics, process, draw.</p></div>
+<p style="margin-top:14px"><b>Next lesson:</b> what is inside the game? Everything is a <b>node</b>, and the nodes live in a <b>tree</b>.</p>
+</section>
+
+<section class="topic" id="sources">
+<h2><span class="num">📚</span>Sources</h2>
+<p class="note">Only if you want to check a fact. You do not need to read them.</p>
+<ul>
+  <li>Frame clock and physics clock: <a href="https://docs.godotengine.org/en/stable/tutorials/scripting/idle_and_physics_processing.html">Idle and physics processing</a></li>
+  <li>Process runs after physics and before drawing: <a href="https://docs.godotengine.org/en/stable/classes/class_node.html">Node</a></li>
+  <li>The tree and the order: <a href="https://docs.godotengine.org/en/stable/tutorials/scripting/scene_tree.html">Using SceneTree</a></li>
+</ul>
+</section>
+
+</main>
+</body>
+</html>
