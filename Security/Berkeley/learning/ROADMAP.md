@@ -22,8 +22,8 @@
 | 1 | `01-phone-security.html` | 27 · Phone security | `_li96Tgopco` | ✅ |
 | 2 | `02-security-principles.html` | 1 · Security principles (0:00–2:01:30) | `2IluqgnUdI4` | ✅ |
 | 3 | `03-program-memory.html` | 2 · How a program uses memory (from 2:06, plus 0:00–0:36 of the next video) | `2IluqgnUdI4` | ✅ |
-| 4 | `04-memory-bugs.html` | 3 · Memory safety bugs (from 0:41) | `CqAOqTA54IA` | ⏳ |
-| 5 | `05-memory-bugs-2.html` | 4 · More memory bugs | `CqAOqTA54IA` | ⬜ |
+| 4 | `04-memory-bugs.html` | 3 · Memory safety bugs (0:41–2:09) | `CqAOqTA54IA` | ✅ |
+| 5 | `05-memory-bugs-2.html` | 4 · More memory bugs (from 2:13:56, starts with format strings) | `CqAOqTA54IA` | ⏳ |
 | 6 | `06-memory-defences.html` | 5 · Defences for memory bugs | `Xw-CXkkOFHU` | ⬜ |
 | 7 | `07-intro-crypto.html` | 6 · Introduction to cryptography | `PRkCpVt34ig` | ⬜ |
 | 8 | `08-block-ciphers.html` | 7 · One-time pads & block ciphers | `zsOpTrY11g8` | ⬜ |
@@ -78,3 +78,8 @@ Copy the structure of `01-phone-security.html`: goals → words you need first �
 - Lab 3 (C with gcc and clang, no optimisation, Linux x86-64; Java 21): nested locals 48 bytes lower per call; 0x44332211 stored as 11 22 33 44; a finished function's 64 values are all still readable; endless recursion: C more than 50,000 calls then segmentation fault, Java 21,833 calls then StackOverflowError and it continues.
 - The professor says x86 started with the Z80. The Z80 (1976) is by Zilog, compatible with the Intel 8080; the 8086 is from 1978.
 - Lesson 3 already uses the names RIP (saved EIP) and SFP (saved EBP), and ends with "data is written from low to high, towards the return address". Lesson 4 starts from there.
+- CWE Top 25: out-of-bounds write is number 1 in 2023 and number 5 in 2025 (XSS, SQL injection, CSRF, missing authorization are 1 to 4). No 2026 list at the usual address on 2026-12-31.
+- Broward County 2004: the software that added up absentee ballots, limit about 32,000. The 16-bit explanation is the professor's; the election office also spoke of a human error with the settings.
+- Code Red (2001): about 359,000 computers in one day. Morris worm (1988): buffer overflow in finger. CVE-2022-0185: heap overflow in the Linux kernel, a local user becomes administrator.
+- Lab 4 (gcc, no optimisation, Linux x86-64; Java 21): 21 letters into a 20-byte name change the admin flag to 65; 24 letters on the stack are silent, 32 crash; stack protection stops 32 but not 24; AddressSanitizer stops 24; 50,000 × 50,000 as int = −1,794,967,296.
+- Lesson 4 names the defences (non-executable data, random addresses, stack protection) only shortly. They belong to lesson 6. Labs never contain shellcode or a working exploit.

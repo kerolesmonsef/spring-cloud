@@ -8,7 +8,7 @@ Next lesson: *"I finished lesson N. Read Security/Berkeley/learning/ROADMAP.md a
 - [ ] **Lesson 1: Phone security** (lecture 27) · page ready
 - [ ] **Lesson 2: Security principles** (lecture 1) · page ready
 - [ ] **Lesson 3: How a program uses memory** (lecture 2) · page ready
-- [ ] **Lesson 4: Memory safety bugs** (lecture 3)
+- [ ] **Lesson 4: Memory safety bugs** (lecture 3) · page ready
 - [ ] **Lesson 5: More memory bugs** (lecture 4)
 - [ ] **Lesson 6: Defences for memory bugs** (lecture 5)
 - [ ] **Lesson 7: Introduction to cryptography** (lecture 6)
