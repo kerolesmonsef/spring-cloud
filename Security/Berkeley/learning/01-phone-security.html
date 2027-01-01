@@ -254,6 +254,61 @@ Ask: <i>“Suppose an attacker is already inside our network. What can they read
 </figure>
 <p>The <b>security chip</b> (Apple calls it the Secure Enclave) does one small job. It uses its device key, but it has no way to give it out. So a thief cannot copy the data to a fast computer and guess there. They must ask <b>this chip</b>, and the chip answers slowly, only a few times per minute.</p>
 <p><b>Why two keys, K and K2?</b> If K locked the data directly, a new passcode would mean encrypting everything again. With K2, only the small box is locked again. The professor joked: every problem in cryptography can be solved with <b>one more key</b>.</p>
+<figure class="fig" id="fig-unlock">
+<svg viewBox="0 0 760 490" role="img" aria-label="Unlocking the phone in four steps. You type the passcode. The chip mixes it with the device key and gets K. K unlocks the locked K2 from the storage. K2 unlocks the data">
+<defs><marker id="funlock" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx" x="120" y="20" width="200" height="50" rx="8"/>
+<text class="tx" x="220.0" y="41" text-anchor="middle">Passcode</text>
+<text class="ts" x="220.0" y="59" text-anchor="middle">you type it</text>
+<rect class="bx-green" x="440" y="20" width="200" height="50" rx="8"/>
+<text class="tx" x="540.0" y="41" text-anchor="middle">Device key</text>
+<text class="ts" x="540.0" y="59" text-anchor="middle">never leaves the chip</text>
+<path class="ln" d="M220 70V87H310V103" marker-end="url(#funlock)"/>
+<path class="ln" d="M540 70V87H450V103" marker-end="url(#funlock)"/>
+<rect class="bx-green" x="230" y="105" width="300" height="50" rx="8"/>
+<text class="tx" x="380.0" y="126" text-anchor="middle">PBKDF2 (slow hash)</text>
+<text class="ts" x="380.0" y="144" text-anchor="middle">the chip mixes the two</text>
+<path class="ln" d="M380 155V188" marker-end="url(#funlock)"/>
+<rect class="bx-amber" x="270" y="190" width="220" height="50" rx="8"/>
+<text class="tx" x="380.0" y="211" text-anchor="middle">K</text>
+<text class="ts" x="380.0" y="229" text-anchor="middle">made each time, never saved</text>
+<path class="ln" d="M380 240V283" marker-end="url(#funlock)"/>
+<text class="ts" x="390" y="266" text-anchor="start">K unlocks K2</text>
+<rect class="bx-blue" x="20" y="285" width="210" height="50" rx="8"/>
+<text class="tx" x="125.0" y="306" text-anchor="middle">K2, locked</text>
+<text class="ts" x="125.0" y="324" text-anchor="middle">saved on the storage</text>
+<rect class="bx" x="320" y="285" width="120" height="50" rx="8"/>
+<text class="tx" x="380.0" y="315" text-anchor="middle">AES</text>
+<rect class="bx-amber" x="530" y="285" width="210" height="50" rx="8"/>
+<text class="tx" x="635.0" y="306" text-anchor="middle">K2</text>
+<text class="ts" x="635.0" y="324" text-anchor="middle">ready to use</text>
+<path class="ln" d="M230 310H318" marker-end="url(#funlock)"/>
+<path class="ln" d="M440 310H528" marker-end="url(#funlock)"/>
+<path class="ln" d="M635 335V360H380V383" marker-end="url(#funlock)"/>
+<text class="ts" x="460" y="354" text-anchor="start">K2 unlocks the data</text>
+<rect class="bx-blue" x="20" y="385" width="210" height="50" rx="8"/>
+<text class="tx" x="125.0" y="406" text-anchor="middle">Your data, locked</text>
+<text class="ts" x="125.0" y="424" text-anchor="middle">saved on the storage</text>
+<rect class="bx" x="320" y="385" width="120" height="50" rx="8"/>
+<text class="tx" x="380.0" y="415" text-anchor="middle">AES</text>
+<rect class="bx-amber" x="530" y="385" width="210" height="50" rx="8"/>
+<text class="tx" x="635.0" y="406" text-anchor="middle">Photos and messages</text>
+<text class="ts" x="635.0" y="424" text-anchor="middle">the phone is open</text>
+<path class="ln" d="M230 410H318" marker-end="url(#funlock)"/>
+<path class="ln" d="M440 410H528" marker-end="url(#funlock)"/>
+<circle class="dot" cx="120" cy="20" r="11"/><text class="dn" x="120" y="24" text-anchor="middle">1</text>
+<circle class="dot" cx="230" cy="105" r="11"/><text class="dn" x="230" y="109" text-anchor="middle">2</text>
+<circle class="dot" cx="320" cy="285" r="11"/><text class="dn" x="320" y="289" text-anchor="middle">3</text>
+<circle class="dot" cx="320" cy="385" r="11"/><text class="dn" x="320" y="389" text-anchor="middle">4</text>
+<rect class="bx-green" x="90" y="456" width="16" height="16" rx="3"/>
+<text class="ts" x="114" y="468" text-anchor="start">inside the chip</text>
+<rect class="bx-blue" x="290" y="456" width="16" height="16" rx="3"/>
+<text class="ts" x="314" y="468" text-anchor="start">saved, but locked</text>
+<rect class="bx-amber" x="500" y="456" width="16" height="16" rx="3"/>
+<text class="ts" x="524" y="468" text-anchor="start">exists only while the phone is on</text>
+</svg>
+<figcaption>What happens when you unlock the phone: follow 1 to 4. <b>New passcode?</b> K changes, and K2 is locked again with the new K. K2 itself stays the same, so nobody touches the data.</figcaption>
+</figure>
 <div class="analogy"><span class="box-t">Analogy</span>
 Your house key (K2) is in a small key box beside the door. The passcode opens the key box. You want a new code? Change the code of the key box. You do not change the door.</div>
 <div class="tip"><span class="box-t">Good to know</span>
