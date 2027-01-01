@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>2 · Security principles</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="stylesheet" href="assets/style.css">
 <script src="assets/app.js"></script>
 </head>
@@ -175,6 +176,10 @@ Ask: <i>“List everything that is connected to our network or runs our code, al
 <p class="note">🎬 In the video: <a href="https://youtu.be/2IluqgnUdI4?t=2404">0:40:04</a> the bear · <a href="https://youtu.be/2IluqgnUdI4?t=2527">0:42:07</a> Fort Knox or arms race · <a href="https://youtu.be/2IluqgnUdI4?t=2769">0:46:09</a> personal example · <a href="https://youtu.be/2IluqgnUdI4?t=2829">0:47:09</a> assumptions · <a href="https://youtu.be/2IluqgnUdI4?t=3011">0:50:11</a> trusted computing base</p>
 <span class="step">The story</span>
 <p>Two people run from a bear. You do not need to be faster than the bear. You only need to be faster than <b>the other person</b>. Sometimes security is like this: if you are harder to attack than others, the attacker goes somewhere else. It is not always enough, but sometimes it is.</p>
+<figure class="fig slide">
+<button type="button" class="slide-zoom" aria-label="Make the slide bigger or smaller"><img src="assets/slides/lesson-02-slide-043.webp" width="1440" height="810" loading="lazy" alt="Slide: The Parable of the Bear Race, a bear and a small cartoon figure"></button>
+<figcaption><b>Official slide 43</b> · The bear slide. Its takeaway: a “good enough” defence often makes the attacker go somewhere else.</figcaption>
+</figure>
 <span class="step">Principle 1: know your threat model</span>
 <p>A <b>threat model</b> is a picture of your attacker: <b>who</b> they are, <b>why</b> they attack, and <b>what they have</b> (money, time, skill, access). You need it first, because it decides how much protection is enough.</p>
 <figure class="fig">
@@ -311,6 +316,10 @@ Start with: <i>“Before you design, list the three most likely attackers of thi
 </svg>
 <figcaption>The warning is true, but it is written for another expert. So it protects nobody.</figcaption>
 </figure>
+<figure class="fig slide">
+<button type="button" class="slide-zoom" aria-label="Make the slide bigger or smaller"><img src="assets/slides/lesson-02-slide-052.webp" width="1440" height="810" loading="lazy" alt="Slide: a browser warning rewritten as “Blah blah geekspeak geekspeak geekspeak”"></button>
+<figcaption><b>Official slide 52</b> · The joke version of the old certificate warning. This is what a normal person reads: “blah blah”, and then three ways to make the box go away.</figcaption>
+</figure>
 <span class="step">Principle 2: consider human factors</span>
 <div class="tablewrap"><table>
 <thead><tr><th>People…</th><th>So…</th></tr></thead>
@@ -367,6 +376,10 @@ This is also true for your own APIs. If a developer must <b>remember</b> to chec
 <text class="ts" x="652" y="221" text-anchor="middle">+ explosives</text>
 </svg>
 <figcaption>Safes are sold by <b>time</b>, not as “safe / not safe”. Bar heights are only a sketch.</figcaption>
+</figure>
+<figure class="fig slide">
+<button type="button" class="slide-zoom" aria-label="Make the slide bigger or smaller"><img src="assets/slides/lesson-02-slide-056.webp" width="1440" height="810" loading="lazy" alt="Slide: four safes with price and the time an expert needs to open them"></button>
+<figcaption><b>Official slide 56</b> · The real safes and their prices. More time costs more money.</figcaption>
 </figure>
 <figure class="fig">
 <svg viewBox="0 0 760 150" role="img" aria-label="The safe must resist longer than the guards need to arrive">
@@ -441,6 +454,10 @@ Ask: <i>“Give me three levels: cheap, medium, strong. For each: what it costs 
 </svg>
 <figcaption>Four moments to act. Most teams think only about the second one.</figcaption>
 </figure>
+<figure class="fig slide">
+<button type="button" class="slide-zoom" aria-label="Make the slide bigger or smaller"><img src="assets/slides/lesson-02-slide-062.webp" width="1440" height="810" loading="lazy" alt="Slide: Detect if you can’t prevent. Deterrence, prevention, detection, response"></button>
+<figcaption><b>Official slide 62</b> · The four words to know in English. <b>Deterrence</b> = scare the attacker away before they start.</figcaption>
+</figure>
 <p><b>Detection without response is useless.</b> And you must prepare the response <b>before</b> the bad day. The professor compares it to earthquakes: keep water and food for a week <b>now</b>.</p>
 <div class="tablewrap"><table>
 <thead><tr><th>What the class suggested</th><th>What it is</th></tr></thead>
@@ -495,6 +512,10 @@ Ask: <i>“Suppose an attacker has one employee account now. How do we notice, w
 <path class="ln ln-rose" d="M117 85H148" marker-end="url(#f11rose)"/>
 </svg>
 <figcaption>Constantinople. After one wall, there is another one. You need to break <b>all</b> of them.</figcaption>
+</figure>
+<figure class="fig slide">
+<button type="button" class="slide-zoom" aria-label="Make the slide bigger or smaller"><img src="assets/slides/lesson-02-slide-066.webp" width="1440" height="810" loading="lazy" alt="Slide: photos of the Theodosian Walls of Constantinople"></button>
+<figcaption><b>Official slide 66</b> · The real walls: a moat (water), a wall, a low place, and then a bigger wall.</figcaption>
 </figure>
 <p>Use <b>several different</b> protections, so that one mistake is not the end. Two-factor login is the everyday example. Someone guessed the password? They do not have your phone. Someone stole the phone? They do not know the password.</p>
 <p>But remember topic 2.4: every wall costs something. Ten walls are not always better than two good ones.</p>
@@ -561,6 +582,10 @@ Ask: <i>“Suppose an attacker has one employee account now. How do we notice, w
 </svg>
 <figcaption>One person alone cannot do it, even with both keys.</figcaption>
 </figure>
+<figure class="fig slide">
+<button type="button" class="slide-zoom" aria-label="Make the slide bigger or smaller"><img src="assets/slides/lesson-02-slide-078.webp" width="1440" height="810" loading="lazy" alt="Slide: photos of a nuclear bunker with the sign No Lone Zone, two man policy mandatory"></button>
+<figcaption><b>Official slide 78</b> · Photos from the bunker. The sign says: “No lone zone. Two man policy mandatory.” Nobody may be there alone.</figcaption>
+</figure>
 <p>For very dangerous actions, ask for <b>two people</b>. One bad person is possible. Two bad people who agree with each other are much less likely. Example: big payments need two signatures.</p>
 <p><b>The cinema.</b> One person sells the ticket and <b>another</b> one takes it at the door. Why two? The number of tickets and the money must match. One person alone could keep the $10 and let you in.</p>
 <div class="warn"><span class="box-t">What goes wrong</span>
@@ -602,6 +627,10 @@ This is very practical when you work with agents. An agent reads text from outsi
 <text class="ts" x="395" y="185" text-anchor="middle">…and nobody has to use it</text>
 </svg>
 <figcaption>Drawn from a real photo in the lecture: tyre marks in the snow, around the closed gate.</figcaption>
+</figure>
+<figure class="fig slide">
+<button type="button" class="slide-zoom" aria-label="Make the slide bigger or smaller"><img src="assets/slides/lesson-02-slide-084.webp" width="1440" height="810" loading="lazy" alt="Slide: Ensure Complete Mediation, with a photo of tyre tracks around a barrier"></button>
+<figcaption><b>Official slide 84</b> · And here is the real photo, with the rules. <b>Reference monitor</b> = the one point that everybody must pass.</figcaption>
 </figure>
 <span class="step">Principle 8: ensure complete mediation</span>
 <p>“Mediation” here means: <b>something stands in the middle and checks</b>. “Complete” means: <b>every time, on every way in</b>. The strongest form is one single checkpoint for everything, called a <b>reference monitor</b>. It is part of the trusted base from topic 2.2, so the same three rules: correct, no way around it, nobody can change it.</p>
@@ -656,6 +685,10 @@ This is very practical when you work with agents. An agent reads text from outsi
 </svg>
 <figcaption>Each ATM did a correct check. But when it <b>used</b> the answer, the answer was old.</figcaption>
 </figure>
+<figure class="fig slide">
+<button type="button" class="slide-zoom" aria-label="Make the slide bigger or smaller"><img src="assets/slides/lesson-02-slide-086.webp" width="1440" height="810" loading="lazy" alt="Slide: two withdrawals of 5 dollars that overlap in time; the machine gives 10 dollars"></button>
+<figcaption><b>Official slide 86</b> · The same story as steps. Read it from top to bottom: both machines check (step 2) before one of them writes the new balance (step 3).</figcaption>
+</figure>
 <p>This is called <b>time of check to time of use</b> (TOCTOU). It is a race condition with a security result. The code is correct for one machine, and wrong for two. The fix as an idea: the check and the change must be <b>one step</b> that nobody can enter in the middle.</p>
 <div class="analogy"><span class="box-t">Analogy</span>
 You look in the fridge: there is one cola. You tell a friend “yes, there is one”. When you go back, somebody has already taken it. Your check was true, but only <b>then</b>.</div>
@@ -706,6 +739,10 @@ You know this from Spring: <b>Spring Security</b> puts a chain of filters in fro
 </svg>
 <figcaption>“The enemy knows the system.” It must be safe even then.</figcaption>
 </figure>
+<figure class="fig slide">
+<button type="button" class="slide-zoom" aria-label="Make the slide bigger or smaller"><img src="assets/slides/lesson-02-slide-088.webp" width="1440" height="810" loading="lazy" alt="Slide: an electronic road sign, the computer inside it and its control panel"></button>
+<figcaption><b>Official slide 88</b> · The sign, the computer inside, and the control panel. Hidden, but not protected: most signs still had the default password.</figcaption>
+</figure>
 <p>“Obscurity” means you hope that <b>nobody knows how it works</b>. One person finds it, writes it in a forum, and it is over. This rule is called <b>Shannon's maxim</b>. You saw it in lesson 1 with the secret phone algorithm.</p>
 <p>So can we have no secrets at all? We can, but only small ones, like a password or a key. <b>Never the default</b>, and <b>easy to change</b> when it leaks.</p>
 <span class="step">Principle 10: use fail-safe defaults</span>
@@ -727,6 +764,10 @@ You know this from Spring: <b>Spring Security</b> puts a chain of filters in fro
 <path class="ln" d="M410 58L560 98" marker-end="url(#f18)"/>
 </svg>
 <figcaption>Same failure, two right answers. Somebody must <b>choose before</b> it happens.</figcaption>
+</figure>
+<figure class="fig slide">
+<button type="button" class="slide-zoom" aria-label="Make the slide bigger or smaller"><img src="assets/slides/lesson-02-slide-094.webp" width="1440" height="810" loading="lazy" alt="Slide: a locked door in Soda Hall with an electronic card reader"></button>
+<figcaption><b>Official slide 94</b> · The door at Berkeley. <b>Fail closed</b> = without power nobody gets in. <b>Fail open</b> = without power everybody gets in.</figcaption>
 </figure>
 <p>In software it is the same: the permission service does not answer. Do we let the user in, or not? Usually for security: <b>no</b>. But “no” also stops real users. The professor says there is no single answer. You look at each case and decide <b>before</b> it happens.</p>
 <span class="step">Principle 11: design security in from the start</span>
@@ -772,6 +813,10 @@ Ask: <i>“Suppose the attacker has our source code and our documentation. What 
 <div class="design"><span class="box-t">The principles need each other</span>
 In 1453 Constantinople fell, although it had the best walls of its time. One old account says a <b>small gate was left open by mistake</b>, and soldiers came in there. Great defence in depth, but no complete mediation. (This part is not from the lecture.)</div>
 <label class="got"><input type="checkbox" data-key="p02-cheat"> I tried the 11 questions on a system I know</label>
+<figure class="fig slide">
+<button type="button" class="slide-zoom" aria-label="Make the slide bigger or smaller"><img src="assets/slides/lesson-02-slide-099.webp" width="1440" height="810" loading="lazy" alt="Slide: summary of the 11 security principles, one sentence each"></button>
+<figcaption><b>Official slide 99</b> · The official summary: all 11 principles, one sentence each.</figcaption>
+</figure>
 </section>
 
 <section class="topic" id="qa">
@@ -901,7 +946,8 @@ When you are done here, tell the agent: <i>“I finished lesson 2. Read Security
 <li><a href="https://top10.owasp.org/2025">OWASP Top 10, 2025</a></li>
 <li>Stories: <a href="https://en.wikipedia.org/wiki/Stuxnet">Stuxnet</a> · <a href="https://en.wikipedia.org/wiki/Walls_of_Constantinople">Walls of Constantinople</a> · <a href="https://en.wikipedia.org/wiki/Two-person_rule">Two-person rule</a></li>
 </ul>
-<p class="note">The other stories, prices and numbers come from the lecture and its slides. The pictures were drawn for this lesson.</p>
+<p class="note">The pictures marked “Official slide” are from the <a href="https://docs.google.com/presentation/d/1d1luAdT0T9vatXm2SGxUg3y8kVr7UQ0TetEsc_HQtZI/edit">course slides</a>, © UC Berkeley CS 161. Photos inside them belong to their owners. They are here only for learning. The other pictures were drawn for this lesson.</p>
+<p class="note">The other stories, prices and numbers come from the lecture and its slides.</p>
 </section>
 
 </main>

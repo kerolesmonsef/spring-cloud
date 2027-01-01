@@ -5,9 +5,11 @@
     python3 scripts/build_offline.py Kafka/learning OUTPUT.html
 
 Works for any folder shaped like those two: index.html, lesson pages, assets/app.js (PAGES list), assets/style.css.
+WebP pictures from assets/ are packed inside the file too.
 The lesson pages and assets/ stay the source of truth; never edit the output by hand.
 Links to files outside the folder (../kafka-notes.html …) become plain text: those files are not packed.
 """
+import base64
 import re
 import sys
 from pathlib import Path
@@ -85,22 +87,34 @@ html { scroll-padding-top: 64px; }
 }
 """
 
+
+def embed(m):
+    """src="assets/x.webp" becomes the picture itself, so the one file works without the folder."""
+    return 'src="data:image/webp;base64,' + base64.b64encode((HERE / m.group(1)).read_bytes()).decode() + '"'
+
+
 templates = []
 for f in files:
     html = (HERE / f).read_text(encoding="utf-8")
     main = re.search(r"<main>(.*)</main>", html, re.S).group(1)
     main = re.sub(r'<a [^>]*?href="\.\./[^"]*"[^>]*>(.*?)</a>', r"\1", main, flags=re.S)
     main = main.replace('<a href="http', '<a target="_blank" rel="noopener" href="http')
+    main = re.sub(r'src="(assets/[^"]+\.webp)"', embed, main)
     templates.append(f'<template data-file="{f}">{main}</template>')
 
 title = re.search(r"<title>(.*?)</title>", (HERE / "index.html").read_text(encoding="utf-8"), re.S).group(1).strip()
+
+icon = ""
+if (HERE / "assets/favicon.svg").exists():
+    icon = ('<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,'
+            + base64.b64encode((HERE / "assets/favicon.svg").read_bytes()).decode() + '">\n')
 
 out = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <title>{title}</title>
-<meta name="claude:search" content="{title}: a course in short lessons, with analogies, quizzes, memory sentences, progress ticks and agent labs. Read it like an online tutorial site: pick a lesson, scroll the topics, open the quiz answers. Light and dark theme.">
+{icon}<meta name="claude:search" content="{title}: a course in short lessons, with analogies, quizzes, memory sentences, progress ticks and agent labs. Read it like an online tutorial site: pick a lesson, scroll the topics, open the quiz answers. Light and dark theme.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 {css}</style>

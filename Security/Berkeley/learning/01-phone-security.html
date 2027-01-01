@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>1 · Phone security</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="stylesheet" href="assets/style.css">
 <script src="assets/app.js"></script>
 </head>
@@ -164,6 +165,10 @@ This is the <b>last</b> lecture of the course, not the first. The professor chos
 </svg>
 <figcaption>The outside door was locked. The corridor inside was open.</figcaption>
 </figure>
+<figure class="fig slide">
+<button type="button" class="slide-zoom" aria-label="Make the slide bigger or smaller"><img src="assets/slides/lesson-01-slide-012.webp" width="1440" height="810" loading="lazy" alt="Hand-drawn NSA slide: public internet, Google front end server, and Google cloud where traffic is in clear text"></button>
+<figcaption><b>Official slide 12</b> · The real NSA drawing that Snowden showed. Read the small note at the arrow: “SSL added and removed here!” (SSL = the encryption). Inside Google’s cloud: “traffic in clear text here”.</figcaption>
+</figure>
 <span class="step">What we learn from it</span>
 <div class="tablewrap"><table>
 <thead><tr><th>Lesson</th><th>Because</th></tr></thead>
@@ -243,6 +248,10 @@ Ask: <i>“Suppose an attacker is already inside our network. What can they read
 </svg>
 <figcaption>Two things are needed together: something you <b>know</b> (the passcode) and something inside <b>this phone</b> (the device key).</figcaption>
 </figure>
+<figure class="fig slide">
+<button type="button" class="slide-zoom" aria-label="Make the slide bigger or smaller"><img src="assets/slides/lesson-01-slide-020.webp" width="1440" height="810" loading="lazy" alt="Slide: Solution. Secure coprocessor, device key, K = PBKDF2(device key, passcode), rate limit"></button>
+<figcaption><b>Official slide 20</b> · The same idea in the professor’s words. <b>Coprocessor</b> = the security chip. <b>PBKDF2</b> = the slow hash. <b>Rate-limits</b> = only a few tries per minute.</figcaption>
+</figure>
 <p>The <b>security chip</b> (Apple calls it the Secure Enclave) does one small job. It uses its device key, but it has no way to give it out. So a thief cannot copy the data to a fast computer and guess there. They must ask <b>this chip</b>, and the chip answers slowly, only a few times per minute.</p>
 <p><b>Why two keys, K and K2?</b> If K locked the data directly, a new passcode would mean encrypting everything again. With K2, only the small box is locked again. The professor joked: every problem in cryptography can be solved with <b>one more key</b>.</p>
 <div class="analogy"><span class="box-t">Analogy</span>
@@ -318,6 +327,10 @@ The same design exists for your backend: a <b>key management service</b> (KMS) p
 <text class="ts" x="637" y="113" text-anchor="middle">any ONE of these is enough</text>
 </svg>
 <figcaption>Apple has the locked copies but not the openers. Your family member has an opener but no box. Only <b>you</b> can bring the two together.</figcaption>
+</figure>
+<figure class="fig slide">
+<button type="button" class="slide-zoom" aria-label="Make the slide bigger or smaller"><img src="assets/slides/lesson-01-slide-026.webp" width="1440" height="810" loading="lazy" alt="Slide: Solution. Advanced Data Protection saves the backup key K encrypted in three ways"></button>
+<figcaption><b>Official slide 26</b> · Apple’s three locked copies, as the professor wrote them: one under the passcode, one under a recovery code, one under a code for a family member.</figcaption>
 </figure>
 <div class="analogy"><span class="box-t">Analogy</span>
 Your safe is in a bank. You leave three sealed envelopes with the key inside. Each envelope opens in a different way. The bank keeps the envelopes but cannot open any of them.</div>
@@ -520,6 +533,10 @@ Containers, one database user per service, and separate cloud roles are the same
 </svg>
 <figcaption>This is <b>defence in depth</b>. Every wall can be broken, but breaking all of them is rare and expensive.</figcaption>
 </figure>
+<figure class="fig slide">
+<button type="button" class="slide-zoom" aria-label="Make the slide bigger or smaller"><img src="assets/slides/lesson-01-slide-035.webp" width="1440" height="810" loading="lazy" alt="Pie chart of Android 2018 vulnerabilities by cause; out-of-bounds write is almost half"></button>
+<figcaption><b>Official slide 35</b> · The 90% in one chart. <b>OOB</b> = out of bounds, <b>UAF</b> = use after free. Writing outside the memory (blue) is almost half of everything.</figcaption>
+</figure>
 <span class="step">The walls</span>
 <div class="tablewrap"><table>
 <thead><tr><th>Defence</th><th>What it does, in simple words</th></tr></thead>
@@ -574,6 +591,10 @@ Containers, one database user per service, and separate cloud roles are the same
 <text class="ts" x="380" y="158" text-anchor="middle">hacked? the worst result is a wrong picture</text>
 </svg>
 <figcaption>Put the risky work in a room without doors.</figcaption>
+</figure>
+<figure class="fig slide">
+<button type="button" class="slide-zoom" aria-label="Make the slide bigger or smaller"><img src="assets/slides/lesson-01-slide-037.webp" width="1440" height="810" loading="lazy" alt="Pie chart of Android 2018 vulnerabilities by component; media and Bluetooth are more than half"></button>
+<figcaption><b>Official slide 37</b> · Where the bugs are. Media (blue) and Bluetooth (red) are more than half: the parts that read data from outside. So put exactly these in a sandbox.</figcaption>
 </figure>
 <p>Why images? More than half of Android's serious bugs in 2018 were in <b>media</b> and <b>Bluetooth</b>: the parts that read data from outside.</p>
 <div class="analogy"><span class="box-t">Analogy</span>
@@ -845,7 +866,8 @@ When you are done here, tell the agent: <i>“I finished lesson 1. Read Security
 <li>Kinds of bugs in 2018: <a href="https://security.googleblog.com/2019/05/queue-hardening-enhancements.html">Android security blog</a> · Memory tagging: <a href="https://security.apple.com/blog/memory-integrity-enforcement/">Memory Integrity Enforcement</a></li>
 <li>Private cloud: <a href="https://security.apple.com/blog/private-cloud-compute/">Private Cloud Compute</a></li>
 </ul>
-<p class="note">The stories, dates and numbers in 1.1, 1.6 and the questions come from the lecture. The pictures were drawn for this lesson.</p>
+<p class="note">The pictures marked “Official slide” are from the <a href="https://docs.google.com/presentation/d/1KEwpimfaL8iYXVGxsG7HM7-Wsd9pWUIQe4P1IER9nsc/edit">course slides</a>, © UC Berkeley CS 161. Photos inside them belong to their owners. They are here only for learning. The other pictures were drawn for this lesson.</p>
+<p class="note">The stories, dates and numbers in 1.1, 1.6 and the questions come from the lecture.</p>
 </section>
 
 </main>

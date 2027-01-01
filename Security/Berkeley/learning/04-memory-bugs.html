@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>4 · Memory safety bugs</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="stylesheet" href="assets/style.css">
 <script src="assets/app.js"></script>
 </head>
@@ -108,6 +109,10 @@ In lesson 3 you got the map. Today you see what goes wrong on it.</p>
 </svg>
 <figcaption>Nobody hacked the airline. Somebody only typed a <b>longer name</b>.</figcaption>
 </figure>
+<figure class="fig slide">
+<button type="button" class="slide-zoom" aria-label="Make the slide bigger or smaller"><img src="assets/slides/lesson-04-slide-058.webp" width="1440" height="810" loading="lazy" alt="Slide: the airport terminal, Alice now appears to be in first class"></button>
+<figcaption><b>Official slide 58</b> · Alice with spaces: the name looks normal, and line 3 says FIRST. The takeaway in simple words: where there is no border, an attacker can write into a place that is not theirs.</figcaption>
+</figure>
 <span class="step">Think like an attacker</span>
 <p>The professor asked the class: how can Alice use this next time? The answers:</p>
 <ul><li>Type many letters, and then <b>FIRST</b>. Now she sits in first class.</li>
@@ -174,6 +179,10 @@ A paper form with small boxes. You write your name so long that it goes into the
 <path class="ln ln-rose" d="M684 188V176" marker-end="url(#f3rose)"/>
 </svg>
 <figcaption>Same wrong step, two answers. C <b>trusts you</b>. Java checks every time.</figcaption>
+</figure>
+<figure class="fig slide">
+<button type="button" class="slide-zoom" aria-label="Make the slide bigger or smaller"><img src="assets/slides/lesson-04-slide-059.webp" width="1440" height="810" loading="lazy" alt="Slide: char name[4] and name[5] = a writes outside the array"></button>
+<figcaption><b>Official slide 59</b> · Four places, and the program writes into number 5 (counting starts at 0). C accepts it without an error.</figcaption>
 </figure>
 <span class="step">A function that should die</span>
 <p>C has an old function called <code>gets</code>. It reads one line of input and puts it into your buffer. You give it the buffer, but there is <b>no way to tell it the size</b>. So it writes until the line ends, however long that is.</p>
@@ -247,6 +256,10 @@ You fill a glass from a tap with your eyes closed. The tap does not know how big
 </svg>
 <figcaption>The same bug four times. Only the <b>neighbour</b> is different, and so the damage is different.</figcaption>
 </figure>
+<figure class="fig slide">
+<button type="button" class="slide-zoom" aria-label="Make the slide bigger or smaller"><img src="assets/slides/lesson-04-slide-063.webp" width="1440" height="810" loading="lazy" alt="Slide: gets writes into name and can overwrite the authenticated flag above it"></button>
+<figcaption><b>Official slide 63</b> · The second case, with code. The red name grows <b>up</b>, and the blue <b>authenticated</b> flag is the next row.</figcaption>
+</figure>
 <div class="tablewrap"><table>
 <thead><tr><th>Neighbour</th><th>What the attacker gets</th></tr></thead>
 <tbody>
@@ -266,6 +279,10 @@ You fill a glass from a tap with your eyes closed. The tap does not know how big
 <li><b>What if the order in memory is different?</b> Then this example is harmless. But in real programs there is almost always something valuable nearby.</li></ul>
 <div class="tip"><span class="box-t">Checked after the lecture</span>
 The slide shows the official list of the most dangerous software mistakes from <b>2023</b>: writing out of bounds is number <b>1</b>. In the list of <b>2025</b> it is number <b>5</b>. Now web mistakes are at the top: cross-site scripting (1), SQL injection (2), CSRF (3), missing authorization (4). You will learn the first three in lessons 15 to 17.</div>
+<figure class="fig slide">
+<button type="button" class="slide-zoom" aria-label="Make the slide bigger or smaller"><img src="assets/slides/lesson-04-slide-066.webp" width="1440" height="810" loading="lazy" alt="Slide: table of the top 10 most dangerous software weaknesses of 2023"></button>
+<figcaption><b>Official slide 66</b> · The list from 2023 in the slides. Use the newer order in the text above; the names are still the important ones.</figcaption>
+</figure>
 <div class="warn"><span class="box-t">What goes wrong</span>
 <b>“It is only one wrong byte.”</b> In the lab one extra letter turns a normal user into an admin.</div>
 <div class="remember"><span class="box-t">Memory sentence</span>
@@ -323,6 +340,10 @@ The slide shows the official list of the most dangerous software mistakes from <
 <text class="ts" x="380" y="316" text-anchor="middle">higher addresses are at the top</text>
 </svg>
 <figcaption>20 bytes fill the name. The next 4 go over the old EBP. The next 4 go over <b>the way back</b>.</figcaption>
+</figure>
+<figure class="fig slide">
+<button type="button" class="slide-zoom" aria-label="Make the slide bigger or smaller"><img src="assets/slides/lesson-04-slide-071.webp" width="1440" height="810" loading="lazy" alt="Slide: Overwriting the RIP, stack with name, SFP and RIP of vulnerable"></button>
+<figcaption><b>Official slide 71</b> · The same stack in the slides. Count the rows from below: five rows of name (20 bytes), then SFP, then RIP, the way back.</figcaption>
 </figure>
 <span class="step">What happens then?</span>
 <ol><li>The function reads the long name. Nothing visible happens.</li>
@@ -399,6 +420,10 @@ Ask: <i>“Find crash reports with segmentation faults, or crashes after long or
 </svg>
 <figcaption>Steps 2 and 3 together: the “name” brings the code <b>and</b> the new way back.</figcaption>
 </figure>
+<figure class="fig slide">
+<button type="button" class="slide-zoom" aria-label="Make the slide bigger or smaller"><img src="assets/slides/lesson-04-slide-074.webp" width="1440" height="810" loading="lazy" alt="Slide: Putting Together an Attack, five steps"></button>
+<figcaption><b>Official slide 74</b> · The five steps in the professor’s words. Every defence in lesson 6 tries to break one of these lines.</figcaption>
+</figure>
 <figure class="fig">
 <svg viewBox="0 0 760 300" role="img" aria-label="The stack after the attack: the way back points down to the start of the name, where the attacker code is">
 <defs><marker id="f7rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
@@ -422,6 +447,10 @@ Ask: <i>“Find crash reports with segmentation faults, or crashes after long or
 <text class="ts" x="255" y="258" text-anchor="end">this is a name</text>
 </svg>
 <figcaption>The arrow should go back to main. Now it goes <b>into the input</b> of the attacker.</figcaption>
+</figure>
+<figure class="fig slide">
+<button type="button" class="slide-zoom" aria-label="Make the slide bigger or smaller"><img src="assets/slides/lesson-04-slide-091.webp" width="1440" height="810" loading="lazy" alt="Slide: the function returns and EIP now points to the shellcode on the stack"></button>
+<figcaption><b>Official slide 91</b> · The moment it happens: the function ends, and EIP (bottom right) points into the red rows, which came in as the “name”. SHELLCODE is only a word here, not real code.</figcaption>
 </figure>
 <span class="step">What can it do then?</span>
 <p><b>Everything that the program may do.</b> If it runs with your user, it can read, change or delete all your files. The CPU does not know that something bad is happening. It does what it is told.</p>
@@ -503,6 +532,10 @@ Least privilege from lesson 2 helps here: <i>“If an attacker takes over this p
 </svg>
 <figcaption>The fix is boring and simple: always say <b>how much fits</b>.</figcaption>
 </figure>
+<figure class="fig slide">
+<button type="button" class="slide-zoom" aria-label="Make the slide bigger or smaller"><img src="assets/slides/lesson-04-slide-095.webp" width="1440" height="810" loading="lazy" alt="Slide: fgets(name, 20, stdin) with the size of the buffer"></button>
+<figcaption><b>Official slide 95</b> · The fix in one line: the number 20 tells the function where to stop.</figcaption>
+</figure>
 <div class="tablewrap"><table>
 <thead><tr><th>Old and dangerous</th><th>Better</th><th>The difference</th></tr></thead>
 <tbody>
@@ -558,6 +591,10 @@ When native code cannot be avoided: <i>“List every place where this code copie
 </svg>
 <figcaption>Two parts of the program read <b>the same bytes</b> in two ways. The attacker lives between them.</figcaption>
 </figure>
+<figure class="fig slide">
+<button type="button" class="slide-zoom" aria-label="Make the slide bigger or smaller"><img src="assets/slides/lesson-04-slide-100.webp" width="1440" height="810" loading="lazy" alt="Slide: Signed/Unsigned Vulnerabilities, a length check that -1 passes"></button>
+<figcaption><b>Official slide 100</b> · The function from the lecture. The check is on the third line, and the copy is on the fifth. The orange boxes explain what −1 does in each one.</figcaption>
+</figure>
 <span class="step">What happens here</span>
 <p>A <b>signed</b> number can be negative. An <b>unsigned</b> number cannot. The check reads the length as signed: −1 is not more than 64, so go on. The copy function wants an unsigned number. The same bits now mean the <b>biggest number that exists</b> there, about 4 billion. C changes it <b>without a word</b>.</p>
 <p>Is it really dangerous? It depends on who calls the function. If the length comes from a file that a stranger sent: yes. The professor: if you must look at the whole program to know whether one function is safe, it is already bad code.</p>
@@ -609,6 +646,10 @@ Ask: <i>“For every number that comes from outside (quantity, price, page size,
 </svg>
 <figcaption>The number did not turn around. It fell off the end and started again <b>at the very bottom</b>.</figcaption>
 </figure>
+<figure class="fig slide">
+<button type="button" class="slide-zoom" aria-label="Make the slide bigger or smaller"><img src="assets/slides/lesson-04-slide-105.webp" width="1440" height="810" loading="lazy" alt="Slide: Integer Overflows in the Wild, 32,767 is followed by -32,768"></button>
+<figcaption><b>Official slide 105</b> · The professor’s explanation: …, 32766, 32767, and then −32768. His takeaway: check the limits of the type, and choose the right one.</figcaption>
+</figure>
 <p>When the professor read this, he “about fell over laughing”. He knew at once what it was: a 16-bit number ends at <b>32,767</b>. Somebody thought: “A polling place has 100 people, maybe 200. That is more than enough.” Then the machine was used for tens of thousands. He laughed with sympathy: “I could totally imagine making this mistake in my code.”</p>
 <p>No attacker, only a bug. But it broke the result, until people saw it.</p>
 <div class="tip"><span class="box-t">Checked after the lecture</span>
@@ -636,6 +677,10 @@ Reports from that week: it was the software that added up <b>absentee ballots</b
 <text class="ts" x="380" y="165" text-anchor="middle">The plan was good: “always make it 2 bytes bigger than the text”</text>
 </svg>
 <figcaption>One small addition, and the “big enough” buffer has one byte.</figcaption>
+</figure>
+<figure class="fig slide">
+<button type="button" class="slide-zoom" aria-label="Make the slide bigger or smaller"><img src="assets/slides/lesson-04-slide-102.webp" width="1440" height="810" loading="lazy" alt="Slide: Integer Overflow Vulnerabilities, len + 2 becomes 1"></button>
+<figcaption><b>Official slide 102</b> · The code of this attack. The length + 2 becomes 1, so the buffer is tiny, and then all the data is copied into it.</figcaption>
 </figure>
 <p>The professor: perhaps this one only crashes. But too often he said “I can't see any way to exploit it”, and “then someone found some crazy way”. So he does not think about it for long. <b>Out of bounds? Fix it.</b></p>
 <div class="design"><span class="box-t">The Linux puzzle he left for you</span>
@@ -810,7 +855,8 @@ When you are done here, tell the agent: <i>“I finished lesson 4. Read Security
 <li>The lists of dangerous mistakes: <a href="https://cwe.mitre.org/top25/archive/2023/2023_top25_list.html">2023</a> · <a href="https://cwe.mitre.org/top25/archive/2025/2025_top25_list.html">2025</a></li>
 <li>True stories: <a href="https://en.wikipedia.org/wiki/Morris_worm">Morris worm</a> · <a href="https://en.wikipedia.org/wiki/Code_Red_(computer_worm)">Code Red</a> · <a href="https://votersunite.org/article.asp?id=3711">votes in Broward County, 2004</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2022-0185">CVE-2022-0185 in Linux</a></li>
 </ul>
-<p class="note">The pictures were drawn for this lesson. The notes about Java and the shop are ours, not from the lecture.</p>
+<p class="note">The pictures marked “Official slide” are from the <a href="https://docs.google.com/presentation/d/1XEozaiqg7FXG_0Fic61pwe0mfd9WxQhBTORA3lS6i1k/edit">course slides</a>, © UC Berkeley CS 161. Photos inside them belong to their owners. They are here only for learning. The other pictures were drawn for this lesson.</p>
+<p class="note">The notes about Java and the shop are ours, not from the lecture.</p>
 </section>
 
 </main>

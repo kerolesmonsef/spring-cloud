@@ -227,3 +227,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 });
+
+/* official slides: tap to make bigger (scroll sideways on a phone), tap again to go back */
+document.addEventListener('click', e => {
+  const b = e.target.closest('.slide-zoom');
+  if (b) b.classList.toggle('big');
+});

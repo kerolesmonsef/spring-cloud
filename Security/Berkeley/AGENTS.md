@@ -9,6 +9,7 @@
 | `learning.md` | Permanent rules for every lesson |
 | `learning/` | The course. Open `learning/index.html` in a browser |
 | `learning/ROADMAP.md` | Source of truth: decisions, lesson list + status, how to build the next one, verified facts |
+| `learning/assets/slides/` | The important official slides used in the lessons (© UC Berkeley CS 161, rule D6 in the roadmap) |
 | `TODO.md` | Progress tracker |
 | `transcripts/` | Local transcripts, git-ignored (Berkeley's material, and the repo is public) |
 
