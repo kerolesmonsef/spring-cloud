@@ -205,3 +205,10 @@ a.pcard:hover { border-color: var(--blue); }
 .tabs .pane pre { margin-top: 8px; }
 .tabs .pane p { font-size: 14px; color: var(--muted); }
 pre.out { border-left-color: var(--muted); color: var(--muted); }
+
+/* ---------- official slides ---------- */
+.slide-zoom { display: block; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: #fff;
+  overflow-x: auto; cursor: zoom-in; }
+.slide-zoom img { display: block; width: 100%; height: auto; }
+.slide-zoom.big { cursor: zoom-out; }
+.slide-zoom.big img { width: 1100px; max-width: none; }

@@ -11,7 +11,8 @@
 | D2 | Source = CS 161 Fall 2025 (Prof. David Wagner): video, official slides, course site <https://fa25.cs161.org>. Cover **all the notes** the professor says, also stories and student questions, in very simple words. |
 | D3 | Lesson 1 = lecture 27 (Phone Security), because Keroles sent that video first. It is the **last** lecture. After it: lesson N = lecture N−1. This order is a proposal; Keroles can change it. |
 | D4 | One lesson per session. Wait for "I finished lesson N". |
-| D5 | The repo is **public**. Do not commit transcripts, videos, slide images or screenshots (Berkeley's material). `../transcripts/` is git-ignored. Draw our own SVGs. |
+| D5 | The repo is **public**. Do not commit transcripts, videos or whole slide decks (Berkeley's material). `../transcripts/` is git-ignored. Draw our own SVGs. |
+| D6 | Keroles asked (2027-01-01): next to our SVGs, show the **important official slides**, in `assets/slides/` (`lesson-NN-slide-NNN.webp`, about 5 to 11 per lesson). Each one has its slide number, a simple caption that explains its words, and the source note at the end of the page. No news articles, no photos of staff, no slide with real shellcode. |
 
 ## 2. Pages
 
@@ -59,6 +60,7 @@ Copy the structure of `01-phone-security.html`: goals → words you need first �
 
 1. Get the subtitles, outside the repo: `yt-dlp --js-runtimes node --write-auto-subs --sub-langs en-orig --skip-download <url>`. They are automatic, so names and terms can be wrong: compare with the slides.
 2. Slides: open the Google Slides link in the video description, replace `/edit…` with `/export/pdf`. Look at video frames for drawings that are not in the slides.
+   Put the important slides on the page (D6): `pdftoppm -r 144`, save as WebP (quality 82), copy a `figure.fig.slide` block from lesson 4.
 3. Check facts that can change (products, defaults, numbers) in official docs. Put differences in "Checked after the lecture".
 4. Run the lab yourself first, and use the real numbers. Labs use only fake data on the learner's own machine.
 5. Set `ready: true`, update §2 and `../TODO.md`, and check the page in a browser: light, dark, phone width, quizzes, checkboxes.

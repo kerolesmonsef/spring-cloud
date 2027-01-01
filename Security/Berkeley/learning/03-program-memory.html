@@ -129,6 +129,10 @@ This is not an attack yet. It is the map you need before lesson 4, where somebod
 </svg>
 <figcaption>Same byte, shorter name. Hex counts 0 to 9, and then A, B, C, D, E, F for 10 to 15.</figcaption>
 </figure>
+<figure class="fig slide">
+<button type="button" class="slide-zoom" aria-label="Make the slide bigger or smaller"><img src="assets/slides/lesson-03-slide-007.webp" width="1440" height="810" loading="lazy" alt="Slide: table from binary to hexadecimal, and 0b11000110 = 0xC6"></button>
+<figcaption><b>Official slide 7</b> · The full table. You do not need to learn it. Take the 8 bits of our byte, cut them in the middle, and find each half: C and 6.</figcaption>
+</figure>
 <span class="step">The important part</span>
 <p>A byte has <b>no label</b>. The byte 0x41 can be the number 65, the letter A, or a piece of an instruction. The program decides how to read it. Many attacks start here: the attacker sends something as <b>data</b>, and makes the computer read it as something else.</p>
 <div class="analogy"><span class="box-t">Analogy</span>
@@ -180,6 +184,10 @@ You see hex every day: colours (<code>#FF0000</code>), an ID in a log, a hash of
 <text class="ts" x="665" y="170" text-anchor="middle">the CPU does it</text>
 </svg>
 <figcaption>Every step is a translation. At the end the CPU sees only bytes.</figcaption>
+</figure>
+<figure class="fig slide">
+<button type="button" class="slide-zoom" aria-label="Make the slide bigger or smaller"><img src="assets/slides/lesson-03-slide-009.webp" width="1440" height="810" loading="lazy" alt="Slide: C code, compiler, assembly code, assembler, machine code"></button>
+<figcaption><b>Official slide 9</b> · A real example. Left: 4 lines that a human wrote. Middle: the small steps. Right: only bytes. All three do the same thing.</figcaption>
 </figure>
 <div class="tablewrap"><table>
 <thead><tr><th>Who</th><th>What it does</th></tr></thead>
@@ -384,6 +392,10 @@ Your laptop today uses <b>64-bit</b> addresses. The professor uses 32 bits becau
 </svg>
 <figcaption>On most computers today the <b>smallest</b> part goes first, so the bytes look reversed.</figcaption>
 </figure>
+<figure class="fig slide">
+<button type="button" class="slide-zoom" aria-label="Make the slide bigger or smaller"><img src="assets/slides/lesson-03-slide-027.webp" width="1440" height="810" loading="lazy" alt="Slide: the bytes 0x11 0x22 0x33 0x44 in memory are the word 0x44332211"></button>
+<figcaption><b>Official slide 27</b> · The upper row shows four separate bytes. The lower row is a <b>word</b>, so 11 22 33 44 is now written as 0x44332211. The professor: one of the trickiest parts, do not worry if it takes time.</figcaption>
+</figure>
 <p>The professor asked: “This year I turned <b>51</b>. Is that big or little endian?” It is big: we write the 5 (tens) first. He is not 15.</p>
 <div class="analogy"><span class="box-t">Analogy</span>
 Two people carry a sofa through a door. Left end first or right end first, both work. But if they do not agree, there is a problem.</div>
@@ -434,6 +446,10 @@ You need this for only one reason: when you or an agent look at raw memory or a 
 <text class="ts" x="485" y="310" text-anchor="start">the instructions, as bytes</text>
 </svg>
 <figcaption>Stack and heap grow <b>towards each other</b>. So the free place in the middle can be used by the one that needs it.</figcaption>
+</figure>
+<figure class="fig slide">
+<button type="button" class="slide-zoom" aria-label="Make the slide bigger or smaller"><img src="assets/slides/lesson-03-slide-029.webp" width="1440" height="810" loading="lazy" alt="Slide: x86 memory layout with stack, heap, data and code"></button>
+<figcaption><b>Official slide 29</b> · The official map of memory. <b>malloc</b> and <b>free</b> = take and give back a place on the heap.</figcaption>
 </figure>
 <div class="tablewrap"><table>
 <thead><tr><th>Area</th><th>What lives there</th><th>In your Java app</th></tr></thead>
@@ -553,6 +569,10 @@ The professor said from memory that this family started with the Z80. The Z80 (1
 </svg>
 <figcaption>Call = a new frame at the bottom. Return = the frame is given back. Nobody cleans the bytes.</figcaption>
 </figure>
+<figure class="fig slide">
+<button type="button" class="slide-zoom" aria-label="Make the slide bigger or smaller"><img src="assets/slides/lesson-03-slide-040.webp" width="1440" height="810" loading="lazy" alt="Slide: a stack frame between the EBP and ESP pointers"></button>
+<figcaption><b>Official slide 40</b> · One frame on the stack. EBP shows its top, and ESP shows its bottom.</figcaption>
+</figure>
 <p>Two registers mark the frame of the function that runs now: <b>EBP</b> its top, <b>ESP</b> its bottom. The program finds its local values between them.</p>
 <span class="step">Push and pop</span>
 <figure class="fig">
@@ -590,6 +610,10 @@ The professor said from memory that this family started with the Z80. The Z80 (1
 <text class="ts" x="635" y="228" text-anchor="middle">the 7 is still there, but ignored</text>
 </svg>
 <figcaption>Push and pop are small steps. “Delete” only means: the arrow moved.</figcaption>
+</figure>
+<figure class="fig slide">
+<button type="button" class="slide-zoom" aria-label="Make the slide bigger or smaller"><img src="assets/slides/lesson-03-slide-043.webp" width="1440" height="810" loading="lazy" alt="Slide: the stack before and after push %eax"></button>
+<figcaption><b>Official slide 43</b> · A push, before and after. The value goes into the next free row, and ESP moves one row down.</figcaption>
 </figure>
 <span class="step">Nothing is erased</span>
 <p>This is a small remark in the lecture, but important for security. When a frame is given back, the old bytes <b>stay in memory</b> until something writes over them. A good program ignores them. A program with a bug can <b>read</b> them. If there was a password, it is still there.</p>
@@ -692,6 +716,10 @@ The order of the variables is a simple rule for learning. Real compilers are fre
 </svg>
 <figcaption>Step 2 writes the note. Step 5 <b>believes</b> it. Between them, foo works with data that may come from a stranger.</figcaption>
 </figure>
+<figure class="fig slide">
+<button type="button" class="slide-zoom" aria-label="Make the slide bigger or smaller"><img src="assets/slides/lesson-03-slide-077.webp" width="1440" height="810" loading="lazy" alt="Slide: the 11 steps of a function call, marked with who does them"></button>
+<figcaption><b>Official slide 77</b> · All 11 steps, if you want to see them once. Blue = main does it, green = foo does it. Do not memorise them. Find only two: <b>push old eip</b> (write the note) and <b>restore old eip</b> (believe the note).</figcaption>
+</figure>
 <p>This order is an <b>agreement</b> between all functions, called the <b>calling convention</b>. Another order would also work, but everybody must use the same one. The compiler writes these steps into every function for you.</p>
 <figure class="fig">
 <svg viewBox="0 0 760 345" role="img" aria-label="The full stack picture during a call: frame of main, arguments, return address, saved EBP, local values">
@@ -720,6 +748,10 @@ The order of the variables is a simple rule for learning. Real compilers are fre
 <text class="ts" x="410" y="336" text-anchor="middle">lower addresses</text>
 </svg>
 <figcaption>The most important picture of this lesson. The data of foo sits <b>just below</b> the note that says where to continue.</figcaption>
+</figure>
+<figure class="fig slide">
+<button type="button" class="slide-zoom" aria-label="Make the slide bigger or smaller"><img src="assets/slides/lesson-03-slide-071.webp" width="1440" height="810" loading="lazy" alt="Slide: the stack during a function call with old eip, old ebp and local variables"></button>
+<figcaption><b>Official slide 71</b> · The same picture from the slides. <b>Old eip (rip)</b> is the way back, and the <b>local variables</b> are below it.</figcaption>
 </figure>
 <div class="tablewrap"><table>
 <thead><tr><th>Two notes on the stack</th><th>Professor's name</th><th>What it is for</th></tr></thead>
@@ -882,7 +914,8 @@ When you are done here, tell the agent: <i>“I finished lesson 3. Read Security
 <li>The lecture: <a href="https://youtu.be/2IluqgnUdI4?t=7550">CS 161 Fall 2025, Lectures 1-2</a>, from 2:05:50, and the first 36 minutes of <a href="https://www.youtube.com/watch?v=CqAOqTA54IA">Lectures 3-4</a>. Prof. David Wagner, UC Berkeley · <a href="https://docs.google.com/presentation/d/11-AQr9T04TikHhcyijJTv7AjNy5_5cTvkn_mEw1Q4A4/edit">slides</a> · <a href="https://textbook.cs161.org/memory-safety/x86.html">free textbook, chapter 2</a></li>
 <li>History and today: <a href="https://en.wikipedia.org/wiki/Zilog_Z80">Zilog Z80</a> · <a href="https://en.wikipedia.org/wiki/Intel_8086">Intel 8086</a> · <a href="https://en.wikipedia.org/wiki/Calling_convention">Calling conventions</a> on 64-bit x86 and ARM</li>
 </ul>
-<p class="note">The pictures were drawn for this lesson. The notes about Java are ours, not from the lecture.</p>
+<p class="note">The pictures marked “Official slide” are from the <a href="https://docs.google.com/presentation/d/11-AQr9T04TikHhcyijJTv7AjNy5_5cTvkn_mEw1Q4A4/edit">course slides</a>, © UC Berkeley CS 161. Photos inside them belong to their owners. They are here only for learning. The other pictures were drawn for this lesson.</p>
+<p class="note">The notes about Java are ours, not from the lecture.</p>
 </section>
 
 </main>
