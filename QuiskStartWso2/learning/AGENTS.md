@@ -8,6 +8,7 @@ Read this file together with **`ROADMAP.md`**. They split the work like this:
 | `AGENTS.md` (this file) | **How** to build a page: the file layout, the components, the page skeleton, the checks. |
 | `assets/app.js` | The components and the layout (top bar, sidebar, pager, progress, theme). Plain JS, no library. |
 | `assets/style.css` | All styles and colour tokens, including dark mode. |
+| `assets/favicon.svg` | The browser tab icon. Every page links it in `<head>`. |
 
 ## 0. The teaching rule: WHAT, not HOW (read this every time)
 
@@ -76,6 +77,7 @@ learning/
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>N · Short title</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="stylesheet" href="assets/style.css">
 <script src="assets/app.js"></script>
 </head>

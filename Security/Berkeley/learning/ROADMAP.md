@@ -54,7 +54,7 @@ Two lectures can share one video. The course site links slides for each lecture.
 
 Copy the structure of `01-phone-security.html`: goals → words you need first → topics (video links, what it is + SVG, analogy,
 "Checked after the lecture" (`.tip`), what goes wrong, directing the agent, memory sentence, quiz, checkbox `data-key="pNN-tM"`)
-→ know it exists → lab → practice → recap → sources. Pager and sidebar come from `PAGES` in `assets/app.js`.
+→ know it exists → lab → practice → recap → sources. Pager and sidebar come from `PAGES` in `assets/app.js`. Every page links the tab icon `assets/favicon.svg` in `<head>`.
 
 ## 4. How to build the next lesson
 
