@@ -6,7 +6,7 @@ const PAGES = [
   { file: '02-security-principles.html', n: '2', title: 'Security principles', ready: true },
   { file: '03-program-memory.html', n: '3', title: 'How a program uses memory', ready: true },
   { file: '04-memory-bugs.html', n: '4', title: 'Memory safety bugs', ready: true },
-  { file: '05-memory-bugs-2.html', n: '5', title: 'More memory bugs', ready: false },
+  { file: '05-memory-bugs-2.html', n: '5', title: 'More memory bugs', ready: true },
   { file: '06-memory-defences.html', n: '6', title: 'Defences for memory bugs', ready: false },
   { file: '07-intro-crypto.html', n: '7', title: 'Introduction to cryptography', ready: false },
   { file: '08-block-ciphers.html', n: '8', title: 'One-time pads & block ciphers', ready: false },

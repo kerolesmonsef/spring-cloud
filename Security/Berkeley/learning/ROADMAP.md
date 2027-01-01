@@ -24,8 +24,8 @@
 | 2 | `02-security-principles.html` | 1 · Security principles (0:00–2:01:30) | `2IluqgnUdI4` | ✅ |
 | 3 | `03-program-memory.html` | 2 · How a program uses memory (from 2:06, plus 0:00–0:36 of the next video) | `2IluqgnUdI4` | ✅ |
 | 4 | `04-memory-bugs.html` | 3 · Memory safety bugs (0:41–2:09) | `CqAOqTA54IA` | ✅ |
-| 5 | `05-memory-bugs-2.html` | 4 · More memory bugs (from 2:13:56, starts with format strings) | `CqAOqTA54IA` | ⏳ |
-| 6 | `06-memory-defences.html` | 5 · Defences for memory bugs | `Xw-CXkkOFHU` | ⬜ |
+| 5 | `05-memory-bugs-2.html` | 4 · More memory bugs (2:13:56–2:48:20) | `CqAOqTA54IA` | ✅ |
+| 6 | `06-memory-defences.html` | 5 · Defences for memory bugs | `Xw-CXkkOFHU` | ⏳ |
 | 7 | `07-intro-crypto.html` | 6 · Introduction to cryptography | `PRkCpVt34ig` | ⬜ |
 | 8 | `08-block-ciphers.html` | 7 · One-time pads & block ciphers | `zsOpTrY11g8` | ⬜ |
 | 9 | `09-cipher-modes.html` | 8 · Block cipher modes | `zsOpTrY11g8` | ⬜ |
@@ -85,3 +85,7 @@ Copy the structure of `01-phone-security.html`: goals → words you need first �
 - Code Red (2001): about 359,000 computers in one day. Morris worm (1988): buffer overflow in finger. CVE-2022-0185: heap overflow in the Linux kernel, a local user becomes administrator.
 - Lab 4 (gcc, no optimisation, Linux x86-64; Java 21): 21 letters into a 20-byte name change the admin flag to 65; 24 letters on the stack are silent, 32 crash; stack protection stops 32 but not 24; AddressSanitizer stops 24; 50,000 × 50,000 as int = −1,794,967,296.
 - Lesson 4 names the defences (non-executable data, random addresses, stack protection) only shortly. They belong to lesson 6. Labs never contain shellcode or a working exploit.
+- Lab 5 (gcc 13, Linux x86-64; Java 21): a text of `%d` holes shows the fake PIN, also with _FORTIFY_SOURCE=2; `%n` from a writable template is stopped by _FORTIFY_SOURCE=2; a copy that is wrong by one sets "blocked" from 1 to 0 and AddressSanitizer says nothing (same struct); Java `String.format("100% done!")` throws MissingFormatArgumentException, width 2000000000 gives OutOfMemoryError with 512 MB.
+- iPhone Wi-Fi name `%p%s%s%s%s%n` (2021, CVE-2021-30800, fixed in iOS 14.7). wu-ftpd format string (2000, CVE-2000-0573), in the code since 1993. One zero byte in glibc (2014, CVE-2014-5119) gave root on a 32-bit Fedora 20. Log4Shell (CVE-2021-44228): lookups off by default in 2.15.0, removed in 2.16.0.
+- Lecture 4: the professor says `fread` adds a zero at the end. It does not (`fgets` does); on slides 39 to 50 the attacker chooses the byte. Normal `%n` writes 4 bytes, a smaller form writes one. Slide 52 (NOP sled) shows real shellcode: not used, drawn as SVG.
+- Lesson 5 explains vtables and use after free only from the slides (he skipped them). Lesson 4 and 5 both name SQL injection and XSS as relatives: lessons 16 and 17.
