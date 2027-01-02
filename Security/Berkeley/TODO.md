@@ -9,8 +9,8 @@ Next lesson: *"I finished lesson N. Read Security/Berkeley/learning/ROADMAP.md a
 - [ ] **Lesson 2: Security principles** (lecture 1) · page ready
 - [ ] **Lesson 3: How a program uses memory** (lecture 2) · page ready
 - [ ] **Lesson 4: Memory safety bugs** (lecture 3) · page ready
-- [ ] **Lesson 5: More memory bugs** (lecture 4)
-- [ ] **Lesson 6: Defences for memory bugs** (lecture 5)
+- [ ] **Lesson 5: More memory bugs** (lecture 4) · page ready
+- [ ] **Lesson 6: Defences for memory bugs** (lecture 5) · page ready
 - [ ] **Lesson 7: Introduction to cryptography** (lecture 6)
 - [ ] **Lesson 8: One-time pads & block ciphers** (lecture 7)
 - [ ] **Lesson 9: Block cipher modes** (lecture 8)

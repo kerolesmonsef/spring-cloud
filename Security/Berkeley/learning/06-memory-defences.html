@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6 · Defences for memory bugs</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js"></script>
+</head>
+<body>
+<main>
+
+<p class="eyebrow">Lesson 6 · Berkeley CS 161, lecture 5</p>
+<h1>Defences for memory bugs</h1>
+<p class="lede">This lesson has <b>one main idea</b>: the best defence is that the bug <b>cannot exist</b>. When you must live with old code, you <b>break one step of the attack</b>. Every such defence can be beaten alone. Together they make the attack expensive.
+In lessons 4 and 5 the attacker played. Today it is our turn.</p>
+
+<div class="goals">
+  <span class="box-t" style="color:var(--blue)">By the end of this lesson you can</span>
+  <ul>
+    <li>Say the difference between <b>removing the bug</b> and <b>making the attack harder</b>.</li>
+    <li>Explain four protections with a picture: no running of data, the canary, the sealed address, the mixed addresses.</li>
+    <li>Say for each one how attackers get around it.</li>
+    <li>Explain why two weak walls together can be one strong wall.</li>
+  </ul>
+  <div class="meta"><span>⏱ about 90 minutes (the video part is about 105 minutes)</span><span>🧩 9 topics + 1 lab the agent runs</span><span>🧠 nothing to memorise</span></div>
+</div>
+<div class="tip"><span class="box-t">The attack from lesson 4, in five steps</span>
+<ol><li>Find a memory bug.</li>
+<li>Put the attacker’s code into memory.</li>
+<li>Write its address over the <b>way back</b> (return address).</li>
+<li>Wait until the function ends.</li>
+<li>The attacker’s code runs.</li>
+</ol>
+<p>Keep these five steps in mind. Every defence today breaks <b>one</b> of them.</p></div>
+<section class="topic" id="words">
+<h2><span class="num">🔤</span>Words you need first, and the map</h2>
+<p>Read this once. Come back when a word is not clear.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 190" role="img" aria-label="The five steps of the attack and which defence breaks which step">
+<defs><marker id="d1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-green" x="8" y="30" width="138" height="48" rx="8"/>
+<text class="tx" x="77.0" y="58.5" text-anchor="middle">1. find a bug</text>
+<path class="ln" d="M146 54H156" marker-end="url(#d1)"/>
+<path class="ln ln-green" d="M77 78V98"/>
+<text class="ts" x="77" y="114" text-anchor="middle">safe language,</text>
+<text class="ts" x="77" y="131" text-anchor="middle">careful code, tests</text>
+<text class="ts" x="77" y="148" text-anchor="middle">(6.1, 6.2)</text>
+<rect class="bx-green" x="158" y="30" width="138" height="48" rx="8"/>
+<text class="tx" x="227.0" y="58.5" text-anchor="middle">2. code in memory</text>
+<path class="ln" d="M296 54H306" marker-end="url(#d1)"/>
+<path class="ln ln-green" d="M227 78V98"/>
+<text class="ts" x="227" y="114" text-anchor="middle">mixed addresses:</text>
+<text class="ts" x="227" y="131" text-anchor="middle">“where is it?”</text>
+<text class="ts" x="227" y="148" text-anchor="middle">(6.8)</text>
+<rect class="bx-green" x="308" y="30" width="138" height="48" rx="8"/>
+<text class="tx" x="377.0" y="58.5" text-anchor="middle">3. change way back</text>
+<path class="ln" d="M446 54H456" marker-end="url(#d1)"/>
+<path class="ln ln-green" d="M377 78V98"/>
+<text class="ts" x="377" y="114" text-anchor="middle">canary, sealed</text>
+<text class="ts" x="377" y="131" text-anchor="middle">addresses</text>
+<text class="ts" x="377" y="148" text-anchor="middle">(6.6, 6.7)</text>
+<rect class="bx" x="458" y="30" width="138" height="48" rx="8"/>
+<text class="tx" x="527.0" y="58.5" text-anchor="middle">4. function ends</text>
+<path class="ln" d="M596 54H606" marker-end="url(#d1)"/>
+<rect class="bx-green" x="608" y="30" width="138" height="48" rx="8"/>
+<text class="tx" x="677.0" y="58.5" text-anchor="middle">5. the code runs</text>
+<path class="ln ln-green" d="M677 78V98"/>
+<text class="ts" x="677" y="114" text-anchor="middle">data cannot run</text>
+<text class="ts" x="677" y="131" text-anchor="middle">(6.4)</text>
+</svg>
+<figcaption>The map of the lesson. Green = a defence stands here. See also <a href="https://docs.google.com/presentation/d/1TA2mfeby_h8BY1fmWuSEQgmVe7Qjz6zbZUdHIkCAxV4/edit">official slide 72</a>.</figcaption>
+</figure>
+<div class="tablewrap"><table>
+<thead><tr><th>Word</th><th>What it means</th><th>Where</th></tr></thead>
+<tbody>
+<tr><td class="k">Memory-safe language</td><td>A language that checks every access for you: Java, Python, Go, C#, Rust</td><td>6.1</td></tr>
+<tr><td class="k">Legacy code</td><td>Old code that still works and that nobody wants to write again</td><td>6.1</td></tr>
+<tr><td class="k">Fuzzing</td><td>A tool tries thousands of strange inputs and waits for a crash</td><td>6.2</td></tr>
+<tr><td class="k">Mitigation</td><td>A protection that makes an attack harder. The bug is still there</td><td>6.3</td></tr>
+<tr><td class="k">Non-executable pages (DEP, NX, W^X)</td><td>Memory where you can write, cannot run as code</td><td>6.4</td></tr>
+<tr><td class="k">Return-to-libc</td><td>The attacker uses a function that is already in the program</td><td>6.5</td></tr>
+<tr><td class="k">ROP, gadget</td><td>Building an attack from small pieces of the existing code</td><td>6.5</td></tr>
+<tr><td class="k">Stack canary</td><td>A secret value that stands in front of the way back</td><td>6.6</td></tr>
+<tr><td class="k">Pointer authentication (PAC)</td><td>A seal inside the address</td><td>6.7</td></tr>
+<tr><td class="k">ASLR</td><td>Everything lies at a new random place on every start</td><td>6.8</td></tr>
+</tbody>
+</table></div>
+<label class="got"><input type="checkbox" data-key="p06-words"> I know these words well enough to start</label>
+</section>
+
+<section class="topic" id="t1">
+<h2><span class="num">6.1</span>The best defence: a language where the bug cannot exist</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/Xw-CXkkOFHU?t=92">0:01:32</a> ideas of the class · <a href="https://youtu.be/Xw-CXkkOFHU?t=384">0:06:24</a> can you write this bug in Python? in Java? · <a href="https://youtu.be/Xw-CXkkOFHU?t=476">0:07:56</a> why is C still used? · <a href="https://youtu.be/Xw-CXkkOFHU?t=708">0:11:48</a> safe languages</p>
+<span class="step">The situation</span>
+<p>The professor asked: can I write a buffer overflow in C? Yes. In assembly language? Yes. In Python? No: an exception. In Java? No: every access is checked.</p>
+<p>So the first defence is a decision, not a tool: <b>choose a memory-safe language</b>. It is the only defence that stops this whole class of bugs.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 245" role="img" aria-label="Two roads: remove the bug or keep the bug and make the attack harder">
+<defs><marker id="d2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="d2amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-amber" d="M0 0L10 5L0 10z"/></marker><marker id="d2green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-blue" x="290" y="16" width="180" height="48" rx="8"/>
+<text class="tx" x="380.0" y="44.5" text-anchor="middle">Memory bugs</text>
+<path class="ln" d="M290 40H190V84" marker-end="url(#d2)"/>
+<path class="ln" d="M470 40H570V84" marker-end="url(#d2)"/>
+<rect class="bx-green" x="40" y="86" width="300" height="60" rx="8"/>
+<text class="tx" x="190.0" y="112.0" text-anchor="middle">Remove the bug</text>
+<text class="ts" x="190.0" y="129.0" text-anchor="middle">safe language · checks · tests</text>
+<rect class="bx-amber" x="420" y="86" width="300" height="60" rx="8"/>
+<text class="tx" x="570.0" y="112.0" text-anchor="middle">Make the attack harder</text>
+<text class="ts" x="570.0" y="129.0" text-anchor="middle">mitigations: the bug is still there</text>
+<path class="ln ln-green" d="M190 146V176" marker-end="url(#d2green)"/>
+<path class="ln ln-amber" d="M570 146V176" marker-end="url(#d2amber)"/>
+<rect class="bx-green" x="40" y="178" width="300" height="48" rx="8"/>
+<text class="tx" x="190.0" y="206.5" text-anchor="middle">there is nothing to attack</text>
+<rect class="bx-amber" x="420" y="178" width="300" height="48" rx="8"/>
+<text class="tx" x="570.0" y="206.5" text-anchor="middle">the program crashes instead</text>
+</svg>
+<figcaption>First try the left road. The right road is for code that you cannot change.</figcaption>
+</figure>
+<span class="step">Why does anybody still use C?</span>
+<p>A student asked this. Two reasons:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Reason</th><th>How strong is it?</th></tr></thead>
+<tbody>
+<tr><td class="k"><b>Speed and control</b></td><td>True for operating systems, the heart of games, small devices. For most programs the difference is so small that nobody feels it</td></tr>
+<tr><td class="k"><b>Old code</b> (legacy)</td><td>The real reason. A program works for 20 years. Adding one function is cheap, writing everything again is expensive</td></tr>
+</tbody>
+</table></div>
+<p>And there is a good middle way: write the small, very fast part in C and check it <b>very</b> carefully. Write everything else in a safe language. Or use <b>Rust</b>: control like in C, but the compiler checks the memory.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 190" role="img" aria-label="A small fast core in C inside a big program in a safe language">
+<defs></defs>
+<rect class="bx-green" x="40" y="20" width="680" height="150" rx="8"/>
+<text class="tx" x="210" y="60" text-anchor="middle">Your program</text>
+<text class="ts" x="210" y="80" text-anchor="middle">in a safe language: Java, Python, Go</text>
+<text class="ts" x="210" y="112" text-anchor="middle">almost all lines: nothing to fear</text>
+<text class="ts" x="210" y="129" text-anchor="middle">from memory bugs</text>
+<rect class="bx-rose" x="450" y="48" width="230" height="94" rx="8"/>
+<text class="tx" x="565.0" y="91.0" text-anchor="middle">small fast core in C</text>
+<text class="ts" x="565.0" y="108.0" text-anchor="middle">review every line of it</text>
+</svg>
+<figcaption>Make the dangerous part small. Then you can really look at it. See also <a href="https://docs.google.com/presentation/d/1TA2mfeby_h8BY1fmWuSEQgmVe7Qjz6zbZUdHIkCAxV4/edit">official slide 9</a>.</figcaption>
+</figure>
+<div class="analogy"><span class="box-t">Analogy</span>
+You can teach everybody to be careful with an open fire in the kitchen. Or you buy a cooker without fire. For most families the second is better. A restaurant may still need the fire, but then a cook stands next to it.</div>
+<div class="tip"><span class="box-t">Checked after the lecture</span>
+Google reported in November 2025: in Android, memory bugs are now <b>below 20%</b> of all security bugs, for the first time. They did not rewrite the old code. They write <b>new</b> code in safe languages. Google’s estimate for its Rust code: about 1,000 times fewer memory bugs per line than in C and C++.</div>
+<div class="design"><span class="box-t">System design</span>
+<b>Your Java service</b> is on the good road. But look for the small C cores inside: libraries for images, compression or encryption, and the JVM itself. When such a part fails, you do not get an exception. The <b>whole JVM dies</b> and leaves a file with a name like <code>hs_err_pid1234.log</code>.</div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">Best bug: the one that the language does not allow.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. What is the real reason that C is still everywhere?</summary><p class="a">Old code. It works, and writing it again is expensive.</p></details>
+<details class="q"><summary>Q2. Is a Java program completely free from memory bugs?</summary><p class="a">Your own Java code, yes. But native libraries and the JVM contain C and C++.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p06-t1"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t2">
+<h2><span class="num">6.2</span>When it must be C: careful code and good tools</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/Xw-CXkkOFHU?t=801">0:13:21</a> careful code · <a href="https://youtu.be/Xw-CXkkOFHU?t=937">0:15:37</a> tools · <a href="https://youtu.be/Xw-CXkkOFHU?t=1124">0:18:44</a> trying a million inputs · <a href="https://youtu.be/Xw-CXkkOFHU?t=1216">0:20:16</a> the story of the storm · <a href="https://youtu.be/Xw-CXkkOFHU?t=1261">0:21:01</a> other people’s libraries</p>
+<span class="step">What people can do</span>
+<ul><li><b>Check always</b>, also when you are sure. The check should be so clear that a reviewer sees it at once.</li>
+<li><b>Use the safe functions.</b> They take the size of the place as an extra value, and stop in time. Old ones without a size are forbidden.</li>
+<li><b>Let somebody else read the code</b> (review). Good, but it costs time.</li>
+<li><b>Mathematical proof</b> that nothing goes outside. Possible, but so much work that almost nobody does it.</li>
+</ul>
+<span class="step">What tools can do</span>
+<ul><li><b>Scanners</b> read your code and look for dangerous patterns.</li>
+<li><b>Extra checks by the compiler</b>: the program gets slower, but it stops at the first wrong access. Very good in tests.</li>
+<li><b>Fuzzing</b>: the star of this topic.</li>
+</ul>
+<figure class="fig">
+<svg viewBox="0 0 760 250" role="img" aria-label="The fuzzing loop: take a good input, change it a little, run, look for a crash">
+<defs><marker id="d4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="d4rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-green" x="20" y="40" width="150" height="62" rx="8"/>
+<text class="tx" x="95.0" y="67.0" text-anchor="middle">a good input</text>
+<text class="ts" x="95.0" y="84.0" text-anchor="middle">“Alice”</text>
+<rect class="bx-blue" x="218" y="40" width="150" height="62" rx="8"/>
+<text class="tx" x="293.0" y="67.0" text-anchor="middle">change it a little</text>
+<text class="ts" x="293.0" y="84.0" text-anchor="middle">other byte, longer, …</text>
+<rect class="bx" x="416" y="40" width="150" height="62" rx="8"/>
+<text class="tx" x="491.0" y="75.5" text-anchor="middle">run the program</text>
+<rect class="bx-amber" x="614" y="40" width="126" height="62" rx="8"/>
+<text class="tx" x="677.0" y="75.5" text-anchor="middle">crash?</text>
+<path class="ln" d="M170 71H216" marker-end="url(#d4)"/>
+<path class="ln" d="M368 71H414" marker-end="url(#d4)"/>
+<path class="ln" d="M566 71H612" marker-end="url(#d4)"/>
+<path class="ln" d="M650 102V160H293V104" marker-end="url(#d4)"/>
+<text class="ts" x="470" y="152" text-anchor="middle">no: try again, a million times</text>
+<path class="ln ln-rose" d="M705 102V184" marker-end="url(#d4rose)"/>
+<rect class="bx-rose" x="560" y="186" width="180" height="48" rx="8"/>
+<text class="tx" x="650.0" y="206.0" text-anchor="middle">a bug was found</text>
+<text class="ts" x="650.0" y="223.0" text-anchor="middle">keep this input</text>
+</svg>
+<figcaption>Fuzzing in one picture. It runs at night, alone, for hours. See also <a href="https://docs.google.com/presentation/d/1TA2mfeby_h8BY1fmWuSEQgmVe7Qjz6zbZUdHIkCAxV4/edit">official slide 19</a>.</figcaption>
+</figure>
+<span class="step">The story of the storm</span>
+<p>A researcher worked from home, connected over the telephone line. It was raining, and the line was bad. Noise put <b>random letters</b> into his data. And his programs <b>crashed</b>. He thought: this is useful! Let’s do it on purpose.</p>
+<div class="tip"><span class="box-t">Checked after the lecture</span>
+The professor was not sure that this story is true. <b>It is.</b> Barton Miller wrote it down himself: autumn 1988, a storm in Madison, Wisconsin. He also gave the method its name.</div>
+<span class="step">Your code is not only your code</span>
+<p>A modern program uses hundreds of libraries from other people. A bug in one of them is a bug in your product. So: <b>know</b> what you use, and <b>update</b> it. Why is this hard? An update can need a restart, and it can break something.</p>
+<div class="agent"><span class="box-t">Directing the agent</span>
+<i>“List all libraries that contain native code. For each one: the version, known security problems, and the newest version. Then add fuzz tests for every place where we read files or messages from outside. Keep every input that caused a crash as a normal test.”</i></div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+“The tests are green.” Normal tests use <b>normal</b> inputs. Attackers do not. Another trap: a fuzzer that found nothing does not prove that there is nothing.</div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">Let a machine be the strange user, before a stranger is.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. Why does fuzzing look for crashes?</summary><p class="a">A crash is easy to see, and it is often the sign of a memory bug.</p></details>
+<details class="q"><summary>Q2. Your own code is perfect. Are you safe?</summary><p class="a">No. Your libraries are part of your program.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p06-t2"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t3">
+<h2><span class="num">6.3</span>The bug is there. Now what?</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/Xw-CXkkOFHU?t=1028">0:17:08</a> watching the behaviour · <a href="https://youtu.be/Xw-CXkkOFHU?t=1077">0:17:57</a> limiting the damage · <a href="https://youtu.be/Xw-CXkkOFHU?t=1308">0:21:48</a> the idea of mitigations · <a href="https://youtu.be/Xw-CXkkOFHU?t=1398">0:23:18</a> the five steps</p>
+<span class="step">The situation</span>
+<p>You start in the security team of a company. They bought a product: a giant pile of old C code. It surely has bugs, and nobody knows where. You cannot write it again. What can you do <b>without changing the code</b>?</p>
+<span class="step">Answer 1: limit the damage</span>
+<p>Do not run it as administrator. Put it into a <b>virtual machine</b> or a sandbox, with only the files that it needs and without network. If it is taken over, the attacker sits in an almost empty room. The word for this is <b>blast radius</b>: how far does the explosion reach?</p>
+<span class="step">Answer 2: watch the behaviour</span>
+<p>The program never starts other programs. Suddenly it does. Strange! Stop it. This is helpful but not reliable, and it is often already late.</p>
+<span class="step">Answer 3: break one step of the attack</span>
+<p>This is a <b>mitigation</b>. The compiler and the operating system add it. The bug stays, but when somebody uses it, the program <b>crashes</b>.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 205" role="img" aria-label="Without a mitigation the overflow leads to control, with it the overflow leads to a crash">
+<defs><marker id="d5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="d5green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker><marker id="d5rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-blue" x="20" y="76" width="150" height="56" rx="8"/>
+<text class="tx" x="95.0" y="108.5" text-anchor="middle">attack input</text>
+<rect class="bx-amber" x="210" y="76" width="150" height="56" rx="8"/>
+<text class="tx" x="285.0" y="108.5" text-anchor="middle">the bug is used</text>
+<path class="ln" d="M170 104H208" marker-end="url(#d5)"/>
+<path class="ln ln-rose" d="M360 92H400V49H438" marker-end="url(#d5rose)"/>
+<path class="ln ln-green" d="M360 116H400V160H438" marker-end="url(#d5green)"/>
+<rect class="bx-rose" x="440" y="20" width="300" height="58" rx="8"/>
+<text class="tx" x="590.0" y="45.0" text-anchor="middle">without mitigation: control</text>
+<text class="ts" x="590.0" y="62.0" text-anchor="middle">steal, change, delete, stay hidden</text>
+<rect class="bx-green" x="440" y="131" width="300" height="58" rx="8"/>
+<text class="tx" x="590.0" y="156.0" text-anchor="middle">with mitigation: crash</text>
+<text class="ts" x="590.0" y="173.0" text-anchor="middle">bad service for a moment, but you see it</text>
+</svg>
+<figcaption>A crash is not nice. But it is much better than a stranger in control. See also <a href="https://docs.google.com/presentation/d/1TA2mfeby_h8BY1fmWuSEQgmVe7Qjz6zbZUdHIkCAxV4/edit">official slide 23</a>.</figcaption>
+</figure>
+<div class="analogy"><span class="box-t">Analogy</span>
+The fuse in your house. It does not repair the broken cable. It turns the light off, before the house burns.</div>
+<div class="design"><span class="box-t">System design</span>
+You know all three answers from your work: a <b>container</b> without root rights and with few secrets (limit), <b>monitoring</b> (watch), and hardened base images (break a step). Together this is <b>defence in depth</b> from lesson 2.</div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">If you cannot win, crash.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. Does a mitigation repair the bug?</summary><p class="a">No. The bug is still there. Only the attack gets harder.</p></details>
+<details class="q"><summary>Q2. Why is a crash a good result?</summary><p class="a">The attacker gets no control. And a crash can be seen, a hidden attacker cannot.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p06-t3"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t4">
+<h2><span class="num">6.4</span>Defence 1: data is not code</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/Xw-CXkkOFHU?t=1448">0:24:08</a> the idea · <a href="https://youtu.be/Xw-CXkkOFHU?t=1592">0:26:32</a> which places? · <a href="https://youtu.be/Xw-CXkkOFHU?t=1822">0:30:22</a> can the attacker turn it off? · <a href="https://youtu.be/Xw-CXkkOFHU?t=1913">0:31:53</a> the hole in the idea · <a href="https://youtu.be/Xw-CXkkOFHU?t=2048">0:34:08</a> its names</p>
+<span class="step">What it is</span>
+<p>The attacker sends code as input. It lands on the stack. But a normal program <b>never</b> runs anything from the stack! Code lives in its own region.</p>
+<p>So we write a rule on every region of memory: <b>you can write here, or you can run here. Never both.</b></p>
+<figure class="fig">
+<svg viewBox="0 0 760 285" role="img" aria-label="Stack, heap and data can be written but not run; code can be run but not written">
+<defs><marker id="d6green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker><marker id="d6rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<text class="ts" x="330" y="26" text-anchor="middle">write?</text>
+<text class="ts" x="430" y="26" text-anchor="middle">run?</text>
+<rect class="bx-blue" x="40" y="36" width="230" height="44" rx="8"/>
+<text class="tx" x="155.0" y="62.5" text-anchor="middle">stack</text>
+<text class="tx" x="330" y="63" text-anchor="middle">yes</text>
+<text class="tx" x="430" y="63" text-anchor="middle">NO</text>
+<rect class="bx-blue" x="40" y="88" width="230" height="44" rx="8"/>
+<text class="tx" x="155.0" y="114.5" text-anchor="middle">heap</text>
+<text class="tx" x="330" y="115" text-anchor="middle">yes</text>
+<text class="tx" x="430" y="115" text-anchor="middle">NO</text>
+<rect class="bx-blue" x="40" y="140" width="230" height="44" rx="8"/>
+<text class="tx" x="155.0" y="166.5" text-anchor="middle">data</text>
+<text class="tx" x="330" y="167" text-anchor="middle">yes</text>
+<text class="tx" x="430" y="167" text-anchor="middle">NO</text>
+<rect class="bx-green" x="40" y="192" width="230" height="44" rx="8"/>
+<text class="tx" x="155.0" y="218.5" text-anchor="middle">code</text>
+<text class="tx" x="330" y="219" text-anchor="middle">NO</text>
+<text class="tx" x="430" y="219" text-anchor="middle">yes</text>
+<rect class="bx-rose" x="540" y="36" width="200" height="44" rx="8"/>
+<text class="tx" x="640.0" y="62.5" text-anchor="middle">attacker’s code arrives</text>
+<path class="ln ln-rose" d="M540 50H480V50H462" marker-end="url(#d6rose)"/>
+<rect class="bx-rose" x="540" y="120" width="200" height="44" rx="8"/>
+<text class="tx" x="640.0" y="146.5" text-anchor="middle">“run it!”</text>
+<path class="ln ln-rose" d="M640 80V118" marker-end="url(#d6rose)"/>
+<rect class="bx-green" x="540" y="204" width="200" height="50" rx="8"/>
+<text class="tx" x="640.0" y="225.0" text-anchor="middle">crash</text>
+<text class="ts" x="640.0" y="242.0" text-anchor="middle">not allowed here</text>
+<path class="ln ln-green" d="M640 164V202" marker-end="url(#d6green)"/>
+<text class="ts" x="160" y="262" text-anchor="middle">a region of memory: “page”</text>
+</svg>
+<figcaption>Every region has one permission, never two. So the attacker’s code can arrive, but it cannot start. See also <a href="https://docs.google.com/presentation/d/1TA2mfeby_h8BY1fmWuSEQgmVe7Qjz6zbZUdHIkCAxV4/edit">official slide 28</a>.</figcaption>
+</figure>
+<span class="step">Two questions from the class</span>
+<ul><li><b>Why must the code region be locked against writing?</b> Otherwise the attacker writes the code <b>there</b>, and the rule is useless. That is why you need both halves.</li>
+<li><b>Can the attacker change the permission?</b> The list of permissions belongs to the operating system. To ask for a change, the attacker must already run code. And this is exactly what is forbidden. A nice circle.</li>
+</ul>
+<p>It costs almost nothing, because the processor does the check. Early processors could not do it, so C programs lived many years without it. You will see different names for the same thing: <b>DEP</b> on Windows, <b>NX</b>, <b>W^X</b>.</p>
+<div class="analogy"><span class="box-t">Analogy</span>
+In a restaurant guests may write on the <b>comment cards</b>. The cook only follows the <b>recipe book</b>, and the book is locked. A guest can write “put poison in the soup” on a card. Nobody cooks from a card.</div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+A program that <b>creates code while it runs</b> needs an exception from the rule. The JVM does this to be fast, and browsers too. Such places need extra care.</div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">Write or run. Never both.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. The attacker’s code is already in memory. Why is this not the end?</summary><p class="a">The region is marked “do not run”. The processor stops the program.</p></details>
+<details class="q"><summary>Q2. What would happen, if code could be overwritten?</summary><p class="a">The attacker would put the code there, where running is allowed.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p06-t4"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t5">
+<h2><span class="num">6.5</span>The answer of the attackers: use what is already there</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/Xw-CXkkOFHU?t=2094">0:34:54</a> what is still possible · <a href="https://youtu.be/Xw-CXkkOFHU?t=2185">0:36:25</a> return-to-libc · <a href="https://youtu.be/Xw-CXkkOFHU?t=2552">0:42:32</a> how do they know the addresses? · <a href="https://youtu.be/Xw-CXkkOFHU?t=2917">0:48:37</a> ROP · <a href="https://youtu.be/Xw-CXkkOFHU?t=3455">0:57:35</a> explained another way · <a href="https://youtu.be/Xw-CXkkOFHU?t=3825">1:03:45</a> enough pieces?</p>
+<span class="step">Idea 1: jump to an existing function</span>
+<p>“This looks pretty good. I think we basically solved the problem.” That was the feeling. Then the attackers came back.</p>
+<p>They cannot bring their own code. But the program is already full of code, and it <b>is allowed</b> to run. For example, the C standard library has a function that runs <b>any command</b> of the computer. So they change the way back to this function, and put a false note next to it: the command. The name is <b>return-to-libc</b>.</p>
+<span class="step">Idea 2: cut small pieces out</span>
+<p>The defenders remove the dangerous functions. And now comes the idea that the professor calls one of the most beautiful of the day. The attacker does not need whole functions. They take <b>tiny pieces</b>: one or two instructions, and then “return”. One piece is a <b>gadget</b>. The chain of pieces is called <b>ROP</b>.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 325" role="img" aria-label="The false notes on the stack point one after the other to small pieces of the existing code">
+<defs><marker id="d7rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<text class="tx" x="140" y="24" text-anchor="middle">Stack</text>
+<text class="ts" x="140" y="42" text-anchor="middle">notes written by the attacker</text>
+<text class="tx" x="560" y="24" text-anchor="middle">The program’s own code</text>
+<text class="ts" x="560" y="42" text-anchor="middle">allowed to run, nobody changed it</text>
+<rect class="bx-rose" x="40" y="60" width="200" height="48" rx="8"/>
+<text class="tx" x="140.0" y="80.0" text-anchor="middle">note 1: “go to A”</text>
+<text class="ts" x="140.0" y="97.0" text-anchor="middle">(here was the way back)</text>
+<rect class="bx-rose" x="40" y="118" width="200" height="48" rx="8"/>
+<text class="tx" x="140.0" y="146.5" text-anchor="middle">note 2: “go to C”</text>
+<rect class="bx-rose" x="40" y="176" width="200" height="48" rx="8"/>
+<text class="tx" x="140.0" y="204.5" text-anchor="middle">note 3: “go to B”</text>
+<rect class="bx-green" x="400" y="56" width="320" height="212" rx="8"/>
+<rect class="bx-blue" x="430" y="68" width="260" height="42" rx="8"/>
+<text class="tx" x="560.0" y="93.5" text-anchor="middle">piece A … return</text>
+<rect class="bx-blue" x="430" y="136" width="260" height="42" rx="8"/>
+<text class="tx" x="560.0" y="161.5" text-anchor="middle">piece B … return</text>
+<rect class="bx-blue" x="430" y="206" width="260" height="42" rx="8"/>
+<text class="tx" x="560.0" y="231.5" text-anchor="middle">piece C … return</text>
+<path class="ln ln-rose" d="M240 80H428" marker-end="url(#d7rose)"/>
+<path class="ln ln-rose" d="M240 142H330V227H428" marker-end="url(#d7rose)"/>
+<path class="ln ln-rose" d="M240 200H370V157H428" marker-end="url(#d7rose)"/>
+<text class="ts" x="380" y="298" text-anchor="middle">A, then C, then B: together they do what the attacker wants.</text>
+<text class="ts" x="380" y="315" text-anchor="middle">Not one new instruction came into the program.</text>
+</svg>
+<figcaption>Each piece ends with “return”. And “return” means: read the next note. So the notes become a program. See also <a href="https://docs.google.com/presentation/d/1TA2mfeby_h8BY1fmWuSEQgmVe7Qjz6zbZUdHIkCAxV4/edit">official slides 37 to 48</a>.</figcaption>
+</figure>
+<div class="analogy"><span class="box-t">Analogy</span>
+A ransom letter in an old film. The kidnapper does not write one word. They <b>cut letters out of a newspaper</b> and glue them together. The newspaper is honest. The letter is not.</div>
+<p>Are there enough pieces? In a big program, usually yes: so many that the attacker can build everything from them. There are even tools that find the pieces and build the chain. His hard sentence: against an attacker who knows this, the first defence <b>alone</b> is worthless.</p>
+<span class="step">How do they know the addresses?</span>
+<p>A good question from the class. They install the <b>same version</b> of the program at home and look. The same program, the same addresses. And when it is only roughly right, they use a landing strip again (lesson 5). Remember this weak point. Defence 4 attacks exactly here.</p>
+<div class="tip"><span class="box-t">Checked after the lecture</span>
+The years: the first public return-to-libc attack was in 1997 (Solar Designer). The paper that made ROP famous is from 2007 (Hovav Shacham). Newer processors from Intel and AMD have an answer: a second, protected copy of the way back, the <b>shadow stack</b>. If the two are different, the program stops.</div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">No own code? Then they glue yours together in a new order.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. Why does “data cannot run” not stop ROP?</summary><p class="a">ROP uses only code that is already there and is allowed to run.</p></details>
+<details class="q"><summary>Q2. Why must every piece end with “return”?</summary><p class="a">Return reads the next note from the stack. Without it the chain stops.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p06-t5"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t6">
+<h2><span class="num">6.6</span>Defence 2: the canary</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/Xw-CXkkOFHU?t=4589">1:16:29</a> the idea · <a href="https://youtu.be/Xw-CXkkOFHU?t=4635">1:17:15</a> the bird in the mine · <a href="https://youtu.be/Xw-CXkkOFHU?t=4774">1:19:34</a> how it works · <a href="https://youtu.be/Xw-CXkkOFHU?t=5146">1:25:46</a> think like an attacker · <a href="https://youtu.be/Xw-CXkkOFHU?t=5335">1:28:55</a> guessing</p>
+<span class="step">The name</span>
+<p>Miners had a danger that they could not smell: poison gas. So they took a small bird with them, a canary. It is more sensitive than people. When the bird falls, everybody leaves the mine.</p>
+<span class="step">What it is</span>
+<p>The compiler puts a <b>secret random value</b> between the local values and the way back. An overflow writes in one direction, without gaps. So to reach the way back, it must go <b>over the canary</b>.</p>
+<p>Before the function ends, it checks: is the canary still the same? If not, the program stops, and the way back is <b>never used</b>.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 310" role="img" aria-label="Left: normal stack with canary. Right: the overflow killed the canary and the check stops the program">
+<defs><marker id="d8amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-amber" d="M0 0L10 5L0 10z"/></marker><marker id="d8green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker><marker id="d8rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<text class="tx" x="150" y="24" text-anchor="middle">Normal</text>
+<text class="tx" x="420" y="24" text-anchor="middle">After an overflow</text>
+<rect class="bx-green" x="40" y="38" width="220" height="44" rx="8"/>
+<text class="tx" x="150.0" y="64.5" text-anchor="middle">way back</text>
+<rect class="bx" x="40" y="88" width="220" height="40" rx="8"/>
+<text class="tx" x="150.0" y="112.5" text-anchor="middle">saved note</text>
+<rect class="bx-amber" x="40" y="134" width="220" height="48" rx="8"/>
+<text class="tx" x="150.0" y="154.0" text-anchor="middle">canary: 7F 3A 91 00</text>
+<text class="ts" x="150.0" y="171.0" text-anchor="middle">secret, new on every start</text>
+<rect class="bx-blue" x="40" y="188" width="220" height="76" rx="8"/>
+<text class="tx" x="150.0" y="222.0" text-anchor="middle">name</text>
+<text class="ts" x="150.0" y="239.0" text-anchor="middle">the input starts here</text>
+<rect class="bx-rose" x="310" y="38" width="220" height="44" rx="8"/>
+<text class="tx" x="420.0" y="56.0" text-anchor="middle">way back</text>
+<text class="ts" x="420.0" y="73.0" text-anchor="middle">AAAA</text>
+<rect class="bx-rose" x="310" y="88" width="220" height="40" rx="8"/>
+<text class="tx" x="420.0" y="112.5" text-anchor="middle">AAAA</text>
+<rect class="bx-rose" x="310" y="134" width="220" height="48" rx="8"/>
+<text class="tx" x="420.0" y="154.0" text-anchor="middle">canary: AAAA</text>
+<text class="ts" x="420.0" y="171.0" text-anchor="middle">changed!</text>
+<rect class="bx-blue" x="310" y="188" width="220" height="76" rx="8"/>
+<text class="tx" x="420.0" y="222.0" text-anchor="middle">name</text>
+<text class="ts" x="420.0" y="239.0" text-anchor="middle">the input starts here</text>
+<path class="ln ln-rose" d="M284 262V40" marker-end="url(#d8rose)"/>
+<text class="ts" x="284" y="284" text-anchor="middle">the input grows upwards</text>
+<path class="ln ln-amber" d="M530 158H566" marker-end="url(#d8amber)"/>
+<rect class="bx-amber" x="568" y="128" width="180" height="60" rx="8"/>
+<text class="tx" x="658.0" y="154.0" text-anchor="middle">check at the end</text>
+<text class="ts" x="658.0" y="171.0" text-anchor="middle">same as before?</text>
+<path class="ln ln-green" d="M658 188V216" marker-end="url(#d8green)"/>
+<rect class="bx-green" x="568" y="218" width="180" height="50" rx="8"/>
+<text class="tx" x="658.0" y="239.0" text-anchor="middle">stop the program</text>
+<text class="ts" x="658.0" y="256.0" text-anchor="middle">“stack smashing detected”</text>
+</svg>
+<figcaption>The way back is destroyed too. It does not matter, because nobody reads it any more. See also <a href="https://docs.google.com/presentation/d/1TA2mfeby_h8BY1fmWuSEQgmVe7Qjz6zbZUdHIkCAxV4/edit">official slides 53 to 55</a>.</figcaption>
+</figure>
+<span class="step">Two small tricks</span>
+<ul><li><b>Why random?</b> If it were always the same, the attacker would simply write the right value.</li>
+<li><b>Why is one byte always zero?</b> In C, zero means “end of text”. Many copy functions stop there. So an attacker cannot easily write the right canary with a text.</li>
+</ul>
+<span class="step">Now think like an attacker</span>
+<p>The professor asked the class to beat it. They found everything:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Way around</th><th>How</th><th>What the attacker needs</th></tr></thead>
+<tbody>
+<tr><td class="k"><b>Read it first</b></td><td>Leak the canary, then write the same value back</td><td>A second bug that reads (for example 5.3)</td></tr>
+<tr><td class="k"><b>Jump over it</b></td><td>Write directly to the way back, without touching the canary</td><td>A bug that writes to any place (for example 5.4)</td></tr>
+<tr><td class="k"><b>Another place</b></td><td>The overflow is on the heap. There is no canary on the way</td><td>A heap bug (4.6, 5.5)</td></tr>
+<tr><td class="k"><b>Guess it</b></td><td>Try all values</td><td>Many tries without anybody noticing</td></tr>
+</tbody>
+</table></div>
+<span class="step">How long does guessing take?</span>
+<p>On an old 32-bit system there are about 16 million possible values. The time depends on one thing: <b>how fast may I try?</b></p>
+<figure class="fig">
+<svg viewBox="0 0 760 215" role="img" aria-label="Time to try 16 million values: 28 minutes, 19 days, 32 years">
+<defs></defs>
+<text class="tx" x="20" y="47" text-anchor="start">10,000 tries per second</text>
+<rect class="bx-rose" x="210" y="20" width="60" height="42" rx="8"/>
+<text class="tx" x="284" y="47" text-anchor="start">28 minutes</text>
+<text class="tx" x="20" y="107" text-anchor="start">10 tries per second</text>
+<rect class="bx-amber" x="210" y="80" width="200" height="42" rx="8"/>
+<text class="tx" x="424" y="107" text-anchor="start">19 days</text>
+<text class="tx" x="20" y="167" text-anchor="start">1 try per minute</text>
+<rect class="bx-green" x="210" y="140" width="420" height="42" rx="8"/>
+<text class="tx" x="644" y="167" text-anchor="start">32 years</text>
+<text class="ts" x="210" y="205" text-anchor="start">length of the bars: only a symbol, not to scale</text>
+</svg>
+<figcaption>The same lock, the same key. Only the speed of trying is different. See also <a href="https://docs.google.com/presentation/d/1TA2mfeby_h8BY1fmWuSEQgmVe7Qjz6zbZUdHIkCAxV4/edit">official slide 62</a>.</figcaption>
+</figure>
+<p>On a 64-bit system there are 56 secret bits. Guessing blindly is then not realistic.</p>
+<div class="design"><span class="box-t">System design</span>
+This table is not only for canaries. It is the reason for your <b>rate limit</b> on login, on one-time codes and on coupon codes. A 6-digit code is weak with 10,000 tries per second, and strong with 5 tries in total.</div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+The program stops again and again with “stack smashing detected”. Somebody restarts it automatically, and nobody reads the message. But the message says: <b>there is a real bug, and maybe somebody is trying</b>.</div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">The bird does not stop the gas. It tells you: get out.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. An overflow destroyed the canary and the way back. Who wins?</summary><p class="a">The defender. The check comes first, and the way back is never used.</p></details>
+<details class="q"><summary>Q2. Which kind of bug ignores the canary completely?</summary><p class="a">One that writes directly to a chosen place, or one on the heap.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p06-t6"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t7">
+<h2><span class="num">6.7</span>Defence 3: an address with a seal</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/Xw-CXkkOFHU?t=5657">1:34:17</a> the short version</p>
+<span class="step">What it is</span>
+<p>The lecture gave this one only a minute, because the slides explain it. The idea is elegant, and it is in your phone.</p>
+<p>On a 64-bit computer an address has more room than it needs. Some bits are always empty. So we put a <b>seal</b> into the empty bits: a short code that only the processor can calculate. It is called <b>pointer authentication</b> (PAC).</p>
+<figure class="fig">
+<svg viewBox="0 0 760 255" role="img" aria-label="A sealed address is checked before use; a changed address has a wrong seal and the program stops">
+<defs><marker id="d10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="d10green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker><marker id="d10rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-amber" x="30" y="30" width="90" height="50" rx="8"/>
+<text class="tx" x="75.0" y="59.5" text-anchor="middle">seal</text>
+<rect class="bx-blue" x="124" y="30" width="220" height="50" rx="8"/>
+<text class="tx" x="234.0" y="59.5" text-anchor="middle">address of the way back</text>
+<path class="ln" d="M344 55H398" marker-end="url(#d10)"/>
+<rect class="bx" x="400" y="26" width="160" height="58" rx="8"/>
+<text class="tx" x="480.0" y="51.0" text-anchor="middle">processor checks</text>
+<text class="ts" x="480.0" y="68.0" text-anchor="middle">seal fits address?</text>
+<path class="ln ln-green" d="M560 55H598" marker-end="url(#d10green)"/>
+<rect class="bx-green" x="600" y="30" width="140" height="50" rx="8"/>
+<text class="tx" x="670.0" y="59.5" text-anchor="middle">yes: use it</text>
+<rect class="bx-amber" x="30" y="140" width="90" height="50" rx="8"/>
+<text class="tx" x="75.0" y="169.5" text-anchor="middle">old seal</text>
+<rect class="bx-rose" x="124" y="140" width="220" height="50" rx="8"/>
+<text class="tx" x="234.0" y="169.5" text-anchor="middle">attacker’s address</text>
+<path class="ln ln-rose" d="M344 165H398" marker-end="url(#d10rose)"/>
+<rect class="bx" x="400" y="136" width="160" height="58" rx="8"/>
+<text class="tx" x="480.0" y="161.0" text-anchor="middle">processor checks</text>
+<text class="ts" x="480.0" y="178.0" text-anchor="middle">seal fits address?</text>
+<path class="ln ln-rose" d="M560 165H598" marker-end="url(#d10rose)"/>
+<rect class="bx-rose" x="600" y="140" width="140" height="50" rx="8"/>
+<text class="tx" x="670.0" y="169.5" text-anchor="middle">no: crash</text>
+<text class="ts" x="380" y="232" text-anchor="middle">The secret for the seal is in the processor. The program itself cannot read it.</text>
+</svg>
+<figcaption>The canary stands <b>next to</b> the address. The seal is <b>inside</b> it. See also <a href="https://docs.google.com/presentation/d/1TA2mfeby_h8BY1fmWuSEQgmVe7Qjz6zbZUdHIkCAxV4/edit">official slides 65 to 67</a>.</figcaption>
+</figure>
+<p>Why is it stronger than the canary? <b>Reading memory does not help.</b> The attacker can see many seals, but cannot make a new one. And it protects every address, not only the way back.</p>
+<p>Ways around it still exist: guess a seal (not many bits), or take a sealed address and use it in another place. Against the second trick, the seal can also include <b>where</b> the address is stored.</p>
+<div class="analogy"><span class="box-t">Analogy</span>
+An old letter with a wax seal. You can read the address on the envelope. You can even write a new one. But you do not have the king’s ring, so the seal does not fit any more.</div>
+<div class="tip"><span class="box-t">Checked after the lecture</span>
+Apple uses it since 2018 (the A12 chip), and so do all Macs with an M chip. The slide says that x86 has nothing similar. Today Intel and AMD have the <b>shadow stack</b> (6.5). It works differently, but it protects the way back too. Newer iPhones go one step further with memory tagging: you met it in lesson 1.</div>
+<p>How can a small code prove that nobody changed something? This is called a <b>MAC</b>. It comes in lesson 10.</p>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">A canary is a secret that can be read. A seal is a secret that cannot be made.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. The attacker can read all the memory. Why can they still not make a correct seal?</summary><p class="a">The secret for it is inside the processor, not in the memory of the program.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p06-t7"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t8">
+<h2><span class="num">6.8</span>Defence 4: every start, new addresses</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/Xw-CXkkOFHU?t=5702">1:35:02</a> the idea · <a href="https://youtu.be/Xw-CXkkOFHU?t=5794">1:36:34</a> most of memory is empty · <a href="https://youtu.be/Xw-CXkkOFHU?t=5947">1:39:07</a> is the random number really random? · <a href="https://youtu.be/Xw-CXkkOFHU?t=6087">1:41:27</a> how to beat it</p>
+<span class="step">What it is</span>
+<p>Remember: attackers learn the addresses at home, on their own copy. Why does this work? Because the addresses are <b>always the same</b>. It does not have to be so.</p>
+<p>A program uses only a tiny part of its memory space. Between the regions everything is empty. So on every start the system moves the regions to <b>new random places</b>. The name is <b>ASLR</b>.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 320" role="img" aria-label="Three starts of the same program: code, data, heap and stack are at different places every time">
+<defs><marker id="d11rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<text class="tx" x="120" y="22" text-anchor="middle">at the attacker’s home</text>
+<rect class="bx" x="30" y="32" width="180" height="260" rx="8"/>
+<rect class="bx-blue" x="42" y="40" width="156" height="30" rx="8"/>
+<text class="tx" x="120.0" y="59.5" text-anchor="middle">stack</text>
+<rect class="bx-amber" x="42" y="104" width="156" height="30" rx="8"/>
+<text class="tx" x="120.0" y="123.5" text-anchor="middle">heap</text>
+<rect class="bx" x="42" y="168" width="156" height="30" rx="8"/>
+<text class="tx" x="120.0" y="187.5" text-anchor="middle">data</text>
+<rect class="bx-green" x="42" y="232" width="156" height="30" rx="8"/>
+<text class="tx" x="120.0" y="251.5" text-anchor="middle">code</text>
+<text class="tx" x="380" y="22" text-anchor="middle">at your place, today</text>
+<rect class="bx" x="290" y="32" width="180" height="260" rx="8"/>
+<rect class="bx-blue" x="302" y="58" width="156" height="30" rx="8"/>
+<text class="tx" x="380.0" y="77.5" text-anchor="middle">stack</text>
+<rect class="bx-amber" x="302" y="112" width="156" height="30" rx="8"/>
+<text class="tx" x="380.0" y="131.5" text-anchor="middle">heap</text>
+<rect class="bx" x="302" y="196" width="156" height="30" rx="8"/>
+<text class="tx" x="380.0" y="215.5" text-anchor="middle">data</text>
+<rect class="bx-green" x="302" y="248" width="156" height="30" rx="8"/>
+<text class="tx" x="380.0" y="267.5" text-anchor="middle">code</text>
+<text class="tx" x="640" y="22" text-anchor="middle">at your place, tomorrow</text>
+<rect class="bx" x="550" y="32" width="180" height="260" rx="8"/>
+<rect class="bx-blue" x="562" y="36" width="156" height="30" rx="8"/>
+<text class="tx" x="640.0" y="55.5" text-anchor="middle">stack</text>
+<rect class="bx-amber" x="562" y="128" width="156" height="30" rx="8"/>
+<text class="tx" x="640.0" y="147.5" text-anchor="middle">heap</text>
+<rect class="bx" x="562" y="178" width="156" height="30" rx="8"/>
+<text class="tx" x="640.0" y="197.5" text-anchor="middle">data</text>
+<rect class="bx-green" x="562" y="256" width="156" height="30" rx="8"/>
+<text class="tx" x="640.0" y="275.5" text-anchor="middle">code</text>
+<path class="ln ln-rose dash" d="M198 247H300" marker-end="url(#d11rose)"/>
+<text class="ts" x="250" y="310" text-anchor="middle">“the code is here” → empty place → crash</text>
+</svg>
+<figcaption>The regions are the same. Only the places are new. What the attacker learned yesterday is wrong today. See also <a href="https://docs.google.com/presentation/d/1TA2mfeby_h8BY1fmWuSEQgmVe7Qjz6zbZUdHIkCAxV4/edit">official slides 74 to 76</a>.</figcaption>
+</figure>
+<p>It costs almost nothing. The places are chosen once, at the start. A student asked: <b>can the attacker calculate the random number?</b> A bad random number, yes. That is why modern processors have a special part that makes real random bits. More about this in lesson 11.</p>
+<span class="step">How do attackers beat it?</span>
+<ul><li><b>Leak one address.</b> Inside a region the distances stay the same. So one address is enough, and you can calculate all others of this region.</li>
+<li><b>Guess.</b> In old 32-bit systems there are only about one million possibilities. With 64 bit it is not realistic.</li>
+</ul>
+<figure class="fig">
+<svg viewBox="0 0 760 190" role="img" aria-label="One leaked address plus a known distance gives the secret address">
+<defs><marker id="d12rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx" x="20" y="46" width="720" height="64" rx="8"/>
+<rect class="bx-rose" x="60" y="56" width="190" height="44" rx="8"/>
+<text class="tx" x="155.0" y="74.0" text-anchor="middle">leaked address</text>
+<text class="ts" x="155.0" y="91.0" text-anchor="middle">number 5,000</text>
+<rect class="bx-blue" x="500" y="56" width="190" height="44" rx="8"/>
+<text class="tx" x="595.0" y="74.0" text-anchor="middle">what they look for</text>
+<text class="ts" x="595.0" y="91.0" text-anchor="middle">so it is number 5,300</text>
+<path class="ln ln-rose" d="M250 78H498" marker-end="url(#d12rose)"/>
+<text class="tx" x="375" y="68" text-anchor="middle">always 300 further</text>
+<text class="ts" x="380" y="140" text-anchor="middle">one region of memory, for example the code</text>
+<text class="ts" x="380" y="164" text-anchor="middle">Now you know why attackers love the “harmless” information leak of lesson 5.</text>
+</svg>
+<figcaption>The whole region moved, but nothing moved <b>inside</b> it. One small leak opens the whole region. See also <a href="https://docs.google.com/presentation/d/1TA2mfeby_h8BY1fmWuSEQgmVe7Qjz6zbZUdHIkCAxV4/edit">official slides 78 and 79</a>.</figcaption>
+</figure>
+<div class="analogy"><span class="box-t">Analogy</span>
+A thief learned the plan of a hotel: “the safe is in room 12”. But this hotel gives all floors new numbers every night. Useful! Until one guest posts a photo of their door with the number on it.</div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+An error message, a log or a crash report that shows <b>internal addresses</b> to a stranger. It looks like boring numbers. It is the key to this defence.</div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">You cannot hit what you cannot find. So do not tell them where it is.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. Why is one leaked address enough?</summary><p class="a">The region moves as one block. The distances inside stay the same.</p></details>
+<details class="q"><summary>Q2. What does ASLR protect, if the attacker can try without limit on an old 32-bit system?</summary><p class="a">Not much. About one million possibilities can be tried.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p06-t8"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t9">
+<h2><span class="num">6.9</span>Together they are strong</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/Xw-CXkkOFHU?t=6179">1:42:59</a> combine them · <a href="https://youtu.be/Xw-CXkkOFHU?t=6224">1:43:44</a> chocolate and peanut butter · <a href="https://youtu.be/Xw-CXkkOFHU?t=6409">1:46:49</a> the iPhone attack</p>
+<span class="step">The perfect pair</span>
+<p>Defence 1 (data cannot run) alone: beaten by ROP. Defence 4 (new addresses) alone: the attacker’s own code can still run, if they find it. But look what happens when you take both:</p>
+<figure class="fig">
+<svg viewBox="0 0 760 300" role="img" aria-label="With both defences the attacker is stuck: own code cannot run, existing code cannot be found">
+<defs><marker id="d13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="d13green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker><marker id="d13rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-blue" x="290" y="16" width="180" height="46" rx="8"/>
+<text class="tx" x="380.0" y="43.5" text-anchor="middle">attacker</text>
+<path class="ln" d="M290 39H170V74" marker-end="url(#d13)"/>
+<path class="ln" d="M470 39H590V74" marker-end="url(#d13)"/>
+<rect class="bx" x="40" y="76" width="260" height="46" rx="8"/>
+<text class="tx" x="170.0" y="103.5" text-anchor="middle">“I bring my own code”</text>
+<rect class="bx" x="460" y="76" width="260" height="46" rx="8"/>
+<text class="tx" x="590.0" y="103.5" text-anchor="middle">“I use your code” (ROP)</text>
+<path class="ln ln-green" d="M170 122V146" marker-end="url(#d13green)"/>
+<path class="ln ln-green" d="M590 122V146" marker-end="url(#d13green)"/>
+<rect class="bx-green" x="40" y="148" width="260" height="54" rx="8"/>
+<text class="tx" x="170.0" y="171.0" text-anchor="middle">data cannot run</text>
+<text class="ts" x="170.0" y="188.0" text-anchor="middle">defence 1</text>
+<rect class="bx-green" x="460" y="148" width="260" height="54" rx="8"/>
+<text class="tx" x="590.0" y="171.0" text-anchor="middle">where is it? unknown</text>
+<text class="ts" x="590.0" y="188.0" text-anchor="middle">defence 4</text>
+<path class="ln ln-rose" d="M300 175H328V232" marker-end="url(#d13rose)"/>
+<path class="ln ln-rose" d="M460 175H432V232" marker-end="url(#d13rose)"/>
+<rect class="bx-rose" x="200" y="234" width="360" height="48" rx="8"/>
+<text class="tx" x="380.0" y="254.0" text-anchor="middle">now the attacker needs TWO bugs</text>
+<text class="ts" x="380.0" y="271.0" text-anchor="middle">one to read an address, one to write</text>
+</svg>
+<figcaption>Each wall closes the door that the other one leaves open. The professor: “like chocolate and peanut butter”. See also <a href="https://docs.google.com/presentation/d/1TA2mfeby_h8BY1fmWuSEQgmVe7Qjz6zbZUdHIkCAxV4/edit">official slide 81</a>.</figcaption>
+</figure>
+<p>So it is not “impossible”. It is “twice the work”. And that matters: attackers have a budget too (lesson 2: security is economics). Today most systems turn on both by default.</p>
+<span class="step">A real example: three bugs for one iPhone</span>
+<p>In 2016 somebody attacked an iPhone with the software of a company that sells spy tools to governments. The chain is called <b>Trident</b>. Look how much they needed:</p>
+<figure class="fig">
+<svg viewBox="0 0 760 210" role="img" aria-label="Three bugs in a chain: browser bug, leak in the kernel, write bug in the kernel">
+<defs><marker id="d14rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-rose" x="14" y="40" width="220" height="62" rx="8"/>
+<text class="tx" x="124.0" y="67.0" text-anchor="middle">bug 1: in the browser</text>
+<text class="ts" x="124.0" y="84.0" text-anchor="middle">their code runs, but in a sandbox</text>
+<rect class="bx-rose" x="270" y="40" width="220" height="62" rx="8"/>
+<text class="tx" x="380.0" y="67.0" text-anchor="middle">bug 2: a leak</text>
+<text class="ts" x="380.0" y="84.0" text-anchor="middle">addresses of the kernel (ASLR)</text>
+<rect class="bx-rose" x="526" y="40" width="220" height="62" rx="8"/>
+<text class="tx" x="636.0" y="67.0" text-anchor="middle">bug 3: in the kernel</text>
+<text class="ts" x="636.0" y="84.0" text-anchor="middle">out of the sandbox, full control</text>
+<path class="ln ln-rose" d="M234 71H268" marker-end="url(#d14rose)"/>
+<path class="ln ln-rose" d="M490 71H524" marker-end="url(#d14rose)"/>
+<rect class="bx-green" x="14" y="140" width="220" height="46" rx="8"/>
+<text class="tx" x="124.0" y="167.5" text-anchor="middle">because of: sandbox</text>
+<rect class="bx-green" x="270" y="140" width="220" height="46" rx="8"/>
+<text class="tx" x="380.0" y="167.5" text-anchor="middle">because of: new addresses</text>
+<rect class="bx" x="526" y="140" width="220" height="46" rx="8"/>
+<text class="tx" x="636.0" y="167.5" text-anchor="middle">end of the defences</text>
+<path class="ln ln-green dash" d="M124 102V140"/>
+<path class="ln ln-green dash" d="M380 102V140"/>
+<path class="ln dash" d="M636 102V140"/>
+</svg>
+<figcaption>Every defence forced them to find one more bug. One click on a link started the whole chain. See also <a href="https://docs.google.com/presentation/d/1TA2mfeby_h8BY1fmWuSEQgmVe7Qjz6zbZUdHIkCAxV4/edit">official slide 82</a>.</figcaption>
+</figure>
+<div class="tip"><span class="box-t">Checked after the lecture</span>
+Citizen Lab (University of Toronto) published it in August 2016. The target was the human rights defender Ahmed Mansoor. He did <b>not</b> click the link. He sent it to the researchers, and Apple repaired all three bugs.</div>
+<span class="step">The saddest mistake: not turned on</span>
+<p>All this is almost free. And still it is often missing. The slides show a security device of a big company: no mixed addresses until 2015, data could run until 2017, and no canaries. It is the device that should <b>protect</b> the network! In cameras, routers and other small devices the basic protections are often missing too.</p>
+<p>Why? Because somebody must turn it on, and nobody does. Lesson 2 again: <b>safe by default</b>.</p>
+<div class="design"><span class="box-t">System design</span>
+<p>The same thinking for your service. Do not ask “which one protection is the best?”. Ask: <b>“if this one falls, what stands behind it?”</b></p><ul><li>Input check → fixed queries → a database user with few rights.</li>
+<li>Login → rate limit → a second factor → an alarm.</li>
+</ul>
+</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+<i>“Here is our container image. List every native program and library in it. For each one: are non-executable memory, ASLR, stack canaries turned on? Show it in a table, with the command output as proof. What is missing, and what does it cost to turn it on?”</i></div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">One wall can be climbed. Two different walls need two different ladders.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. Why are “data cannot run” and ASLR so good together?</summary><p class="a">The first forbids own code. The second hides the existing code, which ROP needs.</p></details>
+<details class="q"><summary>Q2. Are the two together perfect?</summary><p class="a">No. With two bugs, a leak and a write, it can still work. But it costs more.</p></details>
+<details class="q"><summary>Q3. What is the order of your answers, from best to weaker?</summary><p class="a">A safe language. If that is not possible: careful code and tests. And always: all mitigations turned on.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p06-t9"> I understood this topic</label>
+</section>
+
+<section class="topic" id="qa">
+<h2><span class="num">💬</span>Side notes from the lecture</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/Xw-CXkkOFHU?t=138">0:02:18</a> Windows or Mac? · <a href="https://youtu.be/Xw-CXkkOFHU?t=2688">0:44:48</a> a landing strip without code · <a href="https://youtu.be/Xw-CXkkOFHU?t=3009">0:50:09</a> the question to the class · <a href="https://youtu.be/Xw-CXkkOFHU?t=4819">1:20:19</a> why a random canary · <a href="https://youtu.be/Xw-CXkkOFHU?t=5890">1:38:10</a> why is memory empty? · <a href="https://youtu.be/Xw-CXkkOFHU?t=6364">1:46:04</a> what if two regions meet?</p>
+<ul><li><b>Is a program safer on a Mac than on Windows?</b> The bug is in your program, so the system cannot remove it. But the system can bring good or bad protections.</li>
+<li><b>Is glue code safer?</b> A student idea: in Python I mostly connect libraries of other people. Many people use them, so bugs are found earlier. But then you must also update.</li>
+<li><b>A landing strip for a command.</b> The attacker needs the address of a text like “delete all”. They put a hundred empty lines in front of it. Any place in the empty lines is fine.</li>
+<li><b>Two functions in a row?</b> The class got a puzzle: after function one, how do I start function two? Write the address of function two in the place where function one looks for <b>its</b> way back. That is the step from return-to-libc to ROP.</li>
+<li><b>Where is the correct canary stored?</b> In a global place in memory. An attacker who can write anywhere could change <b>both</b> copies. A student found this.</li>
+<li><b>Why is so much memory empty?</b> So that regions can grow. Later somebody saw: this empty space is useful for security.</li>
+<li><b>Could the stack grow into another region?</b> There is a safety distance, and a check that stops the program.</li>
+<li><b>“Lost.”</b> In the ROP part he asked who is lost, and many hands went up. He said sorry, and explained it again in another way. If topic 6.5 was hard for you too, you are in good company. Look at the newspaper picture in your head, and go on.</li>
+</ul>
+<label class="got"><input type="checkbox" data-key="p06-qa"> I read the side notes</label>
+</section>
+
+<section class="topic" id="lab">
+<h2><span class="num">🧪</span>Lab 6: see the walls work, and see their gaps</h2>
+<div class="lab"><span class="box-t">Goal</span>
+See all four ideas on a real machine: mixed addresses, data that cannot run, the canary and its gap, and a small fuzzer. The agent writes tiny programs, <b>only on your own machine</b>. We do not build an attack. You <b>predict</b>, and then you <b>judge</b>.</div>
+<h3>Step 1: write down your predictions</h3><ol><li>Start the same program 1,000 times. How many different stack addresses do you see?</li>
+<li>The places of code and data change. Does the <b>distance</b> between them change too?</li>
+<li>A place for data gets one harmless instruction: “go back”. We try to run it. What happens?</li>
+<li>An overflow on the heap, with the canary turned on. Is it noticed?</li>
+<li>How many random inputs does a simple fuzzer need, until it finds an overflow? And when it changes a <b>good</b> input a little?</li>
+</ol>
+<h3>Step 2: give this prompt to your agent</h3><pre class="prompt">Run a small experiment for me, to understand defences against memory bugs.
+Work only on this machine, with your own tiny programs and invented data.
+Do not build an exploit: no attack code, no ROP chain, no jump to a chosen address.
+Do not change any file in the repo, and do not change settings of the whole system.
+Put temporary files outside the repo.
+
+1. ASLR: a small C program prints one address each of: code, data, heap, stack, library.
+   Start it 1000 times. How many different values per region? How many different
+   distances between code and data? Then three starts with ASLR off, only for this
+   one program (setarch -R).
+2. Data is not code: ask the system for one page of memory for data. Write one single
+   harmless instruction into it ("return") and call it. Once without the permission to
+   run, once with it. Show what happens.
+3. Canary: compile with stack protection. Overflow a 20-byte place on the stack with 24
+   and 40 letters A. Then do an overflow of 40 letters on the heap, with a neighbour
+   that holds the word ECONOMY. What is noticed? Repeat it with AddressSanitizer.
+4. Fuzzer: a tiny program reads a message: one letter N, one length byte, a name. It
+   copies the name into 20 bytes without a check. Build it with AddressSanitizer.
+   Try a) completely random inputs, b) a good message with one changed byte.
+   Count the tries until the first crash. Repeat it 5 times each, at most 3000 tries.
+5. Calculate only: how long does it take to try 16,777,216 values with 10,000 per
+   second, with 10 per second, and with one per minute?
+
+Show the real results in short tables and explain each step in one simple sentence.
+Do not explain the code. If a result is different from what you expected, say it.
+Delete the temporary files at the end.</pre>
+<h3>Step 3: compare</h3><details class="q"><summary>Open after you have the agent’s result</summary><div class="a"><p>This is what we got on one small Linux machine (64-bit, gcc 13). The fuzzer numbers are luck. Yours will be different, but the pattern should be the same.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Part</th><th>Result</th><th>What it proves</th></tr></thead>
+<tbody>
+<tr><td class="k">1. ASLR on</td><td>1,000 starts, <b>1,000 different</b> places for code, heap, stack and library</td><td>Yesterday’s address is useless</td></tr>
+<tr><td class="k">1. Distance code to data</td><td><b>Always the same</b>, in all 1,000 starts</td><td>One leaked address opens the region</td></tr>
+<tr><td class="k">1. ASLR off</td><td>Three starts, three times the same addresses</td><td>This is what the attacker wishes for</td></tr>
+<tr><td class="k">2. Page for data</td><td>The program is stopped: segmentation fault</td><td>Writing is allowed, running is not</td></tr>
+<tr><td class="k">2. The same page, allowed to run</td><td>“came back”</td><td>Only the permission was different</td></tr>
+<tr><td class="k">3. Stack, 24 letters</td><td><b>Silent</b></td><td>The overflow was too small to reach the canary</td></tr>
+<tr><td class="k">3. Stack, 40 letters</td><td>“stack smashing detected”</td><td>The canary works</td></tr>
+<tr><td class="k">3. Heap, 40 letters</td><td>ECONOMY became AAAAAAAA. <b>No message</b></td><td>There is no canary on this road</td></tr>
+<tr><td class="k">3. With AddressSanitizer</td><td>Both are stopped, also the 24 letters</td><td>The test tool sees more than the protection</td></tr>
+<tr><td class="k">5. Guessing</td><td>28 minutes · 19 days · 32 years</td><td>The speed limit is the real lock</td></tr>
+</tbody>
+</table></div>
+<div class="tablewrap"><table>
+<thead><tr><th>Part 4: tries until the crash</th><th>Five runs</th><th>Middle value</th></tr></thead>
+<tbody>
+<tr><td class="k">completely random</td><td>307, 41, 269, 1114, 199</td><td>269</td></tr>
+<tr><td class="k">a good message, one byte changed</td><td>45, 6, 67, 23, 10</td><td><b>23</b></td></tr>
+</tbody>
+</table></div>
+<p>The most important line is <b>“heap, 40 letters”</b>. All protections were on, and the neighbour changed in silence. “We have stack protection” is a true sentence, and it is not the whole truth.</p>
+</div></details>
+<label class="got"><input type="checkbox" data-key="p06-lab"> I predicted, ran it and compared</label>
+</section>
+
+<section class="topic" id="agent">
+<h2><span class="num">🤖</span>Practice: write the prompt yourself</h2>
+<p>Read the case, then write your own prompt <b>before</b> you open the example.</p>
+<div class="design"><span class="box-t">The case</span>
+Your shop must create PDF invoices. The agent found an old C program from 2009 that does it perfectly. It wants to start it from the Spring Boot service, in the same container, as root, with the text of the customer as input. It says: “ASLR is active on the server, so memory bugs are not a problem.”</div>
+<p>Use the three questions of this lesson: can we <b>avoid</b> it? If not, how do we <b>limit</b> it? Which protections are <b>turned on</b>? And what is wrong in the last sentence of the agent? Then write the prompt.</p>
+<details class="q"><summary>See an example prompt</summary>
+<pre class="prompt">Before you add the PDF program, answer these questions. Do not write code yet.
+
+1. Avoid: is there a maintained library in a memory-safe language that can do this?
+   Compare it with the C program: work, speed, last security update.
+2. If we keep the C program: who maintains it, and which known security problems has it?
+3. Limit: run it separately from our service, not as root, without network, with only
+   its own folder, and with limits for input size, memory and time. What could an
+   attacker still reach, if they take it over?
+4. Turned on: show me for this exact program file if non-executable memory, ASLR and
+   stack canaries are active. I want to see the output of the check, not your opinion.
+5. You said "ASLR is active, so memory bugs are not a problem". Give me two ways to
+   beat ASLR, and say which other protection helps against each.
+
+Give me the simple solution first, and say what it does not protect against.
+After I approve, build it. Add a small fuzz test with strange customer names, and an
+alarm when the PDF program crashes more than 3 times in 10 minutes.</pre>
+<p>Notice the last line. A crash is the protection doing its work. But somebody must <b>hear</b> the bird.</p>
+</details>
+<div class="agent"><span class="box-t">Check the agent’s answer</span>
+<ul><li>☐ It looked for a solution in a safe language first.</li>
+<li>☐ The C program runs separately, without root and without network.</li>
+<li>☐ The protections are proven with real output, for this file.</li>
+<li>☐ It explained that ASLR can be beaten by a leak or by guessing.</li>
+<li>☐ Crashes cause an alarm, and not only a silent restart.</li>
+<li>☐ It says what is <b>not</b> protected.</li>
+</ul>
+</div>
+<label class="got"><input type="checkbox" data-key="p06-agent"> I wrote my own prompt</label>
+</section>
+
+<section class="topic" id="recap">
+<h2><span class="num">✔</span>Lesson 6 recap</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Defence</th><th>What it does</th><th>How it is beaten</th></tr></thead>
+<tbody>
+<tr><td class="k">Memory-safe language</td><td>The bug cannot exist</td><td>Only through native parts</td></tr>
+<tr><td class="k">Careful code, review, fuzzing</td><td>Finds and removes bugs</td><td>One forgotten place is enough</td></tr>
+<tr><td class="k">Sandbox, few rights</td><td>Limits the damage</td><td>A second bug, to get out</td></tr>
+<tr><td class="k">Non-executable pages</td><td>Data cannot run</td><td>Use existing code: return-to-libc, ROP</td></tr>
+<tr><td class="k">Stack canary</td><td>Notices an overflow on the stack</td><td>Read it, jump over it, guess it, use the heap</td></tr>
+<tr><td class="k">Pointer authentication</td><td>Notices a changed address</td><td>Guess, or use a sealed address again</td></tr>
+<tr><td class="k">ASLR</td><td>Hides where things are</td><td>Leak one address, or guess on 32 bit</td></tr>
+<tr><td class="k">All together</td><td>Force the attacker to find several bugs</td><td>Possible, but expensive</td></tr>
+</tbody>
+</table></div>
+<div class="remember"><span class="box-t">The whole lesson in one sentence</span>
+<p class="mem">Remove the bug if you can. If you cannot, turn on every wall, because each wall covers the gap of another one.</p></div>
+<p style="margin-top:14px"><b>Next lesson:</b> <b>introduction to cryptography</b> (lecture 6). A new world: how do two people talk, when everybody can listen?
+When you are done here, tell the agent: <i>“I finished lesson 6. Read Security/Berkeley/learning/ROADMAP.md and build lesson 7.”</i></p>
+</section>
+
+<section class="topic" id="sources">
+<h2><span class="num">📚</span>Sources</h2>
+<p class="note">Only if you want to check a fact. You do not need to read them.</p>
+<ul><li>The lecture: <a href="https://youtu.be/Xw-CXkkOFHU">CS 161 Fall 2025, Lecture 5</a>, from the start to 1:49:00. Prof. David Wagner, UC Berkeley · <a href="https://docs.google.com/presentation/d/1TA2mfeby_h8BY1fmWuSEQgmVe7Qjz6zbZUdHIkCAxV4/edit">slides</a> · <a href="https://textbook.cs161.org/memory-safety/mitigations.html">free textbook, chapter 4</a></li>
+<li>Safe languages in practice: <a href="https://security.googleblog.com/2025/11/rust-in-android-move-fast-fix-things.html">Google about Rust in Android, November 2025</a></li>
+<li>The storm: <a href="https://pages.cs.wisc.edu/~bart/fuzz/Foreword1.html">Barton Miller about the first fuzzing</a></li>
+<li>The attackers’ answers: <a href="https://en.wikipedia.org/wiki/Return-to-libc_attack">return-to-libc</a> · <a href="https://en.wikipedia.org/wiki/Return-oriented_programming">ROP</a></li>
+<li>New protections: <a href="https://learn.microsoft.com/en-us/windows-server/security/kernel-mode-hardware-stack-protection">shadow stacks, Microsoft</a> · <a href="https://security.apple.com/blog/memory-integrity-enforcement/">Apple about pointer authentication and memory tagging</a></li>
+<li>Trident: <a href="https://citizenlab.ca/2016/08/million-dollar-dissident-iphone-zero-day-nso-group-uae/">the report of Citizen Lab, 2016</a></li>
+</ul>
+<p class="note">All pictures were drawn for this lesson. The slide numbers below the pictures show where the lecture explains the same idea. The slides belong to UC Berkeley CS 161.</p>
+<p class="note">The notes about Java, containers and the shop are ours, not from the lecture.</p>
+</section>
+
+
+</main>
+</body>
+</html>
