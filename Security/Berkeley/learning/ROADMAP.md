@@ -12,7 +12,7 @@
 | D3 | Lesson 1 = lecture 27 (Phone Security), because Keroles sent that video first. It is the **last** lecture. After it: lesson N = lecture N−1. This order is a proposal; Keroles can change it. |
 | D4 | One lesson per session. Wait for "I finished lesson N". |
 | D5 | The repo is **public**. Do not commit transcripts, videos or whole slide decks (Berkeley's material). `../transcripts/` is git-ignored. Draw our own SVGs. |
-| D6 | Keroles asked (2027-01-01): next to our SVGs, show the **important official slides**, in `assets/slides/` (`lesson-NN-slide-NNN.webp`, about 5 to 11 per lesson). Each one has its slide number, a simple caption that explains its words, and the source note at the end of the page. No news articles, no photos of staff, no slide with real shellcode. |
+| D6 | Keroles asked (2027-01-01): next to our SVGs, show the **important official slides**, in `assets/slides/` (`lesson-NN-slide-NNN.webp`, about 5 to 11 per lesson). Each one has its slide number, a simple caption that explains its words, and the source note at the end of the page. No news articles, no photos of staff, no slide with real shellcode. **Lessons 5 and 6 do not use slide images**: the repo is public and the slides belong to Berkeley. They have only our own SVGs, with a link to the slide number. |
 
 ## 2. Pages
 
@@ -24,9 +24,9 @@
 | 2 | `02-security-principles.html` | 1 · Security principles (0:00–2:01:30) | `2IluqgnUdI4` | ✅ |
 | 3 | `03-program-memory.html` | 2 · How a program uses memory (from 2:06, plus 0:00–0:36 of the next video) | `2IluqgnUdI4` | ✅ |
 | 4 | `04-memory-bugs.html` | 3 · Memory safety bugs (0:41–2:09) | `CqAOqTA54IA` | ✅ |
-| 5 | `05-memory-bugs-2.html` | 4 · More memory bugs (from 2:13:56, starts with format strings) | `CqAOqTA54IA` | ⏳ |
-| 6 | `06-memory-defences.html` | 5 · Defences for memory bugs | `Xw-CXkkOFHU` | ⬜ |
-| 7 | `07-intro-crypto.html` | 6 · Introduction to cryptography | `PRkCpVt34ig` | ⬜ |
+| 5 | `05-memory-bugs-2.html` | 4 · More memory bugs (from 2:14:42 to the end) | `CqAOqTA54IA` | ✅ |
+| 6 | `06-memory-defences.html` | 5 · Defences for memory bugs (0:00–1:49:00) | `Xw-CXkkOFHU` | ✅ |
+| 7 | `07-intro-crypto.html` | 6 · Introduction to cryptography | `PRkCpVt34ig` | ⏳ |
 | 8 | `08-block-ciphers.html` | 7 · One-time pads & block ciphers | `zsOpTrY11g8` | ⬜ |
 | 9 | `09-cipher-modes.html` | 8 · Block cipher modes | `zsOpTrY11g8` | ⬜ |
 | 10 | `10-hashes-macs.html` | 9 · Hashes & MACs | `NZCNTI-ZJEA` | ⬜ |
@@ -85,3 +85,14 @@ Copy the structure of `01-phone-security.html`: goals → words you need first �
 - Code Red (2001): about 359,000 computers in one day. Morris worm (1988): buffer overflow in finger. CVE-2022-0185: heap overflow in the Linux kernel, a local user becomes administrator.
 - Lab 4 (gcc, no optimisation, Linux x86-64; Java 21): 21 letters into a 20-byte name change the admin flag to 65; 24 letters on the stack are silent, 32 crash; stack protection stops 32 but not 24; AddressSanitizer stops 24; 50,000 × 50,000 as int = −1,794,967,296.
 - Lesson 4 names the defences (non-executable data, random addresses, stack protection) only shortly. They belong to lesson 6. Labs never contain shellcode or a working exploit.
+- Lessons 5 and 6 were built in one session (Keroles asked for both on 2027-01-02).
+- CWE Top 25, memory mistakes in the first ten: 2023 places 1, 4, 7; 2025 places 5, 7, 8 (out-of-bounds write, use after free, out-of-bounds read).
+- `%n`: off by default in Microsoft's C library, an error on Android, stopped by glibc with _FORTIFY_SOURCE=2 when the template is in writable memory.
+- CVE-2021-3156 (sudo): the official text says off-by-one error, heap overflow, every local user becomes administrator.
+- The fuzzing story is true: Barton Miller, autumn 1988, storm in Madison. Return-to-libc 1997 (Solar Designer), ROP paper 2007 (Shacham), ASLR 2001 (PaX).
+- Slide 70 of lecture 5 says x86 has nothing like pointer authentication. Intel (11th generation) and AMD (Zen 3) have shadow stacks, which work differently. Apple uses PAC since the A12 (2018).
+- Android, Google, November 2025: memory bugs below 20% of security bugs; Rust about 1,000 times fewer per line (their estimate).
+- Trident (2016): three bugs, CVE-2016-4657, 4655, 4656. Ahmed Mansoor did not click the link.
+- Lab 5 (gcc 13, Java 21): twelve %d show the secret 424242 at place 9; "100% sure" prints "100100% sureure"; 21 bytes into 20 change level 7 to 0 in silence.
+- Lab 6: 1,000 starts give 1,000 different addresses, the distance code to data is constant; data page stopped with a segmentation fault; canary silent for 24 letters, stops 40, sees nothing on the heap; fuzzer middle value 269 random inputs, 23 with a changed good input; 2^24 guesses = 28 minutes, 19 days or 32 years.
+- Lesson 6 already names MACs (for lesson 10) and real random numbers (for lesson 11).

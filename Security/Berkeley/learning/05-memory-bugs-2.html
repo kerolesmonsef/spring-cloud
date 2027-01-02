@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5 · More memory bugs</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js"></script>
+</head>
+<body>
+<main>
+
+<p class="eyebrow">Lesson 5 · Berkeley CS 161, lecture 4</p>
+<h1>More memory bugs</h1>
+<p class="lede">This lesson has <b>one main idea</b>: a memory bug that looks harmless is usually <b>not</b> harmless. A strange print, or a border that is wrong by only one byte, can become full control of the program.
+In lesson 4 the input was too long. Today the length is checked, and it still goes wrong.</p>
+
+<div class="goals">
+  <span class="box-t" style="color:var(--blue)">By the end of this lesson you can</span>
+  <ul>
+    <li>Explain with a form letter why user text must never be the <b>template</b>.</li>
+    <li>Say how a print function can <b>read</b> secrets, and even <b>write</b> into memory.</li>
+    <li>Explain why one byte too many is enough for an attacker.</li>
+    <li>Answer the sentence “this bug is too small to matter”.</li>
+  </ul>
+  <div class="meta"><span>⏱ about 60 minutes (the video part is about 35 minutes)</span><span>🧩 7 topics + 1 lab the agent runs</span><span>🧠 nothing to memorise</span></div>
+</div>
+<div class="tip"><span class="box-t">From lesson 4 you need only three facts</span>
+<ol><li>The stack holds local values, and a little higher the <b>way back</b> (return address, the course calls it RIP).</li>
+<li>If an attacker changes the way back, the attacker decides what runs next.</li>
+<li><b>Shellcode</b> is the code that the attacker brings along, hidden in the input.</li>
+</ol>
+</div>
+<section class="topic" id="words">
+<h2><span class="num">🔤</span>Words you need first, and the map</h2>
+<p>Read this once. Come back when a word is not clear.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 300" role="img" aria-label="Three small mistakes lead to small powers, and small powers lead to full control">
+<defs><marker id="e1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="e1rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-blue" x="12" y="20" width="210" height="62" rx="8"/>
+<text class="tx" x="117.0" y="47.0" text-anchor="middle">User text is the template</text>
+<text class="ts" x="117.0" y="64.0" text-anchor="middle">5.1 to 5.4</text>
+<rect class="bx-blue" x="12" y="110" width="210" height="62" rx="8"/>
+<text class="tx" x="117.0" y="137.0" text-anchor="middle">A neighbour object</text>
+<text class="ts" x="117.0" y="154.0" text-anchor="middle">5.5 (heap)</text>
+<rect class="bx-blue" x="12" y="200" width="210" height="62" rx="8"/>
+<text class="tx" x="117.0" y="227.0" text-anchor="middle">One byte too many</text>
+<text class="ts" x="117.0" y="244.0" text-anchor="middle">5.6</text>
+<rect class="bx-amber" x="290" y="65" width="190" height="62" rx="8"/>
+<text class="tx" x="385.0" y="92.0" text-anchor="middle">Small power</text>
+<text class="ts" x="385.0" y="109.0" text-anchor="middle">read a little, write a little</text>
+<rect class="bx-amber" x="290" y="160" width="190" height="62" rx="8"/>
+<text class="tx" x="385.0" y="187.0" text-anchor="middle">Used many times</text>
+<text class="ts" x="385.0" y="204.0" text-anchor="middle">piece by piece</text>
+<rect class="bx-rose" x="556" y="110" width="190" height="72" rx="8"/>
+<text class="tx" x="651.0" y="142.0" text-anchor="middle">Full control</text>
+<text class="ts" x="651.0" y="159.0" text-anchor="middle">the attacker’s code runs</text>
+<path class="ln" d="M222 51H256V90H288" marker-end="url(#e1)"/>
+<path class="ln" d="M222 141H256V102H288" marker-end="url(#e1)"/>
+<path class="ln" d="M222 231H240V114H288" marker-end="url(#e1)"/>
+<path class="ln" d="M385 127V158" marker-end="url(#e1)"/>
+<path class="ln ln-rose" d="M480 191H518V146H554" marker-end="url(#e1rose)"/>
+<text class="ts" x="385" y="250" text-anchor="middle">“It only prints strange things” is the</text>
+<text class="ts" x="385" y="267" text-anchor="middle">start of the story, not the end</text>
+</svg>
+<figcaption>Three different mistakes, one end. The whole lesson walks through this picture from left to right.</figcaption>
+</figure>
+<div class="tablewrap"><table>
+<thead><tr><th>Word</th><th>What it means</th><th>Where</th></tr></thead>
+<tbody>
+<tr><td class="k">Format string</td><td>A text with holes, for example “Hello %s”. It is a template</td><td>5.1</td></tr>
+<tr><td class="k">Placeholder</td><td>One hole in the template. It starts with a % sign</td><td>5.1</td></tr>
+<tr><td class="k">Format string vulnerability</td><td>The user can choose the template, not only the values</td><td>5.3</td></tr>
+<tr><td class="k">Information leak</td><td>The program shows memory that should stay secret</td><td>5.3</td></tr>
+<tr><td class="k">Object and method</td><td>Data together with its functions (you know this from Java)</td><td>5.5</td></tr>
+<tr><td class="k">Vtable</td><td>The list “for this kind of object, the functions are here”</td><td>5.5</td></tr>
+<tr><td class="k">Use after free</td><td>Using a place in memory after it was given back</td><td>5.5</td></tr>
+<tr><td class="k">Off-by-one</td><td>The border is wrong by exactly one</td><td>5.6</td></tr>
+<tr><td class="k">NOP sled</td><td>A long landing strip in front of the attacker’s code</td><td>5.7</td></tr>
+</tbody>
+</table></div>
+<label class="got"><input type="checkbox" data-key="p05-words"> I know these words well enough to start</label>
+</section>
+
+<section class="topic" id="t1">
+<h2><span class="num">5.1</span>A letter with holes: how print works</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/CqAOqTA54IA?t=8082">2:14:42</a> a new kind of bug · <a href="https://youtu.be/CqAOqTA54IA?t=8127">2:15:27</a> what the % signs mean · <a href="https://youtu.be/CqAOqTA54IA?t=8219">2:16:59</a> how the function finds its values</p>
+<span class="step">What it is</span>
+<p>C has a famous print function: <code>printf</code>. You give it two things: a <b>template</b> with holes, and the <b>values</b> for the holes.</p>
+<p>The template says what to expect: <code>%d</code> = “put a number here”, <code>%s</code> = “put a text here”. You do not need to memorise this. Only remember: <b>the % sign is an instruction</b>.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 225" role="img" aria-label="Template plus values gives the finished text">
+<defs><marker id="e2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="e2green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-blue" x="12" y="30" width="300" height="54" rx="8"/>
+<text class="tx" x="162.0" y="53.0" text-anchor="middle">“Dear %s, you have %d points”</text>
+<text class="ts" x="162.0" y="70.0" text-anchor="middle">the template, written by the programmer</text>
+<rect class="bx-green" x="12" y="122" width="140" height="54" rx="8"/>
+<text class="tx" x="82.0" y="145.0" text-anchor="middle">“Mona”</text>
+<text class="ts" x="82.0" y="162.0" text-anchor="middle">value 1</text>
+<rect class="bx-green" x="172" y="122" width="140" height="54" rx="8"/>
+<text class="tx" x="242.0" y="145.0" text-anchor="middle">250</text>
+<text class="ts" x="242.0" y="162.0" text-anchor="middle">value 2</text>
+<path class="ln ln-green" d="M152 149H172"/>
+<rect class="bx" x="392" y="68" width="120" height="72" rx="8"/>
+<text class="tx" x="452.0" y="100.0" text-anchor="middle">printf</text>
+<text class="ts" x="452.0" y="117.0" text-anchor="middle">fills the holes</text>
+<rect class="bx-green" x="560" y="68" width="190" height="72" rx="8"/>
+<text class="tx" x="655.0" y="100.0" text-anchor="middle">Dear Mona,</text>
+<text class="ts" x="655.0" y="117.0" text-anchor="middle">you have 250 points</text>
+<path class="ln" d="M312 57H352V92H390" marker-end="url(#e2)"/>
+<path class="ln" d="M312 149H352V116H390" marker-end="url(#e2)"/>
+<path class="ln ln-green" d="M512 104H558" marker-end="url(#e2green)"/>
+<text class="ts" x="380" y="206" text-anchor="middle">How many values are there? printf counts the holes in the template.</text>
+</svg>
+<figcaption>The normal case. Two holes, two values, and everything fits. See also <a href="https://docs.google.com/presentation/d/1LmRbsfsL-qTpU85R6UO0n0iV8_Zumt4zxQ__eQ8Sa6Y/edit">official slide 3</a>.</figcaption>
+</figure>
+<span class="step">The important detail</span>
+<p><code>printf</code> accepts 1 value, or 2, or 10. So how does it know how many values you gave? <b>It does not know.</b> It counts the holes, and trusts that you gave the same number of values.</p>
+<p>The values lie next to each other on the stack. So the function takes them one after the other, going up.</p>
+<div class="analogy"><span class="box-t">Analogy</span>
+A secretary gets a letter template and a pile of papers. For each hole the secretary takes <b>the next paper from the pile</b>. They never ask: “is this paper really for this letter?”</div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">The holes decide how many values are read. Nobody checks.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. How does printf know how many values it got?</summary><p class="a">It counts the placeholders in the template. It cannot see the real number.</p></details>
+<details class="q"><summary>Q2. What is the difference between the template and a value?</summary><p class="a">The template contains instructions (the % signs). A value is only data.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p05-t1"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t2">
+<h2><span class="num">5.2</span>A hole without a value</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/CqAOqTA54IA?t=8311">2:18:31</a> the forgotten value · <a href="https://youtu.be/CqAOqTA54IA?t=8357">2:19:17</a> it prints 42</p>
+<span class="step">What happens now</span>
+<p>The programmer writes a template with one hole, and <b>forgets the value</b>. What should happen? An error would be nice. C gives no error.</p>
+<p>The function sees one hole. It takes the next thing from the pile. That thing is not a value for the letter. It is whatever lies there, for example a <b>local secret of the function that called</b> printf.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 290" role="img" aria-label="Left: the value is there. Right: the value is missing and the function reads the local secret">
+<defs><marker id="e3green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker><marker id="e3rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<text class="tx" x="180" y="24" text-anchor="middle">Value given</text>
+<text class="tx" x="575" y="24" text-anchor="middle">Value forgotten</text>
+<rect class="bx-amber" x="60" y="45" width="240" height="44" rx="8"/>
+<text class="tx" x="180.0" y="71.5" text-anchor="middle">secret = 42</text>
+<rect class="bx-green" x="60" y="93" width="240" height="44" rx="8"/>
+<text class="tx" x="180.0" y="111.0" text-anchor="middle">123</text>
+<text class="ts" x="180.0" y="128.0" text-anchor="middle">the value for the hole</text>
+<rect class="bx-blue" x="60" y="141" width="240" height="44" rx="8"/>
+<text class="tx" x="180.0" y="167.5" text-anchor="middle">template: “%d”</text>
+<rect class="bx" x="60" y="189" width="240" height="36" rx="8"/>
+<text class="tx" x="180.0" y="211.5" text-anchor="middle">printf works here</text>
+<rect class="bx-amber" x="455" y="93" width="240" height="44" rx="8"/>
+<text class="tx" x="575.0" y="119.5" text-anchor="middle">secret = 42</text>
+<rect class="bx-blue" x="455" y="141" width="240" height="44" rx="8"/>
+<text class="tx" x="575.0" y="167.5" text-anchor="middle">template: “%d”</text>
+<rect class="bx" x="455" y="189" width="240" height="36" rx="8"/>
+<text class="tx" x="575.0" y="211.5" text-anchor="middle">printf works here</text>
+<path class="ln ln-green" d="M60 163H30V115H58" marker-end="url(#e3green)"/>
+<path class="ln ln-rose" d="M455 163H425V115H453" marker-end="url(#e3rose)"/>
+<text class="ts" x="180" y="252" text-anchor="middle">prints 123</text>
+<text class="ts" x="575" y="252" text-anchor="middle">prints 42, the secret</text>
+<text class="ts" x="380" y="278" text-anchor="middle">the pile: higher places in memory are at the top</text>
+</svg>
+<figcaption>Same template. On the right nobody gave a value, so the next thing in memory is taken: the secret. See also <a href="https://docs.google.com/presentation/d/1LmRbsfsL-qTpU85R6UO0n0iV8_Zumt4zxQ__eQ8Sa6Y/edit">official slides 4 and 5</a>.</figcaption>
+</figure>
+<div class="warn"><span class="box-t">What goes wrong</span>
+A strange number in an output, and another number on the next run. People think: “ah, a small display problem.” In truth the program showed a piece of its <b>memory</b>.</div>
+<div class="design"><span class="box-t">System design</span>
+<b>In Java</b> this is checked. A missing value gives an exception (<code>MissingFormatArgumentException</code>), and never a piece of memory.</div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">No value? Then C takes the neighbour.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. The value is missing. Why is there no error?</summary><p class="a">The function cannot see that it is missing. It only takes the next thing from the stack.</p></details>
+<details class="q"><summary>Q2. Is this already an attack?</summary><p class="a">Not yet. It is a mistake of the programmer. It becomes an attack when a stranger can choose the template.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p05-t2"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t3">
+<h2><span class="num">5.3</span>The real bug: the user writes the template</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/CqAOqTA54IA?t=8357">2:19:17</a> the vulnerable code · <a href="https://youtu.be/CqAOqTA54IA?t=8450">2:20:50</a> a student asks: does it follow addresses? · <a href="https://youtu.be/CqAOqTA54IA?t=8774">2:26:14</a> how to repair it</p>
+<span class="step">What it is</span>
+<p>A program reads a line from the user and prints it. The length is checked, all good. But the programmer gives the user text to <code>printf</code> <b>as the template</b>.</p>
+<p>With “hello” it works perfectly. All tests are green. Then somebody types a % sign.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 330" role="img" aria-label="Wrong: user text used as template. Right: fixed template and user text as value">
+<defs><marker id="e4green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker><marker id="e4rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<text class="tx" x="190" y="24" text-anchor="middle">Wrong</text>
+<text class="tx" x="570" y="24" text-anchor="middle">Right</text>
+<rect class="bx-rose" x="30" y="42" width="320" height="52" rx="8"/>
+<text class="tx" x="190.0" y="64.0" text-anchor="middle">printf( user text )</text>
+<text class="ts" x="190.0" y="81.0" text-anchor="middle">the user text IS the template</text>
+<rect class="bx-green" x="410" y="42" width="320" height="52" rx="8"/>
+<text class="tx" x="570.0" y="64.0" text-anchor="middle">printf( “%s”, user text )</text>
+<text class="ts" x="570.0" y="81.0" text-anchor="middle">fixed template, user text is a value</text>
+<text class="ts" x="190" y="122" text-anchor="middle">The user types:  %d %d %d</text>
+<text class="ts" x="570" y="122" text-anchor="middle">The user types:  %d %d %d</text>
+<path class="ln ln-rose" d="M190 132V156" marker-end="url(#e4rose)"/>
+<path class="ln ln-green" d="M570 132V156" marker-end="url(#e4green)"/>
+<rect class="bx-amber" x="30" y="158" width="320" height="52" rx="8"/>
+<text class="tx" x="190.0" y="180.0" text-anchor="middle">“Three holes! I take three things.”</text>
+<text class="ts" x="190.0" y="197.0" text-anchor="middle">from the stack</text>
+<rect class="bx-blue" x="410" y="158" width="320" height="52" rx="8"/>
+<text class="tx" x="570.0" y="180.0" text-anchor="middle">“One hole, one value.”</text>
+<text class="ts" x="570.0" y="197.0" text-anchor="middle">the value is only copied</text>
+<path class="ln ln-rose" d="M190 210V234" marker-end="url(#e4rose)"/>
+<path class="ln ln-green" d="M570 210V234" marker-end="url(#e4green)"/>
+<rect class="bx-rose" x="30" y="236" width="320" height="52" rx="8"/>
+<text class="tx" x="190.0" y="258.0" text-anchor="middle">21  0  424242</text>
+<text class="ts" x="190.0" y="275.0" text-anchor="middle">pieces of memory</text>
+<rect class="bx-green" x="410" y="236" width="320" height="52" rx="8"/>
+<text class="tx" x="570.0" y="258.0" text-anchor="middle">%d %d %d</text>
+<text class="ts" x="570.0" y="275.0" text-anchor="middle">the same text, nothing else</text>
+<text class="ts" x="380" y="318" text-anchor="middle">With the input “hello” both programs show exactly the same.</text>
+</svg>
+<figcaption>One small difference in the code. Left the user gives <b>instructions</b>, right the user gives only <b>data</b>. See also <a href="https://docs.google.com/presentation/d/1LmRbsfsL-qTpU85R6UO0n0iV8_Zumt4zxQ__eQ8Sa6Y/edit">official slides 6 and 26</a>.</figcaption>
+</figure>
+<span class="step">What can the attacker read?</span>
+<ul><li><b>Numbers from the stack.</b> Many holes = many pieces. The attacker walks up the pile, as far as they want.</li>
+<li><b>Texts in other places.</b> The hole for a text (<code>%s</code>) does not take the thing itself. It reads it as an <b>address</b>, goes there, and prints what it finds. If an address of a password lies on the stack, the password is printed.</li>
+</ul>
+<figure class="fig">
+<svg viewBox="0 0 760 210" role="img" aria-label="The text placeholder treats the stack value as an address and follows it">
+<defs><marker id="e5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="e5rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-blue" x="12" y="70" width="150" height="58" rx="8"/>
+<text class="tx" x="87.0" y="95.0" text-anchor="middle">hole for a text</text>
+<text class="ts" x="87.0" y="112.0" text-anchor="middle">%s</text>
+<rect class="bx-amber" x="232" y="70" width="190" height="58" rx="8"/>
+<text class="tx" x="327.0" y="95.0" text-anchor="middle">an address</text>
+<text class="ts" x="327.0" y="112.0" text-anchor="middle">it lies on the stack</text>
+<rect class="bx-rose" x="520" y="70" width="220" height="58" rx="8"/>
+<text class="tx" x="630.0" y="95.0" text-anchor="middle">“summer-2027”</text>
+<text class="ts" x="630.0" y="112.0" text-anchor="middle">a password, somewhere else</text>
+<path class="ln" d="M162 99H230" marker-end="url(#e5)"/>
+<path class="ln ln-rose" d="M422 99H518" marker-end="url(#e5rose)"/>
+<text class="ts" x="197" y="60" text-anchor="middle">1. take</text>
+<text class="ts" x="470" y="60" text-anchor="middle">2. go there</text>
+<text class="ts" x="630" y="158" text-anchor="middle">3. print until the end of the text</text>
+<text class="ts" x="380" y="196" text-anchor="middle">The stack held only the address. The text itself was far away.</text>
+</svg>
+<figcaption>A student asked: does it follow addresses? Yes. So the leak is not limited to the stack. See also <a href="https://docs.google.com/presentation/d/1LmRbsfsL-qTpU85R6UO0n0iV8_Zumt4zxQ__eQ8Sa6Y/edit">official slides 7 and 11</a>.</figcaption>
+</figure>
+<p>This is called an <b>information leak</b>. Keep this word. In lesson 6 you will see why attackers love it: it destroys two of the best defences.</p>
+<div class="analogy"><span class="box-t">Analogy</span>
+You ask people to write their <b>name</b> on a card. The secretary reads every card as an order. One person writes: “Read me the next three papers on your desk.” And the secretary does it.</div>
+<div class="design"><span class="box-t">System design</span>
+<p>This is a big family: <b>text from a stranger is read as an instruction</b>.</p><ul><li>The user text becomes part of a database command: SQL injection (lesson 17).</li>
+<li>The user text becomes part of a web page: XSS (lesson 16).</li>
+<li>A log library looks for commands inside the text that it logs: this was <b>Log4Shell</b> in December 2021, in Java.</li>
+</ul>
+<p>The repair has always the same form: <b>fixed instructions, and the user text goes in as a value</b>.</p></div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+Ask: <i>“Find every place where text from outside is used as a template, a pattern, a query or an expression. Change it, so that our text is fixed and the outside text is only a value. Turn on the compiler or linter warning for it.”</i></div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+<b>It works in every test, because nobody tests with a % sign.</b> Symptoms: a user writes “100% sure” and the page shows strange characters or an error.</div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">Your text is the template. Their text is only a value.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. The code works for “hello”, “Mona” and “12345”. Is it safe?</summary><p class="a">You cannot know. None of these has a % sign, so the bug stays invisible.</p></details>
+<details class="q"><summary>Q2. What is the repair?</summary><p class="a">A fixed template. The user text comes after it, as a value.</p></details>
+<details class="q"><summary>Q3. What is the same in this bug and in SQL injection?</summary><p class="a">Text from a stranger is read as an instruction and not as data.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p05-t3"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t4">
+<h2><span class="num">5.4</span>The hole that writes</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/CqAOqTA54IA?t=8542">2:22:22</a> it is worse than that · <a href="https://youtu.be/CqAOqTA54IA?t=8588">2:23:08</a> %n · <a href="https://youtu.be/CqAOqTA54IA?t=8682">2:24:42</a> step by step · <a href="https://youtu.be/CqAOqTA54IA?t=8866">2:27:46</a> choosing the address and the value</p>
+<span class="step">What it is</span>
+<p>So far the attacker only <b>reads</b>. But one old placeholder, <code>%n</code>, does the opposite. It prints nothing. It <b>writes</b>: “store here, how many letters I have printed so far”.</p>
+<p>It was made for nice tables: to know how wide the line is already. Almost nobody uses it.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 250" role="img" aria-label="Percent n: count the letters, take an address from the stack, write the count there">
+<defs><marker id="e6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="e6rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-blue" x="12" y="40" width="160" height="62" rx="8"/>
+<text class="tx" x="92.0" y="67.0" text-anchor="middle">1. print</text>
+<text class="ts" x="92.0" y="84.0" text-anchor="middle">2 letters: “42”</text>
+<rect class="bx" x="206" y="40" width="160" height="62" rx="8"/>
+<text class="tx" x="286.0" y="67.0" text-anchor="middle">2. count</text>
+<text class="ts" x="286.0" y="84.0" text-anchor="middle">2 letters so far</text>
+<rect class="bx-amber" x="400" y="40" width="160" height="62" rx="8"/>
+<text class="tx" x="480.0" y="67.0" text-anchor="middle">3. take an address</text>
+<text class="ts" x="480.0" y="84.0" text-anchor="middle">the next thing on the stack</text>
+<rect class="bx-rose" x="594" y="40" width="154" height="62" rx="8"/>
+<text class="tx" x="671.0" y="67.0" text-anchor="middle">4. write</text>
+<text class="ts" x="671.0" y="84.0" text-anchor="middle">the number 2, there</text>
+<path class="ln" d="M172 71H204" marker-end="url(#e6)"/>
+<path class="ln" d="M366 71H398" marker-end="url(#e6)"/>
+<path class="ln ln-rose" d="M560 71H592" marker-end="url(#e6rose)"/>
+<text class="tx" x="206" y="150" text-anchor="end">before:</text>
+<text class="tx" x="206" y="200" text-anchor="end">after:</text>
+<rect class="bx-green" x="220" y="130" width="320" height="34" rx="8"/>
+<text class="tx" x="380.0" y="151.5" text-anchor="middle">T   E   A     T   I   M   E</text>
+<rect class="bx-rose" x="220" y="180" width="320" height="34" rx="8"/>
+<text class="tx" x="380.0" y="201.5" text-anchor="middle">2   0   0   0   T   I   M   E</text>
+<text class="ts" x="560" y="202" text-anchor="start">the start is overwritten</text>
+</svg>
+<figcaption>A print function that writes. “Where” comes from the stack, “what” is the count. See also <a href="https://docs.google.com/presentation/d/1LmRbsfsL-qTpU85R6UO0n0iV8_Zumt4zxQ__eQ8Sa6Y/edit">official slides 12 to 15</a>.</figcaption>
+</figure>
+<span class="step">From “strange” to “any place, any value”</span>
+<p>The professor showed the full puzzle on the slides and called it painful and tedious. You need only the result. The attacker answers two questions:</p>
+<figure class="fig">
+<svg viewBox="0 0 760 250" role="img" aria-label="Two questions: where to write and what to write">
+<defs><marker id="e7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="e7rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-amber" x="30" y="30" width="320" height="62" rx="8"/>
+<text class="tx" x="190.0" y="57.0" text-anchor="middle">WHERE is it written?</text>
+<text class="ts" x="190.0" y="74.0" text-anchor="middle">the address that is next on the stack</text>
+<rect class="bx-amber" x="410" y="30" width="320" height="62" rx="8"/>
+<text class="tx" x="570.0" y="57.0" text-anchor="middle">WHAT is written?</text>
+<text class="ts" x="570.0" y="74.0" text-anchor="middle">how many letters were printed</text>
+<path class="ln" d="M190 92V118" marker-end="url(#e7)"/>
+<path class="ln" d="M570 92V118" marker-end="url(#e7)"/>
+<rect class="bx-blue" x="30" y="120" width="320" height="62" rx="8"/>
+<text class="tx" x="190.0" y="147.0" text-anchor="middle">The input lies on the stack too</text>
+<text class="ts" x="190.0" y="164.0" text-anchor="middle">so the attacker puts an address into it</text>
+<rect class="bx-blue" x="410" y="120" width="320" height="62" rx="8"/>
+<text class="tx" x="570.0" y="147.0" text-anchor="middle">A hole can be made wide with spaces</text>
+<text class="ts" x="570.0" y="164.0" text-anchor="middle">so the attacker chooses the count</text>
+<path class="ln ln-rose" d="M190 182V212H250" marker-end="url(#e7rose)"/>
+<path class="ln ln-rose" d="M570 182V212H510" marker-end="url(#e7rose)"/>
+<rect class="bx-rose" x="252" y="194" width="256" height="44" rx="8"/>
+<text class="tx" x="380.0" y="220.5" text-anchor="middle">any value, to any address</text>
+</svg>
+<figcaption>Both answers sit inside the attacker’s own input. The details are a puzzle, the result is simple. See also <a href="https://docs.google.com/presentation/d/1LmRbsfsL-qTpU85R6UO0n0iV8_Zumt4zxQ__eQ8Sa6Y/edit">official slides 19 to 24</a>.</figcaption>
+</figure>
+<p>And this can be repeated, again and again. A bug that “only prints strange things” is now a pen that writes everywhere in memory.</p>
+<div class="tip"><span class="box-t">Checked after the lecture</span>
+<p>This dangerous hole is mostly blocked today:</p><ul><li>Microsoft’s C library turns it off by default.</li>
+<li>Android treats it as an error and stops the program.</li>
+<li>On Linux with the usual hardening, the program stops when the template lies in memory that can be changed. We saw it in our lab.</li>
+</ul>
+<p>So <b>writing</b> is much harder now. <b>Reading</b> still works, and the bug is still a bug.</p></div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">Reading is bad. Writing is control.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. What does %n do that the other placeholders do not?</summary><p class="a">It writes into memory. The others only read and print.</p></details>
+<details class="q"><summary>Q2. Why can the attacker choose the address?</summary><p class="a">Their own input lies on the stack, and the function takes its “values” from the stack.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p05-t4"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t5">
+<h2><span class="num">5.5</span>From a small power to full control, and the heap</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/CqAOqTA54IA?t=9097">2:31:37</a> any value, any address · <a href="https://youtu.be/CqAOqTA54IA?t=9142">2:32:22</a> the question to the class · <a href="https://youtu.be/CqAOqTA54IA?t=9235">2:33:55</a> building blocks · <a href="https://youtu.be/CqAOqTA54IA?t=9326">2:35:26</a> objects on the heap (only named)</p>
+<span class="step">The question to the class</span>
+<p>The professor asked: you can write <b>one byte</b> to any place, as often as you want. How do you take over the program? The class found it:</p>
+<figure class="fig">
+<svg viewBox="0 0 760 220" role="img" aria-label="Write the code byte by byte, then the way back in four pieces, then wait">
+<defs><marker id="e8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="e8rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-blue" x="12" y="50" width="170" height="74" rx="8"/>
+<text class="tx" x="97.0" y="83.0" text-anchor="middle">1. write the code</text>
+<text class="ts" x="97.0" y="100.0" text-anchor="middle">byte after byte</text>
+<rect class="bx-amber" x="204" y="50" width="170" height="74" rx="8"/>
+<text class="tx" x="289.0" y="83.0" text-anchor="middle">2. change the way back</text>
+<text class="ts" x="289.0" y="100.0" text-anchor="middle">4 bytes = 4 small writes</text>
+<rect class="bx" x="396" y="50" width="170" height="74" rx="8"/>
+<text class="tx" x="481.0" y="83.0" text-anchor="middle">3. wait</text>
+<text class="ts" x="481.0" y="100.0" text-anchor="middle">the function finishes</text>
+<rect class="bx-rose" x="588" y="50" width="160" height="74" rx="8"/>
+<text class="tx" x="668.0" y="83.0" text-anchor="middle">4. control</text>
+<text class="ts" x="668.0" y="100.0" text-anchor="middle">the code runs</text>
+<path class="ln" d="M182 87H202" marker-end="url(#e8)"/>
+<path class="ln" d="M374 87H394" marker-end="url(#e8)"/>
+<path class="ln ln-rose" d="M566 87H586" marker-end="url(#e8rose)"/>
+<text class="ts" x="380" y="168" text-anchor="middle">Attackers collect building blocks: “read something”, “write something”.</text>
+<text class="ts" x="380" y="188" text-anchor="middle">Then they put the blocks together until they reach control.</text>
+</svg>
+<figcaption>One byte at a time is slow, but a computer is patient. See also <a href="https://docs.google.com/presentation/d/1LmRbsfsL-qTpU85R6UO0n0iV8_Zumt4zxQ__eQ8Sa6Y/edit">official slide 27</a>.</figcaption>
+</figure>
+<span class="step">Other targets: objects on the heap</span>
+<p>The way back is only the most famous target. Everything that says <b>“the code is there”</b> is a good target. The lecture jumped over this part (it is on the slides), but the idea is short.</p>
+<p>In C++ every object has a small note: “the list of my functions is there”. This list is the <b>vtable</b>. If a neighbour overflows into the object, the note can point to a <b>false list</b>.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 290" role="img" aria-label="An object points to its list of functions; after an overflow it points to a false list">
+<defs><marker id="e9green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker><marker id="e9rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<text class="tx" x="120" y="24" text-anchor="middle">Heap</text>
+<text class="tx" x="400" y="24" text-anchor="middle">List of functions</text>
+<text class="tx" x="650" y="24" text-anchor="middle">Code</text>
+<rect class="bx-blue" x="30" y="40" width="180" height="48" rx="8"/>
+<text class="tx" x="120.0" y="60.0" text-anchor="middle">object 1: a buffer</text>
+<text class="ts" x="120.0" y="77.0" text-anchor="middle">the input goes here</text>
+<rect class="bx-amber" x="30" y="100" width="180" height="48" rx="8"/>
+<text class="tx" x="120.0" y="120.0" text-anchor="middle">object 2: note</text>
+<text class="ts" x="120.0" y="137.0" text-anchor="middle">“my list is there”</text>
+<rect class="bx-green" x="310" y="100" width="180" height="48" rx="8"/>
+<text class="tx" x="400.0" y="120.0" text-anchor="middle">the real list</text>
+<text class="ts" x="400.0" y="137.0" text-anchor="middle">open(), close()</text>
+<rect class="bx-green" x="570" y="100" width="160" height="48" rx="8"/>
+<text class="tx" x="650.0" y="128.5" text-anchor="middle">the real function</text>
+<path class="ln ln-green dash" d="M210 124H308" marker-end="url(#e9green)"/>
+<path class="ln ln-green dash" d="M490 124H568" marker-end="url(#e9green)"/>
+<path class="ln ln-rose" d="M120 88V98" marker-end="url(#e9rose)"/>
+<text class="ts" x="222" y="66" text-anchor="start">too long: runs into object 2</text>
+<rect class="bx-rose" x="310" y="200" width="180" height="48" rx="8"/>
+<text class="tx" x="400.0" y="220.0" text-anchor="middle">a false list</text>
+<text class="ts" x="400.0" y="237.0" text-anchor="middle">made by the attacker</text>
+<rect class="bx-rose" x="570" y="200" width="160" height="48" rx="8"/>
+<text class="tx" x="650.0" y="228.5" text-anchor="middle">attacker’s code</text>
+<path class="ln ln-rose" d="M120 148V224H308" marker-end="url(#e9rose)"/>
+<path class="ln ln-rose" d="M490 224H568" marker-end="url(#e9rose)"/>
+<text class="ts" x="380" y="278" text-anchor="middle">green dashes = the normal way · red = after the overflow</text>
+</svg>
+<figcaption>The program asks the object: “where is your function?” After the overflow, the attacker answers. See also <a href="https://docs.google.com/presentation/d/1LmRbsfsL-qTpU85R6UO0n0iV8_Zumt4zxQ__eQ8Sa6Y/edit">official slides 31 to 35</a>.</figcaption>
+</figure>
+<p>There is a second way to the same place: <b>use after free</b>. The program gives an object back, but keeps its address and uses it later. In between, somebody else got this place.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 200" role="img" aria-label="Use after free in four steps">
+<defs><marker id="e10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="e10rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-blue" x="12" y="40" width="165" height="70" rx="8"/>
+<text class="tx" x="94.5" y="71.0" text-anchor="middle">1. object lives here</text>
+<text class="ts" x="94.5" y="88.0" text-anchor="middle">address is known</text>
+<rect class="bx" x="205" y="40" width="165" height="70" rx="8"/>
+<text class="tx" x="287.5" y="71.0" text-anchor="middle">2. given back</text>
+<text class="ts" x="287.5" y="88.0" text-anchor="middle">the place is free</text>
+<rect class="bx-rose" x="398" y="40" width="165" height="70" rx="8"/>
+<text class="tx" x="480.5" y="71.0" text-anchor="middle">3. new owner</text>
+<text class="ts" x="480.5" y="88.0" text-anchor="middle">the attacker’s data</text>
+<rect class="bx-rose" x="591" y="40" width="157" height="70" rx="8"/>
+<text class="tx" x="669.5" y="71.0" text-anchor="middle">4. old address used</text>
+<text class="ts" x="669.5" y="88.0" text-anchor="middle">reads false data</text>
+<path class="ln" d="M177 75H203" marker-end="url(#e10)"/>
+<path class="ln" d="M370 75H396" marker-end="url(#e10)"/>
+<path class="ln ln-rose" d="M563 75H589" marker-end="url(#e10rose)"/>
+<text class="ts" x="380" y="150" text-anchor="middle">The mistake is in step 4: the program should have forgotten the address in step 2.</text>
+</svg>
+<figcaption>Nobody wrote too much. The program only looked at a place that was not its own any more. See also <a href="https://docs.google.com/presentation/d/1LmRbsfsL-qTpU85R6UO0n0iV8_Zumt4zxQ__eQ8Sa6Y/edit">official slide 36</a>.</figcaption>
+</figure>
+<div class="analogy"><span class="box-t">Analogy</span>
+You leave a hotel, but you keep the key card, and the hotel does not change the lock. Later you open “your” room. A stranger lives there now, and has put their things on the table.</div>
+<div class="design"><span class="box-t">System design</span>
+<b>In Java</b> a place is not reused while somebody still has its address, so your own code does not have this memory bug. But the <b>idea</b> comes back: a database connection that is used after it went back to the pool can belong to another request.</div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">Everything that says “the code is there” is a target.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. One byte per write is very little. Why is it enough?</summary><p class="a">It can be repeated. Four writes change a 4-byte address.</p></details>
+<details class="q"><summary>Q2. Is the stack the only dangerous place?</summary><p class="a">No. On the heap there are notes too that say where the code is.</p></details>
+<details class="q"><summary>Q3. What is the mistake in “use after free”?</summary><p class="a">The program still uses an address, although it already gave the place back.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p05-t5"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t6">
+<h2><span class="num">5.6</span>One byte too many</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/CqAOqTA54IA?t=9464">2:37:44</a> off by one · <a href="https://youtu.be/CqAOqTA54IA?t=9510">2:38:30</a> “no way to exploit it” · <a href="https://youtu.be/CqAOqTA54IA?t=9600">2:40:00</a> one byte of the saved note · <a href="https://youtu.be/CqAOqTA54IA?t=9692">2:41:32</a> the stack frame slides down</p>
+<span class="step">What it is</span>
+<p>This programmer was careful. The length <b>is</b> checked. But the border is wrong by one: the place has 20 bytes, and the check lets 21 in. This is an <b>off-by-one</b> mistake.</p>
+<p>It is very human: “less than” or “less than or equal”? Do we count from 0 or from 1? Is there one more byte for the end mark?</p>
+<div class="analogy"><span class="box-t">Analogy</span>
+A fence of 10 metres, one post every metre. How many posts? Many people say 10. It is <b>11</b>.</div>
+<span class="step">What the professor thought first</span>
+<p>“A bug, sure. But nobody can use it.” The way back is four bytes further. One byte does not reach it. Then he saw how it works, and it “blew my mind”.</p>
+<p>What lies directly after the name? A note that helps the <b>caller</b> find its own stack frame again (lesson 3: the saved EBP). One byte of this note can be changed. So the address in it becomes a <b>little lower</b>.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 355" role="img" aria-label="The saved note normally points to the caller frame; after one wrong byte it points into the name buffer">
+<defs><marker id="e11green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-green" d="M0 0L10 5L0 10z"/></marker><marker id="e11rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<text class="tx" x="190" y="24" text-anchor="middle">Normal</text>
+<text class="tx" x="570" y="24" text-anchor="middle">One byte changed</text>
+<rect class="bx-green" x="60" y="44" width="260" height="48" rx="8"/>
+<text class="tx" x="190.0" y="64.0" text-anchor="middle">caller: its frame</text>
+<text class="ts" x="190.0" y="81.0" text-anchor="middle">with its way back</text>
+<rect class="bx" x="60" y="98" width="260" height="40" rx="8"/>
+<text class="tx" x="190.0" y="122.5" text-anchor="middle">way back (not touched)</text>
+<rect class="bx-amber" x="60" y="144" width="260" height="48" rx="8"/>
+<text class="tx" x="190.0" y="164.0" text-anchor="middle">note: “the caller’s frame is …”</text>
+<text class="ts" x="190.0" y="181.0" text-anchor="middle">correct</text>
+<rect class="bx-blue" x="60" y="198" width="260" height="96" rx="8"/>
+<text class="tx" x="190" y="220" text-anchor="middle">name: 20 bytes</text>
+<text class="ts" x="190" y="238" text-anchor="middle">the input of the user</text>
+<rect class="bx-green" x="440" y="44" width="260" height="48" rx="8"/>
+<text class="tx" x="570.0" y="64.0" text-anchor="middle">caller: its frame</text>
+<text class="ts" x="570.0" y="81.0" text-anchor="middle">with its way back</text>
+<rect class="bx" x="440" y="98" width="260" height="40" rx="8"/>
+<text class="tx" x="570.0" y="122.5" text-anchor="middle">way back (not touched)</text>
+<rect class="bx-rose" x="440" y="144" width="260" height="48" rx="8"/>
+<text class="tx" x="570.0" y="164.0" text-anchor="middle">note: “the caller’s frame is …”</text>
+<text class="ts" x="570.0" y="181.0" text-anchor="middle">1 byte is wrong</text>
+<rect class="bx-blue" x="440" y="198" width="260" height="96" rx="8"/>
+<text class="tx" x="570" y="220" text-anchor="middle">name: 20 bytes</text>
+<text class="ts" x="570" y="238" text-anchor="middle">the input of the user</text>
+<path class="ln ln-green" d="M60 168H34V68H58" marker-end="url(#e11green)"/>
+<path class="ln ln-rose" d="M700 168H728V262H702" marker-end="url(#e11rose)"/>
+<rect class="bx-rose" x="490" y="250" width="160" height="34" rx="8"/>
+<text class="tx" x="570.0" y="271.5" text-anchor="middle">a false way back</text>
+<text class="ts" x="190" y="322" text-anchor="middle">The caller finds its frame,</text>
+<text class="ts" x="190" y="339" text-anchor="middle">and later its real way back.</text>
+<text class="ts" x="570" y="322" text-anchor="middle">The caller thinks: “my frame is here”.</text>
+<text class="ts" x="570" y="339" text-anchor="middle">It finds a way back written by the attacker.</text>
+</svg>
+<figcaption>One changed byte moves the note a little down. By luck it lands in the place where the attacker wrote. See also <a href="https://docs.google.com/presentation/d/1LmRbsfsL-qTpU85R6UO0n0iV8_Zumt4zxQ__eQ8Sa6Y/edit">official slides 39 to 42</a>.</figcaption>
+</figure>
+<span class="step">What happens, step by step</span>
+<ol><li>The function with the bug finishes. It returns <b>normally</b>, because its own way back was not touched. Nobody notices anything.</li>
+<li>The caller continues, but it now looks for its frame <b>in the wrong place</b>.</li>
+<li>The caller finishes too. It reads “its” way back. This is now text from the attacker.</li>
+<li>The program jumps there. Control is lost, <b>one function later</b> than the mistake.</li>
+</ol>
+<p>It needs luck: the lower address must fall exactly into the name. But attackers can try, and measure. Since then the professor says that he is “super paranoid” about every memory bug.</p>
+<div class="tip"><span class="box-t">Checked after the lecture</span>
+A real example: the administrator tool <code>sudo</code> on Linux and Unix (CVE-2021-3156, January 2021). The official text calls it an <b>off-by-one error</b>. The result: every normal user of the computer could become administrator. The bug was there for almost ten years. That one was on the heap, so the way to control was different. The small size of the mistake was the same.</div>
+<div class="design"><span class="box-t">System design</span>
+<b>In Java</b> the 21st place gives an exception, so the memory is safe. But off-by-one lives happily in <b>business rules</b>: the last day of a discount, “maximum 5 tries” that allows 6, the last item of a page that appears twice.</div>
+<div class="agent"><span class="box-t">Directing the agent</span>
+<i>“For every limit in this code: show me the test for one below the limit, exactly the limit, and one above. Write the rule in words first: is the limit itself allowed?”</i></div>
+<div class="warn"><span class="box-t">What goes wrong</span>
+The crash comes <b>later and somewhere else</b>: not in the function with the bug, but in the one that called it. So people search in the wrong place.</div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">Wrong by one is still wrong. Test the border itself.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. The way back was not touched. How can the attacker win?</summary><p class="a">They change the note that helps the caller to find its frame. The caller then reads a false way back.</p></details>
+<details class="q"><summary>Q2. Which three tests find most off-by-one mistakes?</summary><p class="a">One below the limit, exactly the limit, one above.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p05-t6"> I understood this topic</label>
+</section>
+
+<section class="topic" id="t7">
+<h2><span class="num">5.7</span>Almost right is enough, and the big picture</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/CqAOqTA54IA?t=9326">2:35:26</a> the top 10 list · <a href="https://youtu.be/CqAOqTA54IA?t=9972">2:46:12</a> the landing strip · <a href="https://youtu.be/CqAOqTA54IA?t=10063">2:47:43</a> summary</p>
+<span class="step">A landing strip for the attacker</span>
+<p>Many attacks need the exact address of the attacker’s code. Often the attacker knows it only <b>roughly</b>. So they put hundreds of “do nothing, go on” instructions in front of the code. Such an instruction is a <b>NOP</b>, and the long row is a <b>NOP sled</b>.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 215" role="img" aria-label="Jump to anywhere in the row of do-nothing instructions and slide to the code">
+<defs><marker id="e12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker><marker id="e12rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar ar-rose" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bx-blue" x="20" y="90" width="48" height="46" rx="8"/>
+<text class="tx" x="44.0" y="117.5" text-anchor="middle">NOP</text>
+<rect class="bx-blue" x="72" y="90" width="48" height="46" rx="8"/>
+<text class="tx" x="96.0" y="117.5" text-anchor="middle">NOP</text>
+<rect class="bx-blue" x="124" y="90" width="48" height="46" rx="8"/>
+<text class="tx" x="148.0" y="117.5" text-anchor="middle">NOP</text>
+<rect class="bx-blue" x="176" y="90" width="48" height="46" rx="8"/>
+<text class="tx" x="200.0" y="117.5" text-anchor="middle">NOP</text>
+<rect class="bx-blue" x="228" y="90" width="48" height="46" rx="8"/>
+<text class="tx" x="252.0" y="117.5" text-anchor="middle">NOP</text>
+<rect class="bx-blue" x="280" y="90" width="48" height="46" rx="8"/>
+<text class="tx" x="304.0" y="117.5" text-anchor="middle">NOP</text>
+<rect class="bx-blue" x="332" y="90" width="48" height="46" rx="8"/>
+<text class="tx" x="356.0" y="117.5" text-anchor="middle">NOP</text>
+<rect class="bx-blue" x="384" y="90" width="48" height="46" rx="8"/>
+<text class="tx" x="408.0" y="117.5" text-anchor="middle">NOP</text>
+<rect class="bx-blue" x="436" y="90" width="48" height="46" rx="8"/>
+<text class="tx" x="460.0" y="117.5" text-anchor="middle">NOP</text>
+<rect class="bx-blue" x="488" y="90" width="48" height="46" rx="8"/>
+<text class="tx" x="512.0" y="117.5" text-anchor="middle">NOP</text>
+<rect class="bx-rose" x="545" y="90" width="195" height="46" rx="8"/>
+<text class="tx" x="642.5" y="117.5" text-anchor="middle">the attacker’s code</text>
+<path class="ln ln-rose" d="M100 40V88" marker-end="url(#e12rose)"/>
+<path class="ln ln-rose" d="M260 40V88" marker-end="url(#e12rose)"/>
+<path class="ln ln-rose" d="M435 40V88" marker-end="url(#e12rose)"/>
+<text class="ts" x="100" y="30" text-anchor="middle">jump here?</text>
+<text class="ts" x="260" y="30" text-anchor="middle">or here?</text>
+<text class="ts" x="435" y="30" text-anchor="middle">or here?</text>
+<path class="ln" d="M30 160H540" marker-end="url(#e12)"/>
+<text class="ts" x="285" y="182" text-anchor="middle">slide to the right, doing nothing</text>
+<text class="ts" x="642" y="160" text-anchor="middle">always arrives here</text>
+</svg>
+<figcaption>Without the sled: one correct address. With it: hundreds. Every place on the strip is a hit.</figcaption>
+</figure>
+<div class="analogy"><span class="box-t">Analogy</span>
+A ski jumper does not need to hit one point. The hill is long, and at the bottom everybody arrives at the same place.</div>
+<p>The lesson for the defender: <b>“the attacker cannot know the exact address” is not a strong defence alone</b>.</p>
+<span class="step">How common is all this?</span>
+<p>The lecture shows the list of the most dangerous software mistakes from 2023. <b>Three of the first ten</b> are memory mistakes. And one is enough: a million lines of code, one wrong line that handles input from a stranger.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 235" role="img" aria-label="Memory mistakes in the top ten list: 2023 ranks 1, 4, 7 and 2025 ranks 5, 7, 8">
+<defs></defs>
+<text class="ts" x="20" y="64" text-anchor="start">2023</text>
+<text class="ts" x="20" y="154" text-anchor="start">2025</text>
+<rect class="bx-rose" x="70" y="36" width="60" height="46" rx="8"/>
+<text class="tx" x="100.0" y="63.5" text-anchor="middle">1</text>
+<rect class="bx" x="137" y="36" width="60" height="46" rx="8"/>
+<text class="tx" x="167.0" y="63.5" text-anchor="middle">2</text>
+<rect class="bx" x="204" y="36" width="60" height="46" rx="8"/>
+<text class="tx" x="234.0" y="63.5" text-anchor="middle">3</text>
+<rect class="bx-rose" x="271" y="36" width="60" height="46" rx="8"/>
+<text class="tx" x="301.0" y="63.5" text-anchor="middle">4</text>
+<rect class="bx" x="338" y="36" width="60" height="46" rx="8"/>
+<text class="tx" x="368.0" y="63.5" text-anchor="middle">5</text>
+<rect class="bx" x="405" y="36" width="60" height="46" rx="8"/>
+<text class="tx" x="435.0" y="63.5" text-anchor="middle">6</text>
+<rect class="bx-rose" x="472" y="36" width="60" height="46" rx="8"/>
+<text class="tx" x="502.0" y="63.5" text-anchor="middle">7</text>
+<rect class="bx" x="539" y="36" width="60" height="46" rx="8"/>
+<text class="tx" x="569.0" y="63.5" text-anchor="middle">8</text>
+<rect class="bx" x="606" y="36" width="60" height="46" rx="8"/>
+<text class="tx" x="636.0" y="63.5" text-anchor="middle">9</text>
+<rect class="bx" x="673" y="36" width="60" height="46" rx="8"/>
+<text class="tx" x="703.0" y="63.5" text-anchor="middle">10</text>
+<rect class="bx" x="70" y="126" width="60" height="46" rx="8"/>
+<text class="tx" x="100.0" y="153.5" text-anchor="middle">1</text>
+<rect class="bx" x="137" y="126" width="60" height="46" rx="8"/>
+<text class="tx" x="167.0" y="153.5" text-anchor="middle">2</text>
+<rect class="bx" x="204" y="126" width="60" height="46" rx="8"/>
+<text class="tx" x="234.0" y="153.5" text-anchor="middle">3</text>
+<rect class="bx" x="271" y="126" width="60" height="46" rx="8"/>
+<text class="tx" x="301.0" y="153.5" text-anchor="middle">4</text>
+<rect class="bx-rose" x="338" y="126" width="60" height="46" rx="8"/>
+<text class="tx" x="368.0" y="153.5" text-anchor="middle">5</text>
+<rect class="bx" x="405" y="126" width="60" height="46" rx="8"/>
+<text class="tx" x="435.0" y="153.5" text-anchor="middle">6</text>
+<rect class="bx-rose" x="472" y="126" width="60" height="46" rx="8"/>
+<text class="tx" x="502.0" y="153.5" text-anchor="middle">7</text>
+<rect class="bx-rose" x="539" y="126" width="60" height="46" rx="8"/>
+<text class="tx" x="569.0" y="153.5" text-anchor="middle">8</text>
+<rect class="bx" x="606" y="126" width="60" height="46" rx="8"/>
+<text class="tx" x="636.0" y="153.5" text-anchor="middle">9</text>
+<rect class="bx" x="673" y="126" width="60" height="46" rx="8"/>
+<text class="tx" x="703.0" y="153.5" text-anchor="middle">10</text>
+<text class="ts" x="100" y="100" text-anchor="middle">write outside</text>
+<text class="ts" x="301" y="100" text-anchor="middle">use after free</text>
+<text class="ts" x="502" y="100" text-anchor="middle">read outside</text>
+<text class="ts" x="368" y="190" text-anchor="middle">write outside</text>
+<text class="ts" x="502" y="206" text-anchor="middle">use after free</text>
+<text class="ts" x="569" y="190" text-anchor="middle">read outside</text>
+<path class="ln" d="M502 173V194"/>
+</svg>
+<figcaption>Still three of ten, but not number one any more.</figcaption>
+</figure>
+<div class="tip"><span class="box-t">Checked after the lecture</span>
+The list changed after the lecture. In the list of <b>2025</b> the same three are at places 5, 7 and 8. The first four places are now XSS, SQL injection, CSRF and missing authorization: the mistakes of web applications, so of <b>your</b> daily work.</div>
+<div class="remember"><span class="box-t">Memory sentence</span>
+<p class="mem">Out of bounds? Do not discuss how bad it is. Repair it.</p></div>
+<div class="quiz"><span class="box-t">Quiz</span>
+<details class="q"><summary>Q1. What does the landing strip give to the attacker?</summary><p class="a">They do not need the exact address. Almost right is enough.</p></details>
+<details class="q"><summary>Q2. Your colleague says: “it is only one byte, low priority”. What do you answer?</summary><p class="a">One byte was enough to take over programs, and sudo is a real example. We repair it, we do not guess how bad it is.</p></details>
+</div>
+<label class="got"><input type="checkbox" data-key="p05-t7"> I understood this topic</label>
+</section>
+
+<section class="topic" id="qa">
+<h2><span class="num">💬</span>Side notes from the lecture</h2>
+<p class="note">🎬 In the video: <a href="https://youtu.be/CqAOqTA54IA?t=8450">2:20:50</a> following an address · <a href="https://youtu.be/CqAOqTA54IA?t=9879">2:44:39</a> where does the shellcode come from? · <a href="https://youtu.be/CqAOqTA54IA?t=9417">2:36:57</a> what he left out</p>
+<ul><li><b>What if the vulnerable input is too small for the attacker’s code?</b> A program reads many inputs: a name, a file, an email address. The code can wait in one of them. The other input starts the attack.</li>
+<li><b>Do I need to follow every step of the write attack?</b> No. He said it himself: the details are tedious. Know that it is possible, and know the repair.</li>
+<li><b>A leak helps to find addresses.</b> With a format string bug the attacker learns where things are, even without the code of the program.</li>
+<li><b>The attack needs luck. Is it then not dangerous?</b> Attackers adapt the input until it fits. Do not plan with their bad luck.</li>
+<li><b>Printing is not harmless.</b> Logging and error messages handle the same strange input as the rest of the program.</li>
+</ul>
+<label class="got"><input type="checkbox" data-key="p05-qa"> I read the side notes</label>
+</section>
+
+<section class="topic" id="lab">
+<h2><span class="num">🧪</span>Lab 5: small mistakes, big surprises</h2>
+<div class="lab"><span class="box-t">Goal</span>
+See a print function show a secret, see the repair, and see one byte change a neighbour. The agent writes tiny programs, <b>only on your own machine</b>, with invented data. We do not build an attack: we never choose an address. You <b>predict</b>, and then you <b>judge</b>.</div>
+<h3>Step 1: write down your predictions</h3><ol><li>A C program uses the user text as the template. The user types “100% sure”. What is printed?</li>
+<li>The user types twelve number holes. Does the secret number 424242 appear?</li>
+<li>What changes, when the user text is only a value?</li>
+<li>A name has 20 bytes, and next to it lies “level = 7”. What happens to the level with 20, and with 21 zero bytes?</li>
+<li>Java: the same user text as a template. Leak, error, or nothing?</li>
+</ol>
+<h3>Step 2: give this prompt to your agent</h3><pre class="prompt">Run a small experiment for me, to understand format string bugs and off-by-one bugs.
+Work only on this machine, with your own tiny programs and invented data.
+Do not build an exploit: no chosen addresses, no shellcode.
+Do not change any file in the repo: put temporary files outside it.
+
+1. C: a program with a local number secret = 424242. It prints the text of the user
+   in two versions: a) the user text is the template, b) fixed template, user text
+   is only a value. Try: hello / 100% sure / %x %x %x / twelve times %d.
+   Show both outputs next to each other. Does the compiler warn about version a?
+2. C: a normal, harmless use of %n: count the letters of "hello" in my own variable.
+   Run it once without hardening, and once with optimisation and _FORTIFY_SOURCE=2,
+   with the template in memory that can be changed.
+3. C: a block of data with a name (20 bytes) and, right after it, level = 7.
+   The loop has an off-by-one mistake. Write 19, 20 and 21 zero bytes.
+   Show the level each time.
+4. Java: use the same user texts as the template of String.format, and then as a value.
+   Then write one place after the end of an array with 20 places.
+
+Show the real results in short tables and explain each step in one simple sentence.
+Do not explain the code. If a result is different from what you expected, say it.
+Delete the temporary files at the end.</pre>
+<h3>Step 3: compare</h3><details class="q"><summary>Open after you have the agent’s result</summary><div class="a"><p>This is what we got on one small Linux machine (64-bit, gcc 13, Java 21). The strange numbers change on every run. Look at the pattern.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>The user types (part 1)</th><th>User text = template</th><th>User text = value</th></tr></thead>
+<tbody>
+<tr><td class="k">hello</td><td>hello</td><td>hello</td></tr>
+<tr><td class="k">100% sure</td><td><b>100100% sureure</b></td><td>100% sure</td></tr>
+<tr><td class="k">%x %x %x</td><td>three pieces of memory</td><td>%x %x %x</td></tr>
+<tr><td class="k">twelve times %d</td><td>12 numbers, and number 9 is <b>424242</b></td><td>twelve times %d</td></tr>
+</tbody>
+</table></div>
+<div class="tablewrap"><table>
+<thead><tr><th>Part</th><th>Result</th><th>What it proves</th></tr></thead>
+<tbody>
+<tr><td class="k">1. Compiler</td><td>It warns: the template is not a fixed text</td><td>The machine finds this bug for free, if somebody reads the warning</td></tr>
+<tr><td class="k">2. %n</td><td>Without hardening: count = 5. With it: the program stops, “%n in writable segment detected”</td><td>Print can write. And the modern protection knows it</td></tr>
+<tr><td class="k">3. 19 and 20 bytes</td><td>level = 7</td><td>Everything fits</td></tr>
+<tr><td class="k">3. 21 bytes</td><td>level = <b>0</b>, no message</td><td>One byte too many, and a neighbour changed in silence</td></tr>
+<tr><td class="k">4. Java, as template</td><td>“100% sure” and “%d” give an exception</td><td>No leak. But a user can cause an error, so it is still a bug</td></tr>
+<tr><td class="k">4. Java, as value</td><td>The same text comes back</td><td>The same repair works everywhere</td></tr>
+<tr><td class="k">4. Java array</td><td><code>Index 20 out of bounds for length 20</code></td><td>Java stops at the border</td></tr>
+</tbody>
+</table></div>
+<p>The most important line is <b>“hello”</b>. Both versions look the same. A test with normal names would never find the bug.</p>
+</div></details>
+<label class="got"><input type="checkbox" data-key="p05-lab"> I predicted, ran it and compared</label>
+</section>
+
+<section class="topic" id="agent">
+<h2><span class="num">🤖</span>Practice: write the prompt yourself</h2>
+<p>Read the case, then write your own prompt <b>before</b> you open the example.</p>
+<div class="design"><span class="box-t">The case</span>
+Your shop gets a new feature: the seller writes their own email text, for example “Hello {name}, your order is on the way”. The agent uses the text of the seller directly as a <b>template</b> in the server’s template engine. There is also a limit: “maximum 500 characters”, and the first 20 orders get a gift. The agent says: “Java is memory safe, and the length is checked, so the input is safe.”</div>
+<p>Find the risk in <b>the template</b>, and in <b>the two limits</b>. What is wrong in the last sentence of the agent? Then write the prompt.</p>
+<details class="q"><summary>See an example prompt</summary>
+<pre class="prompt">Before you build the email texts of the sellers, answer these questions.
+Do not write code yet.
+
+1. Who writes the template here, and who writes the values? What can a template do in
+   the engine you chose: only fill in names, or also call functions and read objects?
+2. I want that a seller can use only these names: name, orderNumber, deliveryDate.
+   Everything else must stay normal text. What is the simplest safe way to do this?
+3. Which data could a seller see, if they write their own expressions into the text?
+4. Limits: write both rules in words. Is the 500th character allowed? Does order
+   number 20 get a gift, and number 21? What happens with two orders at the same time?
+5. You said "the length is checked, so the input is safe". Which problem does a length
+   check solve, and which one not?
+
+Give me the simple solution first, and say what it does not protect against.
+After I approve, build it, and show me tests for: a text with % and { } signs, an
+unknown name, 499, 500 and 501 characters, and order number 19, 20 and 21.</pre>
+<p>Notice question 1. It is the same as in this lesson: <b>who is allowed to write instructions?</b></p>
+</details>
+<div class="agent"><span class="box-t">Check the agent’s answer</span>
+<ul><li>☐ The seller can only fill in known names. There are no expressions and no function calls.</li>
+<li>☐ A text with strange signs comes out exactly as it was written.</li>
+<li>☐ Both limits are written in words, and tested below, at and above the border.</li>
+<li>☐ The agent corrected its sentence: a length check does not make the content harmless.</li>
+<li>☐ It says what is <b>not</b> protected.</li>
+</ul>
+</div>
+<label class="got"><input type="checkbox" data-key="p05-agent"> I wrote my own prompt</label>
+</section>
+
+<section class="topic" id="recap">
+<h2><span class="num">✔</span>Lesson 5 recap</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Term</th><th>What it is</th><th>When you think about it</th></tr></thead>
+<tbody>
+<tr><td class="k">Format string</td><td>A template with holes</td><td>Printing, logging, emails</td></tr>
+<tr><td class="k">Format string vulnerability</td><td>The stranger writes the template</td><td>User text in the place of your text</td></tr>
+<tr><td class="k">Information leak</td><td>Memory is shown to a stranger</td><td>Strange characters in an output</td></tr>
+<tr><td class="k">%n</td><td>The hole that writes</td><td>“It only prints, so it is harmless”</td></tr>
+<tr><td class="k">Vtable</td><td>The object’s list of functions</td><td>Overflows on the heap</td></tr>
+<tr><td class="k">Use after free</td><td>Using a place after giving it back</td><td>C / C++ code, and also connection pools</td></tr>
+<tr><td class="k">Off-by-one</td><td>The border is wrong by one</td><td>Every limit, every “maximum”</td></tr>
+<tr><td class="k">NOP sled</td><td>A landing strip</td><td>“The attacker cannot know the address”</td></tr>
+</tbody>
+</table></div>
+<div class="remember"><span class="box-t">The whole lesson in one sentence</span>
+<p class="mem">A stranger got a small power over memory. They used it many times, and a strange print became full control.</p></div>
+<p style="margin-top:14px"><b>Next lesson:</b> <a href="06-memory-defences.html"><b>defences for memory bugs</b></a> (lecture 5). You know the attacks now. So how do we protect millions of lines of old code that nobody can write again?</p>
+</section>
+
+<section class="topic" id="sources">
+<h2><span class="num">📚</span>Sources</h2>
+<p class="note">Only if you want to check a fact. You do not need to read them.</p>
+<ul><li>The lecture: <a href="https://youtu.be/CqAOqTA54IA?t=8082">CS 161 Fall 2025, Lectures 3-4</a>, from 2:14:42 to the end. Prof. David Wagner, UC Berkeley · <a href="https://docs.google.com/presentation/d/1LmRbsfsL-qTpU85R6UO0n0iV8_Zumt4zxQ__eQ8Sa6Y/edit">slides of lecture 4</a> · <a href="https://textbook.cs161.org/memory-safety/vulnerabilities.html">free textbook, chapter 3</a></li>
+<li>The lists of dangerous mistakes: <a href="https://cwe.mitre.org/top25/archive/2023/2023_top25_list.html">2023</a> · <a href="https://cwe.mitre.org/top25/archive/2025/2025_top25_list.html">2025</a></li>
+<li>%n today: <a href="https://learn.microsoft.com/en-us/cpp/c-runtime-library/format-specification-syntax-printf-and-wprintf-functions">Microsoft</a> · <a href="https://android.googlesource.com/platform/bionic/+/main/docs/status.md">Android</a></li>
+<li>True stories: <a href="https://nvd.nist.gov/vuln/detail/CVE-2021-3156">CVE-2021-3156 in sudo</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2021-44228">CVE-2021-44228, Log4Shell</a></li>
+</ul>
+<p class="note">All pictures were drawn for this lesson. The slide numbers below the pictures show where the lecture explains the same idea. The slides belong to UC Berkeley CS 161.</p>
+<p class="note">The notes about Java and the shop are ours, not from the lecture.</p>
+</section>
+
+
+</main>
+</body>
+</html>
