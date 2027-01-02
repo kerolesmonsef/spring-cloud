@@ -451,6 +451,87 @@ Ask: <i>“List every copy of the customer data: backups, logs, exports, test da
 </svg>
 <figcaption>Green = the locked message. Dashed red = the attack: put one more key in the list.</figcaption>
 </figure>
+<p>Look closer at the lock. There are <b>two</b> keys at work. A new random key, <b>K</b>, locks the message. The public key locks only <b>K</b>. Then the locked message and the locked K travel together.</p>
+<figure class="fig" id="fig-imessage">
+<svg viewBox="0 0 760 645" role="img" aria-label="One iMessage in five steps. Mona's phone makes a private and a public key. Your phone gets the public key from Apple. It locks the message with a random key K, and locks K with the public key. Apple carries both. Mona's phone opens K with the private key, then opens the message with K">
+<defs><marker id="fimk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ar" d="M0 0L10 5L0 10z"/></marker></defs>
+<circle class="dot" cx="31" cy="22" r="11"/><text class="dn" x="31" y="26" text-anchor="middle">1</text>
+<text class="tx" x="52" y="27" text-anchor="start">Before any message: Mona's phone makes two keys</text>
+<rect class="bx-green" x="20" y="42" width="350" height="50" rx="8"/>
+<text class="tx" x="195.0" y="63" text-anchor="middle">Private key</text>
+<text class="ts" x="195.0" y="81" text-anchor="middle">stays on Mona's phone</text>
+<rect class="bx-blue" x="390" y="42" width="350" height="50" rx="8"/>
+<text class="tx" x="565.0" y="63" text-anchor="middle">Public key</text>
+<text class="ts" x="565.0" y="81" text-anchor="middle">goes to Apple's key server</text>
+<circle class="dot" cx="31" cy="126" r="11"/><text class="dn" x="31" y="130" text-anchor="middle">2</text>
+<text class="tx" x="52" y="131" text-anchor="start">You press send: your phone asks for Mona's public key</text>
+<rect class="bx" x="20" y="146" width="210" height="50" rx="8"/>
+<text class="tx" x="125.0" y="167" text-anchor="middle">Apple key server</text>
+<text class="ts" x="125.0" y="185" text-anchor="middle">has the public keys</text>
+<rect class="bx-blue" x="275" y="146" width="210" height="50" rx="8"/>
+<text class="tx" x="380.0" y="167" text-anchor="middle">Public key</text>
+<text class="ts" x="380.0" y="185" text-anchor="middle">Mona's</text>
+<rect class="bx" x="530" y="146" width="210" height="50" rx="8"/>
+<text class="tx" x="635.0" y="167" text-anchor="middle">Your phone</text>
+<text class="ts" x="635.0" y="185" text-anchor="middle">got the key</text>
+<path class="ln" d="M230 171H273" marker-end="url(#fimk)"/>
+<path class="ln" d="M485 171H528" marker-end="url(#fimk)"/>
+<circle class="dot" cx="31" cy="230" r="11"/><text class="dn" x="31" y="234" text-anchor="middle">3</text>
+<text class="tx" x="52" y="235" text-anchor="start">Your phone locks two things</text>
+<rect class="bx" x="20" y="250" width="210" height="50" rx="8"/>
+<text class="tx" x="125.0" y="271" text-anchor="middle">Message</text>
+<text class="ts" x="125.0" y="289" text-anchor="middle">open</text>
+<rect class="bx-amber" x="275" y="250" width="210" height="50" rx="8"/>
+<text class="tx" x="380.0" y="271" text-anchor="middle">K</text>
+<text class="ts" x="380.0" y="289" text-anchor="middle">new random key</text>
+<rect class="bx" x="530" y="250" width="210" height="50" rx="8"/>
+<text class="tx" x="635.0" y="271" text-anchor="middle">Message</text>
+<text class="ts" x="635.0" y="289" text-anchor="middle">locked</text>
+<text class="tx" x="252.5" y="280" text-anchor="middle">+</text>
+<path class="ln" d="M485 275H528" marker-end="url(#fimk)"/>
+<rect class="bx-amber" x="20" y="312" width="210" height="50" rx="8"/>
+<text class="tx" x="125.0" y="333" text-anchor="middle">K</text>
+<text class="ts" x="125.0" y="351" text-anchor="middle">open</text>
+<rect class="bx-blue" x="275" y="312" width="210" height="50" rx="8"/>
+<text class="tx" x="380.0" y="333" text-anchor="middle">Public key</text>
+<text class="ts" x="380.0" y="351" text-anchor="middle">Mona's</text>
+<rect class="bx-amber" x="530" y="312" width="210" height="50" rx="8"/>
+<text class="tx" x="635.0" y="333" text-anchor="middle">K</text>
+<text class="ts" x="635.0" y="351" text-anchor="middle">locked</text>
+<text class="tx" x="252.5" y="342" text-anchor="middle">+</text>
+<path class="ln" d="M485 337H528" marker-end="url(#fimk)"/>
+<circle class="dot" cx="31" cy="396" r="11"/><text class="dn" x="31" y="400" text-anchor="middle">4</text>
+<text class="tx" x="52" y="401" text-anchor="start">The two locked things travel together</text>
+<rect class="bx" x="20" y="416" width="720" height="50" rx="8"/>
+<text class="tx" x="380.0" y="437" text-anchor="middle">Apple carries both, but opens nothing</text>
+<text class="ts" x="380.0" y="455" text-anchor="middle">it does not have the private key</text>
+<circle class="dot" cx="31" cy="500" r="11"/><text class="dn" x="31" y="504" text-anchor="middle">5</text>
+<text class="tx" x="52" y="505" text-anchor="start">Mona's phone opens them in reverse</text>
+<rect class="bx-amber" x="20" y="520" width="210" height="50" rx="8"/>
+<text class="tx" x="125.0" y="541" text-anchor="middle">K</text>
+<text class="ts" x="125.0" y="559" text-anchor="middle">locked</text>
+<rect class="bx-green" x="275" y="520" width="210" height="50" rx="8"/>
+<text class="tx" x="380.0" y="541" text-anchor="middle">Private key</text>
+<text class="ts" x="380.0" y="559" text-anchor="middle">Mona's</text>
+<rect class="bx-amber" x="530" y="520" width="210" height="50" rx="8"/>
+<text class="tx" x="635.0" y="541" text-anchor="middle">K</text>
+<text class="ts" x="635.0" y="559" text-anchor="middle">open</text>
+<text class="tx" x="252.5" y="550" text-anchor="middle">+</text>
+<path class="ln" d="M485 545H528" marker-end="url(#fimk)"/>
+<rect class="bx" x="20" y="582" width="210" height="50" rx="8"/>
+<text class="tx" x="125.0" y="603" text-anchor="middle">Message</text>
+<text class="ts" x="125.0" y="621" text-anchor="middle">locked</text>
+<rect class="bx-amber" x="275" y="582" width="210" height="50" rx="8"/>
+<text class="tx" x="380.0" y="603" text-anchor="middle">K</text>
+<text class="ts" x="380.0" y="621" text-anchor="middle">just opened</text>
+<rect class="bx" x="530" y="582" width="210" height="50" rx="8"/>
+<text class="tx" x="635.0" y="603" text-anchor="middle">Message</text>
+<text class="ts" x="635.0" y="621" text-anchor="middle">open</text>
+<text class="tx" x="252.5" y="612" text-anchor="middle">+</text>
+<path class="ln" d="M485 607H528" marker-end="url(#fimk)"/>
+</svg>
+<figcaption>K is <b>symmetric</b>: the same key locks and opens, and it is fast. The public and private keys are <b>asymmetric</b>: one locks, the other opens. Using both is called <b>hybrid encryption</b>. If Mona also has a laptop, the message is still locked once. Only K gets a second locked copy.</figcaption>
+</figure>
 <div class="analogy"><span class="box-t">Analogy</span>
 Everybody has an open padlock at the post office. To write to Mona, you take Mona's padlock and close the box. The post office carries it, but only Mona has the key. The danger: what if someone at the post office gives you <b>another</b> padlock and says it is Mona's?</div>
 <span class="step">The weak point</span>
